@@ -1,4 +1,21 @@
-# Mortgage / competing visual studies
+# Verdict creative archive
+
+Open [the study index](index.html) from a local static server rooted in this
+directory. The [V5.2 browser composition](artwork-v5.2-cinematic/index.html)
+and the [OptiX cinematic prototype](visual-prototypes/blender-optix-production-20261202u/site/index.html)
+have separate production notes. [Project overview](PROJECT-OVERVIEW.md) records
+the earlier workstation layout and milestone history.
+
+The archive includes the authored studies, scene sources, playable media,
+provenance, and selected review evidence. Local agent records, browser profiles,
+databases, backups, raw frame caches, and external reference copies were omitted.
+The 105,209,607-byte generated scene at
+`visual-prototypes/blender-pipeline-repair-20261202/v52-render/suspended-estate-v52.blend`
+remains in the original local checkout. The builder source is included.
+
+---
+
+## Original competing visual studies
 
 Independent Stage A–D creative studies for a **governed post-application mortgage closing coordination and compliance arbiter**. The figures are synthetic demonstration data. These pages neither process real mortgage transactions nor certify a regulatory implementation.
 
@@ -42,20 +59,3 @@ The Blender script produced `assets/document-{initial,climax,settled}.png` and `
 - [Timing and interaction specification](TIMING.md); [asset and reference provenance](PROVENANCE.md).
 
 These are vertical visual studies for creative review. Application workflows, lender integrations, regulatory engines and live approvals are outside this stage.
-# Verdict creative archive
-
-Open [the study index](index.html) from a local static server rooted in this
-directory. The [V5.2 browser composition](artwork-v5.2-cinematic/index.html)
-and the [OptiX cinematic prototype](visual-prototypes/blender-optix-production-20261202u/site/index.html)
-have separate production notes. [Project overview](PROJECT-OVERVIEW.md) records
-the earlier workstation layout and milestone history.
-
-The archive includes the authored studies, scene sources, playable media,
-provenance, and selected review evidence. Local agent records, browser profiles,
-databases, backups, raw frame caches, and external reference copies were omitted.
-The 105,209,607-byte generated scene at
-`visual-prototypes/blender-pipeline-repair-20261202/v52-render/suspended-estate-v52.blend`
-remains in the original local checkout. The builder source is included.
-
----
-
