@@ -9,9 +9,9 @@ the earlier workstation layout and milestone history.
 The archive includes the authored studies, scene sources, playable media,
 provenance, and selected review evidence. Local agent records, browser profiles,
 databases, backups, raw frame caches, and external reference copies were omitted.
-The 105,209,607-byte generated scene at
-`visual-prototypes/blender-pipeline-repair-20261202/v52-render/suspended-estate-v52.blend`
-remains in the original local checkout. The builder source is included.
+The 105,209,607-byte generated V5.2 Blender scene exceeds GitHub's per-file
+limit. Its three numbered parts and [restoration instructions](visual-prototypes/blender-pipeline-repair-20261202/v52-render/README.md)
+are included alongside the builder source.
 
 ---
 
