@@ -10,10 +10,10 @@ from sqlalchemy import Connection
 
 from ..db import all_rows, clock, loads, one
 from ..errors import NotFound
-from ..policy.firewall import Principal, authorize, authorize_loan
+from ..policy.firewall import TASK_KIND_ROLE, Principal, authorize, authorize_loan, role_allows
 from . import audit
 from .evaluations import get_evaluation
-from .loans import get_loan_row, loan_view
+from .loans import DECIDE_BLOCKER_MESSAGES, DISCLOSURE_HOLD, decide_blocker, get_loan_row, loan_view, pending_proposals
 from .proposals import proposal_view
 from .tasks import PEER_ROLES, _view as task_view, peer_may_access
 
@@ -152,6 +152,142 @@ def _task_with_submissions(conn: Connection, tenant_id: str, task_id: str, *, pe
         for s in all_rows(conn, "SELECT * FROM task_submission WHERE tenant_id = :t AND task_id = :k ORDER BY created_at", t=tenant_id, k=task_id)
     ]
     return view
+
+
+# ----------------------------------------------------------------------------- work queue
+
+SEVERITY_RANK = {"block": 0, "warn": 1, "info": 2}
+
+
+def _money(minor: int | None) -> str:
+    n = int(minor or 0)
+    return f"{'-' if n < 0 else ''}${abs(n) // 100:,}.{abs(n) % 100:02d}"
+
+
+def _kind_label(code: str) -> str:
+    return code.replace("_", " ").capitalize()
+
+
+def _item(kind: str, ref: str, *, loan: dict[str, Any] | None, headline: str, severity: str, waiting_role: str,
+          waiting_principal: str | None = None, next_action: str | None, actionable: bool, unavailable: dict[str, str] | None = None,
+          due_at: str | None = None, since: str | None = None, refs: dict[str, Any] | None = None, detail: str | None = None,
+          peer: bool = False) -> dict[str, Any]:
+    item = {
+        "item_id": f"{kind.lower()}:{ref}", "kind": kind,
+        "loan_ref": loan["external_ref"] if loan else None,
+        "headline": headline, "detail": detail, "severity": severity,
+        "waiting_on": {"role": waiting_role, "principal_id": waiting_principal},
+        "next_action": next_action, "actionable_by_me": actionable, "unavailable": unavailable,
+        "due_at": due_at, "since": since, "refs": refs or {},
+    }
+    if not peer and loan:
+        item.update({"loan_id": loan["loan_id"], "loan_version": loan["version"]})
+    return item
+
+
+def _loan_step(conn: Connection, p: Principal, item: dict[str, Any]) -> dict[str, Any] | None:
+    """The next step for a loan with no pending proposal or open counterparty task, independent of who is asking.
+    `actionable_by_me` comes from the caller's own server-derived allowed actions."""
+    blockers = item["blocking_reasons"]
+    first = blockers[0]["message"] if blockers else None
+    mine = set(item["allowed_actions"])
+    common = {"loan": item, "since": item["updated_at"], "refs": {"evaluation_id": item["latest_evaluation_id"]}}
+    if item["readiness_reason"] == DISCLOSURE_HOLD:
+        return _item("LOAN_BLOCKER", item["loan_id"], headline="Closing disclosure not yet accepted", detail=first, severity="block",
+                     waiting_role="system", next_action=None, actionable=False, **common)
+    if not item["latest_evaluation_id"]:
+        return _item("LOAN_NEXT_STEP", item["loan_id"], headline=f"Version {item['version']} has not been evaluated",
+                     severity="warn", waiting_role="closer", next_action="RUN_EVALUATION", actionable="RUN_EVALUATION" in mine, **common)
+    ev = _current_eval(conn, p.tenant_id, item) or {}
+    rec = ev.get("allowed_actions") or []
+    if item["readiness"] == "HELD":
+        action = "PROPOSE_CORRECTION" if "PROPOSE_CORRECTION" in rec else "REQUEST_EVIDENCE" if "REQUEST_EVIDENCE" in rec else None
+        headline = (f"{_money(item['cure_shortfall_minor'])} TRID cure required" if item["cure_shortfall_minor"]
+                    else first or "Held by a blocking finding")
+        rules = [b["rule_id"] for b in blockers if b.get("rule_id") and b["rule_id"] != "TRID_CURE"]
+        detail = f"Blocking: {', '.join(rules)}" if rules and item["cure_shortfall_minor"] else None
+        return _item("LOAN_BLOCKER", item["loan_id"], headline=headline, detail=detail, severity="block", waiting_role="closer",
+                     next_action=action, actionable=bool(action and action in mine), **common)
+    if item["readiness"] == "REVIEW_READY" and "PROPOSE_READY_FOR_EXTERNAL_REVIEW" in rec:
+        return _item("LOAN_NEXT_STEP", item["loan_id"], headline="Clean evaluation, ready to propose external review", severity="info",
+                     waiting_role="closer", next_action="PROPOSE_READY_FOR_EXTERNAL_REVIEW",
+                     actionable="PROPOSE_READY_FOR_EXTERNAL_REVIEW" in mine, **common)
+    return None
+
+
+def work_queue(conn: Connection, p: Principal, *, mine: bool = False) -> dict[str, Any]:
+    """Everything open, one entry per thing someone has to do, with who it is waiting on and whether the caller can act.
+
+    Lender roles see their loan scope; counterparties see only tasks assigned to their organization. Nothing here
+    grants anything: each `next_action` is still authorized by its own endpoint."""
+    now = clock.iso()
+    items: list[dict[str, Any]] = []
+    if p.role in PEER_ROLES:
+        authorize(p, "task.read_assigned")
+        rows = all_rows(conn, """SELECT t.task_id, t.kind, t.assignee_principal_id, t.expires_at, t.created_at, l.external_ref, l.loan_id,
+                                        l.current_version AS version
+                                 FROM task t JOIN loan l ON l.tenant_id = t.tenant_id AND l.loan_id = t.loan_id
+                                 WHERE t.tenant_id = :t AND t.state IN ('CREATED', 'INVITED') AND t.expires_at > :now""",
+                            t=p.tenant_id, now=now)
+        for r in rows:
+            if TASK_KIND_ROLE.get(r["kind"]) == p.role and peer_may_access(conn, p, r["assignee_principal_id"]):
+                items.append(_item("COUNTERPARTY_TASK", r["task_id"], loan=r, peer=True, headline=f"{_kind_label(r['kind'])} requested",
+                                   severity="warn", waiting_role=p.role, waiting_principal=r["assignee_principal_id"],
+                                   next_action="SUBMIT_EVIDENCE", actionable=True, due_at=r["expires_at"], since=r["created_at"],
+                                   refs={"task_id": r["task_id"]}))
+    else:
+        authorize(p, "loan.read")
+        for row in scoped_loans(conn, p):
+            loan = portfolio_item(conn, p, row)
+            hold = loan["readiness_reason"] == DISCLOSURE_HOLD
+            busy = False
+            for prop in pending_proposals(conn, p.tenant_id, row["loan_id"]):
+                busy = True
+                refs = {"proposal_id": prop["proposal_id"]}
+                if now > prop["expires_at"] or hold or row["current_version"] != prop["expected_version"] \
+                        or row["latest_evaluation_id"] != prop["evaluation_id"]:
+                    expired = now > prop["expires_at"]
+                    items.append(_item("STALE_PROPOSAL", prop["proposal_id"], loan=loan, refs=refs, since=prop["created_at"],
+                                       headline=f"{_kind_label(prop['action_type'])} proposal {'expired' if expired else 'is out of date'}",
+                                       detail=DECIDE_BLOCKER_MESSAGES["PROPOSAL_EXPIRED" if expired else "PROPOSAL_STALE"],
+                                       severity="warn", waiting_role="closer",
+                                       next_action="RUN_EVALUATION" if not loan["latest_evaluation_id"] else "RECREATE_PROPOSAL",
+                                       actionable=role_allows(p, "proposal.create")))
+                    continue
+                code = decide_blocker(p, prop, row, disclosure_hold=hold, now=now)
+                items.append(_item("DECISION", prop["proposal_id"], loan=loan, refs=refs, since=prop["created_at"], due_at=prop["expires_at"],
+                                   headline=f"{_kind_label(prop['action_type'])} proposal awaiting a decision",
+                                   detail=f"Proposed by {prop['created_by'].split('@')[0]}", severity="warn", waiting_role="approver",
+                                   next_action="DECIDE_PROPOSAL", actionable=code is None,
+                                   unavailable={"reason": code, "message": DECIDE_BLOCKER_MESSAGES[code]} if code else None))
+            for t in all_rows(conn, """SELECT task_id, kind, state, assignee_principal_id, expires_at, created_at FROM task
+                                       WHERE tenant_id = :t AND loan_id = :l AND state IN ('CREATED', 'INVITED')""",
+                              t=p.tenant_id, l=row["loan_id"]):
+                busy = True
+                refs = {"task_id": t["task_id"]}
+                if t["expires_at"] <= now:
+                    items.append(_item("EXPIRED_TASK", t["task_id"], loan=loan, refs=refs, since=t["expires_at"],
+                                       headline=f"{_kind_label(t['kind'])} request expired unanswered", severity="warn",
+                                       waiting_role="closer", next_action="CREATE_TASK", actionable="CREATE_TASK" in loan["allowed_actions"]))
+                    continue
+                items.append(_item("COUNTERPARTY_TASK", t["task_id"], loan=loan, refs=refs, since=t["created_at"], due_at=t["expires_at"],
+                                   headline=f"{_kind_label(t['kind'])} requested", severity="warn",
+                                   waiting_role=TASK_KIND_ROLE.get(t["kind"], "counterparty"),
+                                   waiting_principal=t["assignee_principal_id"], next_action="SUBMIT_EVIDENCE", actionable=False))
+            if not busy:
+                step = _loan_step(conn, p, loan)
+                if step:
+                    items.append(step)
+    if mine:
+        items = [i for i in items if i["actionable_by_me"]]
+    items.sort(key=lambda i: (not i["actionable_by_me"], SEVERITY_RANK[i["severity"]], i["due_at"] or "~", i["loan_ref"] or "", i["item_id"]))
+    by_severity = {s: sum(1 for i in items if i["severity"] == s) for s in SEVERITY_RANK}
+    return {
+        "as_of": now,
+        "items": items,
+        "counts": {"total": len(items), "actionable_by_me": sum(1 for i in items if i["actionable_by_me"]), "by_severity": by_severity},
+        "release_allowed": False,
+    }
 
 
 def assigned_tasks(conn: Connection, p: Principal) -> dict[str, Any]:

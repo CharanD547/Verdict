@@ -514,6 +514,12 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
         with db.read() as conn:
             return queries.dashboard(conn, c.principal)
 
+    @app.get("/v1/queue", tags=["workspace"])
+    def work_queue(mine: bool = Query(default=False), c: Ctx = Depends(ctx)) -> dict[str, Any]:
+        """Open work in the caller's scope: what is stopped, who it waits on, and whether the caller can act now."""
+        with db.read() as conn:
+            return queries.work_queue(conn, c.principal, mine=mine)
+
     @app.get("/v1/portfolio", tags=["workspace"])
     def portfolio(c: Ctx = Depends(ctx)) -> dict[str, Any]:
         with db.read() as conn:

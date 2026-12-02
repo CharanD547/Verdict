@@ -155,7 +155,7 @@ def _latest_eval(conn: Connection, tenant_id: str, loan: dict[str, Any]) -> dict
 
 
 def capabilities(conn: Connection, p: Principal, loan: dict[str, Any], ev: dict[str, Any] | None,
-                 *, disclosure_hold: bool) -> tuple[list[str], list[dict[str, Any]]]:
+                 *, disclosure_hold: bool, can_decide: bool = False) -> tuple[list[str], list[dict[str, Any]]]:
     """Server-derived allowed actions + blocking reasons. The UI only renders these."""
     blocking: list[dict[str, Any]] = []
     if disclosure_hold:
@@ -183,18 +183,63 @@ def capabilities(conn: Connection, p: Principal, loan: dict[str, Any], ev: dict[
             actions.append("PROPOSE_READY_FOR_EXTERNAL_REVIEW")
     if role_allows(p, "task.create"):
         actions.append("CREATE_TASK")
-    if not disclosure_hold and role_allows(p, "proposal.decide"):
-        pending = one(conn, "SELECT COUNT(*) AS n FROM proposal WHERE tenant_id = :t AND loan_id = :l AND status = 'PENDING_REVIEW'",
-                      t=p.tenant_id, l=loan["loan_id"])
-        if pending and pending["n"]:
-            actions.append("DECIDE_PROPOSAL")
+    if can_decide:
+        actions.append("DECIDE_PROPOSAL")
     return actions, blocking
+
+
+DECIDE_BLOCKER_MESSAGES = {
+    "NOT_APPROVER": "Only an approver can decide this proposal.",
+    "SAME_ACTOR": "You created this proposal; a different approver must decide it.",
+    "PROPOSAL_EXPIRED": "The approval window has elapsed; the proposal must be created again.",
+    "PROPOSAL_STALE": "The loan or its evaluation changed after this proposal; re-evaluate and propose again.",
+}
+
+
+def decide_blocker(p: Principal, prop: dict[str, Any], loan: dict[str, Any], *, disclosure_hold: bool, now: str) -> str | None:
+    """Why `p` cannot decide a PENDING_REVIEW proposal right now, or None if the decision would be accepted.
+
+    Mirrors the checks in proposals.decide (role, segregation of duties, expiry, freshness) so the UI never
+    offers a decision the server will refuse. The decision endpoint stays the authority."""
+    if not role_allows(p, "proposal.decide"):
+        return "NOT_APPROVER"
+    if prop["created_by"] == p.principal_id:
+        return "SAME_ACTOR"
+    if now > prop["expires_at"]:
+        return "PROPOSAL_EXPIRED"
+    if disclosure_hold or loan["current_version"] != prop["expected_version"] or loan["latest_evaluation_id"] != prop["evaluation_id"]:
+        return "PROPOSAL_STALE"
+    return None
+
+
+def pending_proposals(conn: Connection, tenant_id: str, loan_id: str) -> list[dict[str, Any]]:
+    return all_rows(conn, """SELECT proposal_id, loan_id, action_type, created_by, created_at, expires_at, expected_version, evaluation_id
+                             FROM proposal WHERE tenant_id = :t AND loan_id = :l AND status = 'PENDING_REVIEW' ORDER BY created_at""",
+                    t=tenant_id, l=loan_id)
+
+
+def decidable_proposals(conn: Connection, p: Principal, loan: dict[str, Any], *,
+                        disclosure_hold: bool) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Split this loan's pending proposals into (decidable by p, not decidable with a reason)."""
+    if not role_allows(p, "proposal.read"):
+        return [], []
+    now = clock.iso()
+    ok, blocked = [], []
+    for prop in pending_proposals(conn, p.tenant_id, loan["loan_id"]):
+        code = decide_blocker(p, prop, loan, disclosure_hold=disclosure_hold, now=now)
+        if code is None:
+            ok.append(prop)
+        else:
+            blocked.append({"action": "DECIDE_PROPOSAL", "proposal_id": prop["proposal_id"], "reason": code,
+                            "message": DECIDE_BLOCKER_MESSAGES[code]})
+    return ok, blocked
 
 
 def loan_view(conn: Connection, p: Principal, loan: dict[str, Any], *, detail: bool = False) -> dict[str, Any]:
     disclosure_hold = unresolved_disclosure(conn, p.tenant_id, loan["loan_id"])
     ev = None if disclosure_hold else _latest_eval(conn, p.tenant_id, loan)
-    actions, blocking = capabilities(conn, p, loan, ev, disclosure_hold=disclosure_hold)
+    decidable, undecidable = decidable_proposals(conn, p, loan, disclosure_hold=disclosure_hold)
+    actions, blocking = capabilities(conn, p, loan, ev, disclosure_hold=disclosure_hold, can_decide=bool(decidable))
     view = {
         "loan_id": loan["loan_id"],
         "external_ref": loan["external_ref"],
@@ -206,6 +251,7 @@ def loan_view(conn: Connection, p: Principal, loan: dict[str, Any], *, detail: b
         "readiness_reason": DISCLOSURE_HOLD if disclosure_hold else loan["readiness_reason"],
         "latest_evaluation_id": ev["evaluation_id"] if ev else None,
         "allowed_actions": actions,
+        "unavailable_actions": undecidable,
         "blocking_reasons": blocking,
         "release_allowed": False,
         "demo_mode": True,
