@@ -5,6 +5,9 @@ financial calculations, a policy-enforced hold, an explicit human decision, and 
 verifiable hash-chained audit receipt. **Synthetic data only. No lender release,
 disclosure delivery, payment or external call is ever performed.**
 
+The [creative archive](creative/README.md) contains the original visual studies,
+cinematic prototypes, Blender artwork, and review evidence.
+
 ## Quick start
 
 ```bash
