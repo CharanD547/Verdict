@@ -1,0 +1,5882 @@
+[
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/",
+  "frame": "about:blank",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/Inter.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/HostGrotesk-Latin.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/css/workspace.css",
+  "frame": "http://127.0.0.1:8010/workspace/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/css/assistant.css",
+  "frame": "http://127.0.0.1:8010/workspace/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/app.js",
+  "frame": "http://127.0.0.1:8010/workspace/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/api.js",
+  "frame": "http://127.0.0.1:8010/workspace/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/dom.js",
+  "frame": "http://127.0.0.1:8010/workspace/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/session.js",
+  "frame": "http://127.0.0.1:8010/workspace/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/states.js",
+  "frame": "http://127.0.0.1:8010/workspace/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/healthz",
+  "frame": "http://127.0.0.1:8010/workspace/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/JetBrainsMono-Bold.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/start",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/start.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/start",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/media/hero-b-desktop.webp",
+  "frame": "http://127.0.0.1:8010/workspace/#/start",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/instrument-serif-italic.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/start",
+  "authorization": null
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/demo/sessions",
+  "frame": "http://127.0.0.1:8010/workspace/#/start",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/me",
+  "frame": "http://127.0.0.1:8010/workspace/#/start",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/dashboard.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/dashboard",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/dashboard",
+  "frame": "http://127.0.0.1:8010/workspace/#/dashboard",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/loan.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/case/agents.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/agentruns.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/binding.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/offline.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/JetBrainsMono-Regular.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/inference.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/byok.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/peers.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/model.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001/events?wait=55&cursor=1",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/console.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/inspector.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/model-setup.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/closing_coordinator.network.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/agent-manifest.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/site.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/spec-guard.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/index.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/engine.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/trace.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/ui.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/kernel.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/hocon.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/openrouter-connect.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/otari-connect.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/generated/graph.gen.mjs",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/generated/validation.gen.mjs",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/llm.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/sandbox.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/remote.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/runner.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/mcp.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/cruse.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/execution-stream.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/turn-control.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/action-transport.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/web-crypto.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/cruse-render.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/turn-status.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/in-use-line.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/enter-key.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/trusted-types.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/provider-error.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/form-actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/discovered-actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/agent-manifest.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/closing_coordinator.network.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/links.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/site-actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/capabilities?agent_kind=closing_coordinator",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8790/v1/models",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8790/v1/models",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/Inter.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/HostGrotesk-Latin.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/css/workspace.css",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/css/assistant.css",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/app.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/api.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/dom.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/session.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/states.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/healthz",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/me",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/JetBrainsMono-Bold.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/loan.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/case/agents.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/JetBrainsMono-Regular.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/agentruns.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/binding.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/offline.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/inference.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/byok.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/peers.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/model.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/console.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/inspector.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/model-setup.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/closing_coordinator.network.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/agent-manifest.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/site.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/spec-guard.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/index.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/engine.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/trace.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/ui.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/kernel.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/hocon.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/openrouter-connect.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/otari-connect.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/generated/graph.gen.mjs",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/generated/validation.gen.mjs",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/llm.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/sandbox.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/remote.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/runner.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/mcp.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/cruse.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/execution-stream.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/turn-control.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/action-transport.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/web-crypto.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/cruse-render.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/turn-status.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/in-use-line.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/enter-key.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/trusted-types.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/provider-error.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/form-actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/discovered-actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/agent-manifest.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8790/agent-manifest.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/closing_coordinator.network.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/links.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/site-actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/capabilities?agent_kind=closing_coordinator",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001/events?wait=55&cursor=1",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8790/v1/models",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8790/v1/models",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/Inter.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/HostGrotesk-Latin.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/css/workspace.css",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/css/assistant.css",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/app.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/api.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/dom.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/session.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/states.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/healthz",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/me",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/JetBrainsMono-Bold.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/loan.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/case/agents.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/JetBrainsMono-Regular.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/agentruns.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/binding.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/offline.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/inference.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/byok.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/peers.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/model.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/console.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/inspector.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/model-setup.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/closing_coordinator.network.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/agent-manifest.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/site.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/spec-guard.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/index.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/engine.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/trace.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/ui.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/kernel.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/hocon.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/openrouter-connect.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/otari-connect.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/llm.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/sandbox.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/remote.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/runner.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/mcp.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/cruse.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/execution-stream.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/turn-control.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/action-transport.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/web-crypto.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/generated/graph.gen.mjs",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/generated/validation.gen.mjs",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/cruse-render.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/turn-status.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/in-use-line.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/enter-key.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/trusted-types.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/provider-error.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/form-actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/discovered-actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/agent-manifest.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8790/agent-manifest.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/closing_coordinator.network.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/links.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/site-actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/capabilities?agent_kind=closing_coordinator",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001/events?wait=55&cursor=1",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8790/v1/models",
+  "frame": "about:blank",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/",
+  "frame": "http://127.0.0.1:8790/v1/models",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/styles.css",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/portal.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/site.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/config.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/store.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/key-cookie.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/index.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/engine.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/trace.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/ui.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/kernel.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/hocon.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/actions.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/byok.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/openrouter-connect.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/otari-connect.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/llm.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/sandbox.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/remote.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/runner.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/mcp.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/model.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/cruse.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/execution-stream.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/turn-control.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/action-transport.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/web-crypto.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/generated/graph.gen.mjs",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/generated/validation.gen.mjs",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/cruse-render.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/turn-status.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/in-use-line.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/enter-key.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/trusted-types.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/provider-error.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/styles.css",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/js/portal.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/site.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/js/config.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/js/store.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/js/key-cookie.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/index.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/engine.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/trace.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/ui.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/kernel.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/hocon.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/actions.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/byok.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/openrouter-connect.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/otari-connect.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/llm.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/sandbox.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/remote.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/runner.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/mcp.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/model.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/cruse.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/execution-stream.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/turn-control.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/action-transport.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/web-crypto.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/generated/graph.gen.mjs",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/generated/validation.gen.mjs",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/cruse-render.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/turn-status.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/in-use-line.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/enter-key.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/trusted-types.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/",
+  "frame": "",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/provider-error.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/form-actions.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/discovered-actions.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/styles.css",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/portal.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/site.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/agent-manifest.json",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/title_escrow_desk.network.json",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/links.json",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/site-actions.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/store.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/key-cookie.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/config.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/index.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/engine.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/trace.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/ui.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/kernel.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/hocon.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/actions.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/byok.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/openrouter-connect.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/otari-connect.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/llm.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/sandbox.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/remote.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/runner.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/mcp.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/model.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/cruse.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/execution-stream.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/turn-control.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/action-transport.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/web-crypto.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/",
+  "frame": "",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/styles.css",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/portal.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/site.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/config.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/store.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/key-cookie.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/index.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/engine.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/trace.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/ui.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/kernel.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/hocon.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/actions.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/byok.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/openrouter-connect.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/otari-connect.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/Inter.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/HostGrotesk-Latin.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/css/workspace.css",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/css/assistant.css",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/app.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/api.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/dom.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/session.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/states.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/healthz",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/me",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/JetBrainsMono-Bold.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/loan.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/case/agents.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/JetBrainsMono-Regular.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/agentruns.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/binding.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/offline.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/inference.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/byok.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/peers.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/model.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/console.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/inspector.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/model-setup.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/closing_coordinator.network.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/agent-manifest.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/site.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/spec-guard.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/index.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/engine.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/trace.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/ui.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/kernel.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/hocon.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/openrouter-connect.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/otari-connect.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/llm.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/sandbox.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/remote.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/runner.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/mcp.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/cruse.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/execution-stream.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/turn-control.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/action-transport.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/web-crypto.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/generated/graph.gen.mjs",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/generated/validation.gen.mjs",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/cruse-render.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/turn-status.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/in-use-line.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/enter-key.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/trusted-types.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/provider-error.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/form-actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/discovered-actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/agent-manifest.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/closing_coordinator.network.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/links.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/site-actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/capabilities?agent_kind=closing_coordinator",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001/events?wait=55&cursor=1",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8790/v1/models",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/Inter.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/HostGrotesk-Latin.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/css/workspace.css",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/css/assistant.css",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/app.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/api.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/dom.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/session.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/states.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/healthz",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/me",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/JetBrainsMono-Bold.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/loan.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/case/agents.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/JetBrainsMono-Regular.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/agentruns.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/binding.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/offline.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/inference.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/byok.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/peers.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/model.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/console.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/inspector.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/model-setup.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/closing_coordinator.network.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/agent-manifest.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/site.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/spec-guard.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/index.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/engine.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/trace.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/ui.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/kernel.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/hocon.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/openrouter-connect.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/otari-connect.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/llm.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/sandbox.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/remote.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/runner.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/mcp.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/cruse.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/execution-stream.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/turn-control.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/action-transport.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/web-crypto.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/generated/graph.gen.mjs",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/generated/validation.gen.mjs",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/cruse-render.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/turn-status.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/in-use-line.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/enter-key.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/trusted-types.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/provider-error.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/form-actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/discovered-actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/agent-manifest.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/closing_coordinator.network.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/links.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/site-actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/capabilities?agent_kind=closing_coordinator",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001/events?wait=55&cursor=1",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8790/v1/models",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8790/v1/models",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/Inter.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/HostGrotesk-Latin.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/css/workspace.css",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/css/assistant.css",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/app.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/api.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/dom.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/session.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/states.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/healthz",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/me",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/JetBrainsMono-Bold.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/loan.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/case/agents.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/JetBrainsMono-Regular.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/agentruns.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/binding.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/offline.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/inference.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/byok.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/peers.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/model.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/console.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/inspector.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/model-setup.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/closing_coordinator.network.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/agent-manifest.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/site.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/agent/spec-guard.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/index.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/engine.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/trace.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/ui.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/kernel.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/hocon.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/openrouter-connect.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/otari-connect.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/generated/graph.gen.mjs",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/generated/validation.gen.mjs",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/llm.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/sandbox.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/remote.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/runner.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/mcp.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/cruse.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/execution-stream.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/turn-control.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/action-transport.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/web-crypto.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/cruse-render.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/turn-status.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/in-use-line.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/enter-key.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/trusted-types.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/provider-error.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/form-actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/runtime/discovered-actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/agent-manifest.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8790/agent-manifest.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/closing_coordinator.network.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/links.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/site-actions.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/capabilities?agent_kind=closing_coordinator",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001/events?wait=55&cursor=1",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/me",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001/events?wait=55&cursor=1",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/case/evidence.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/evidence",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/demo/samples",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001/artifacts",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001/events?wait=55&cursor=1",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/demo/samples/scenario-a-closing-disclosure",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001/artifacts",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001/artifacts",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/demo/samples",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001/artifacts",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/artifacts/art-ae07e38dad3399f6/evidence",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001/events?wait=55&cursor=8",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/capabilities?agent_kind=closing_coordinator",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": null
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-329cbbec1e7bc76d",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8790/v1/models",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-329cbbec1e7bc76d/invocations",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-329cbbec1e7bc76d",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-329cbbec1e7bc76d/invocations",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-329cbbec1e7bc76d",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-329cbbec1e7bc76d/invocations",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-329cbbec1e7bc76d",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001/correction-preview",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-329cbbec1e7bc76d/invocations",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-329cbbec1e7bc76d",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/me",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-329cbbec1e7bc76d",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001/events?wait=55&cursor=12",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/approvals.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/approvals",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/decide.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/approvals",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/case/compliance.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/approvals",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/approvals?status=PENDING_REVIEW",
+  "frame": "http://127.0.0.1:8010/workspace/#/approvals",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/proposals/prop-3527380fd8afd381/decisions",
+  "frame": "http://127.0.0.1:8010/workspace/#/approvals",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/approvals?status=PENDING_REVIEW",
+  "frame": "http://127.0.0.1:8010/workspace/#/approvals",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/me",
+  "frame": "http://127.0.0.1:8010/workspace/#/approvals",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/approvals?status=PENDING_REVIEW",
+  "frame": "http://127.0.0.1:8010/workspace/#/approvals",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-329cbbec1e7bc76d",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-001/events?wait=55&cursor=15",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8790/v1/models",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-329cbbec1e7bc76d/invocations",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-329cbbec1e7bc76d",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-329cbbec1e7bc76d/invocations",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-329cbbec1e7bc76d",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-329cbbec1e7bc76d/transitions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-329cbbec1e7bc76d",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-329cbbec1e7bc76d",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-001",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/me",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-001/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/counterparty.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/counterparty",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/assigned-tasks",
+  "frame": "http://127.0.0.1:8010/workspace/#/counterparty",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/?handoff=1",
+  "frame": "",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/styles.css",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/portal.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/site.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/config.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/store.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/key-cookie.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/index.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/engine.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/trace.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/ui.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/kernel.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/hocon.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/actions.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/byok.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/openrouter-connect.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/otari-connect.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/llm.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/sandbox.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/remote.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/runner.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/mcp.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/model.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/cruse.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/execution-stream.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/turn-control.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/action-transport.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/web-crypto.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/generated/graph.gen.mjs",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/generated/validation.gen.mjs",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/cruse-render.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/turn-status.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/in-use-line.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/enter-key.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/trusted-types.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/provider-error.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/form-actions.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/discovered-actions.js",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/me",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/agent-manifest.json",
+  "frame": "http://localhost:8082/?handoff=1",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/assigned-tasks",
+  "frame": "http://localhost:8082/",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/hazard_insurance_desk.network.json",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/links.json",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/site-actions.js",
+  "frame": "http://localhost:8082/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/me",
+  "frame": "http://127.0.0.1:8010/workspace/#/counterparty",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-002",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-002",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-002/events?wait=55&cursor=1",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/capabilities?agent_kind=closing_coordinator",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": null
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-6a4dfd72d20e0578",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-002",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-002",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8790/v1/models",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-6a4dfd72d20e0578/invocations",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-6a4dfd72d20e0578",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-002",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-6a4dfd72d20e0578/invocations",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-6a4dfd72d20e0578",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-002",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-6a4dfd72d20e0578/invocations",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-6a4dfd72d20e0578",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-002",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-6a4dfd72d20e0578/invocations",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-6a4dfd72d20e0578",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-002",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/agent-manifest.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/hazard_insurance_desk.network.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/links.json",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/action-bridge.html",
+  "frame": "",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/action-bridge.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/action-transport.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/form-actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/discovered-actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/trusted-types.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/web-crypto.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/agent-manifest.json",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/bridge-actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/store.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/write-window.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/config.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-002",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/action-bridge.html",
+  "frame": "",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/action-bridge.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/action-transport.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/form-actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/discovered-actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/web-crypto.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/trusted-types.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/agent-manifest.json",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/bridge-actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/store.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/write-window.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/config.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/task-kinds/INSURANCE_BINDER",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/action-bridge.html",
+  "frame": "",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/action-bridge.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/action-transport.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/form-actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/discovered-actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/web-crypto.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/trusted-types.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/agent-manifest.json",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/bridge-actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/store.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/write-window.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/config.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/tasks/task-ec9f868a3a8c4052",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/data/binders.json",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/styles.css",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/tasks/task-ec9f868a3a8c4052",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/data/binders.json",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/tasks/task-ec9f868a3a8c4052/submissions",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-6a4dfd72d20e0578/invocations",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-6a4dfd72d20e0578",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-002",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-6a4dfd72d20e0578/invocations",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-6a4dfd72d20e0578",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-002",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-002",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-002",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-6a4dfd72d20e0578/transitions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-6a4dfd72d20e0578",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-6a4dfd72d20e0578",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-6a4dfd72d20e0578",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-002",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/me",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-002",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-002",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-002",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-6a4dfd72d20e0578",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-002",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-002/events?wait=55&cursor=17",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-002/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-004/events?wait=55&cursor=1",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/capabilities?agent_kind=closing_coordinator",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": null
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-a917a97dea7b01ea",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8790/v1/models",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-a917a97dea7b01ea/invocations",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-a917a97dea7b01ea",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-a917a97dea7b01ea/invocations",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-a917a97dea7b01ea",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-a917a97dea7b01ea/invocations",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-a917a97dea7b01ea",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-a917a97dea7b01ea/invocations",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-a917a97dea7b01ea",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-a917a97dea7b01ea/transitions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-a917a97dea7b01ea",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-a917a97dea7b01ea",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/me",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-a917a97dea7b01ea",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-004/events?wait=55&cursor=9",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-003",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/demo/samples",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-003/artifacts",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-003/events?wait=55&cursor=1",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/demo/samples/scenario-c-title-notice",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-003/artifacts",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-003/artifacts",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-003",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/demo/samples",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-003/artifacts",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/artifacts/art-d4c825ca3779b99f/evidence",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/evidence",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-003",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-003",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-003/events?wait=55&cursor=3",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/capabilities?agent_kind=closing_coordinator",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": null
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-bc26d56a9a39b060",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-003",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-003",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8790/v1/models",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-bc26d56a9a39b060/invocations",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-bc26d56a9a39b060",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-003",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-bc26d56a9a39b060/invocations",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-bc26d56a9a39b060",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-003",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-bc26d56a9a39b060/invocations",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-bc26d56a9a39b060",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-bc26d56a9a39b060/invocations",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-003",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-bc26d56a9a39b060",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-003",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-bc26d56a9a39b060/invocations",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-bc26d56a9a39b060",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-bc26d56a9a39b060",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-003",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-003",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-003/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-004/events?wait=55&cursor=9",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/capabilities?agent_kind=closing_coordinator",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": null
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-0175efb046d4e44c",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8790/v1/models",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8790/v1/chat/completions",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-0175efb046d4e44c",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "POST",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-0175efb046d4e44c/cancel",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-0175efb046d4e44c",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs?loan_id=loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-0175efb046d4e44c",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/loans/loan-demo-004",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/healthz",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/v1/agent-runs/run-0175efb046d4e44c",
+  "frame": "http://127.0.0.1:8010/workspace/#/loans/loan-demo-004/agents",
+  "authorization": "present"
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/",
+  "frame": "about:blank",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/Inter.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/HostGrotesk-Latin.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/css/workspace.css",
+  "frame": "http://127.0.0.1:8010/workspace/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/css/assistant.css",
+  "frame": "http://127.0.0.1:8010/workspace/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/app.js",
+  "frame": "http://127.0.0.1:8010/workspace/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/api.js",
+  "frame": "http://127.0.0.1:8010/workspace/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/dom.js",
+  "frame": "http://127.0.0.1:8010/workspace/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/session.js",
+  "frame": "http://127.0.0.1:8010/workspace/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/states.js",
+  "frame": "http://127.0.0.1:8010/workspace/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/healthz",
+  "frame": "http://127.0.0.1:8010/workspace/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/JetBrainsMono-Bold.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/start",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/js/views/start.js",
+  "frame": "http://127.0.0.1:8010/workspace/#/start",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/workspace/media/hero-b-desktop.webp",
+  "frame": "http://127.0.0.1:8010/workspace/#/start",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8010/artwork-v4/fonts/instrument-serif-italic.woff2",
+  "frame": "http://127.0.0.1:8010/workspace/#/start",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/action-bridge.html",
+  "frame": "",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/action-bridge.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/action-transport.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/form-actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/discovered-actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/web-crypto.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/trusted-types.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/agent-manifest.json",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/bridge-actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/store.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/write-window.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/config.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/",
+  "frame": "http://127.0.0.1:8010/workspace/#/start",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/styles.css",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/js/portal.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/site.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/js/config.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/js/store.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/js/key-cookie.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/index.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/action-bridge.html",
+  "frame": "",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/engine.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/trace.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/ui.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/kernel.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/hocon.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/actions.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/byok.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/openrouter-connect.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/otari-connect.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/model.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/generated/graph.gen.mjs",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/generated/validation.gen.mjs",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/llm.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/sandbox.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/remote.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/runner.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/mcp.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/cruse.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/execution-stream.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/turn-control.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/action-transport.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/web-crypto.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/cruse-render.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/turn-status.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/in-use-line.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/enter-key.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/trusted-types.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/action-bridge.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/action-transport.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/provider-error.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/form-actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/discovered-actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/trusted-types.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/form-actions.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/runtime/discovered-actions.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/web-crypto.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/agent-manifest.json",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/agent-manifest.json",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/bridge-actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/title_escrow_desk.network.json",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/store.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/write-window.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/links.json",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/config.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://[::1]:8083/site-actions.js",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://127.0.0.1:8790/v1/models",
+  "frame": "http://[::1]:8083/",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/action-bridge.html",
+  "frame": "",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/action-bridge.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/action-transport.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/form-actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/discovered-actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/trusted-types.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/runtime/web-crypto.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/agent-manifest.json",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/bridge-actions.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/store.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/bridge/write-window.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ },
+ {
+  "method": "GET",
+  "url": "http://localhost:8082/js/config.js",
+  "frame": "http://localhost:8082/bridge/action-bridge.html",
+  "authorization": null
+ }
+]

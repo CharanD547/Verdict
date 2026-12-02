@@ -1,0 +1,114 @@
+{
+  "browser": "158.0.8127.37",
+  "base": "loopback, disposable SQLite",
+  "profiles": {
+    "desktop": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "scenario_a": {
+        "cure_minor": 61500,
+        "rejected_left_version": 2,
+        "approved_version": 3,
+        "readiness": "READY_FOR_EXTERNAL_REVIEW",
+        "release_allowed": false
+      },
+      "scenario_b": {
+        "dti_before": "40.00",
+        "dti_after": "43.43",
+        "readiness": "REVIEW_READY"
+      },
+      "scenario_c": {
+        "outcome": "BLOCKED",
+        "adapter_calls": 0,
+        "destination_unchanged": true
+      },
+      "regression": {
+        "before_minor": 126100,
+        "after_minor": 80000,
+        "delta_minor": -46100
+      },
+      "agents_mcp": {
+        "tools_listed": 12,
+        "loan_scoped": true,
+        "ui_timeline": true,
+        "revoked_after_cancel": true
+      },
+      "states": {
+        "permission_denied": true,
+        "disconnected_banner": true,
+        "session_cleared_to_start": true
+      },
+      "screenshots": [
+        "desktop-01-dashboard.png",
+        "desktop-02-scenario-a-compliance.png",
+        "desktop-03-scenario-a-proposal-dialog-submitted.png",
+        "desktop-04-scenario-a-approval-inbox.png",
+        "desktop-05-scenario-a-ready-for-external-review.png",
+        "desktop-06-scenario-a-audit-verified.png",
+        "desktop-07-scenario-b-findings.png",
+        "desktop-08-scenario-b-insurer-portal.png",
+        "desktop-09-scenario-b-review-ready.png",
+        "desktop-10-scenario-c-blocked.png",
+        "desktop-11-regression-fee-proposal.png",
+        "desktop-12-regression-approved.png",
+        "desktop-15-agents-mcp-authorized.png",
+        "desktop-16-agents-run-detail-cancelled.png",
+        "desktop-13-state-permission-denied.png",
+        "desktop-14-state-disconnected.png"
+      ],
+      "console_errors": []
+    },
+    "mobile": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scenario_a": {
+        "cure_minor": 61500,
+        "rejected_left_version": 2,
+        "approved_version": 3,
+        "readiness": "READY_FOR_EXTERNAL_REVIEW",
+        "release_allowed": false
+      },
+      "scenario_b": {
+        "dti_before": "40.00",
+        "dti_after": "43.43",
+        "readiness": "REVIEW_READY"
+      },
+      "scenario_c": {
+        "outcome": "BLOCKED",
+        "adapter_calls": 0,
+        "destination_unchanged": true
+      },
+      "regression": {
+        "before_minor": 126100,
+        "after_minor": 80000,
+        "delta_minor": -46100
+      },
+      "states": {
+        "permission_denied": true,
+        "disconnected_banner": true,
+        "session_cleared_to_start": true
+      },
+      "screenshots": [
+        "mobile-01-dashboard.png",
+        "mobile-02-scenario-a-compliance.png",
+        "mobile-03-scenario-a-proposal-dialog-submitted.png",
+        "mobile-04-scenario-a-approval-inbox.png",
+        "mobile-05-scenario-a-ready-for-external-review.png",
+        "mobile-06-scenario-a-audit-verified.png",
+        "mobile-07-scenario-b-findings.png",
+        "mobile-08-scenario-b-insurer-portal.png",
+        "mobile-09-scenario-b-review-ready.png",
+        "mobile-10-scenario-c-blocked.png",
+        "mobile-11-regression-fee-proposal.png",
+        "mobile-12-regression-approved.png",
+        "mobile-13-state-permission-denied.png",
+        "mobile-14-state-disconnected.png"
+      ],
+      "console_errors": []
+    }
+  }
+}

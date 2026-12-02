@@ -1,0 +1,280 @@
+check_partner.mjs from agentic-web 1bf8022e00ad86284caf13094799be49f0708112, node v24.22.3, 2026-12-01T02:19:11
+
+== baseline: reference README commands
+$ node check_partner.mjs http://127.0.0.1:8080/tidewhistle_guesthouse --origin http://localhost:8081
+exit 0
+Partner network: http://127.0.0.1:8080/tidewhistle_guesthouse
+Caller origin: http://localhost:8081
+Read: http://127.0.0.1:8080/agent-manifest.json (200)
+Read: http://127.0.0.1:8080/tidewhistle_guesthouse.network.json (200)
+Read: http://127.0.0.1:8080/links.json (200)
+Read: http://127.0.0.1:8080/bridge/action-bridge.html (200)
+Read: http://127.0.0.1:8080/runtime/action-bridge.js (200)
+Read: http://127.0.0.1:8080/bridge/agent-manifest.json (200)
+Read: http://127.0.0.1:8080/bridge/bridge-actions.js (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge loads http://127.0.0.1:8080/bridge/bridge-actions.js. The partner's agents get the reads in it that list this site's origin or "*" in callerOrigins and are in the partner's actions.agentTools. Each runs in a hidden frame on the partner's origin.
+Its front agent's instructions start: "You are the assistant on the Tidewhistle Guesthouse website. You help visitors find, book and cancel room and suite stays, with extras like breakfast and parking."
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - tidewhistle_assistant (front agent): model alibaba/qwen3.8-flash, max_steps 12
+      partner network http://localhost:8081/marrow_point_harbor_tours (on this site's origin: if it is this site's own network at a domain root, the runtime skips this call back)
+      partner network http://[::1]:8083/little_oven_pizza (asks the visitor first)
+  links.json: none
+
+Add to this site:
+  allowed_peers in agent-manifest.json: "http://127.0.0.1:8080"
+  tools of the calling agent: "http://127.0.0.1:8080/tidewhistle_guesthouse"
+  link_labels in the .hocon: "http://127.0.0.1:8080/tidewhistle_guesthouse": "Tidewhistle Guesthouse Assistant" (suggested; write your own)
+  Tool name the model sees: tidewhistle_guesthouse
+
+OK: http://127.0.0.1:8080/tidewhistle_guesthouse can be called from http://localhost:8081.
+
+== baseline: reference README commands
+$ node check_partner.mjs http://localhost:8081/marrow_point_harbor_tours
+exit 0
+Partner network: http://localhost:8081/marrow_point_harbor_tours
+Caller origin: any site. Pass --origin <this site's origin> to check yours.
+Read: http://localhost:8081/agent-manifest.json (200)
+Read: http://localhost:8081/marrow_point_harbor_tours.network.json (200)
+Read: http://localhost:8081/links.json (200)
+Read: http://localhost:8081/bridge/action-bridge.html (200)
+Read: http://localhost:8081/runtime/action-bridge.js (200)
+Read: http://localhost:8081/bridge/agent-manifest.json (200)
+Read: http://localhost:8081/bridge/bridge-actions.js (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge loads http://localhost:8081/bridge/bridge-actions.js. The partner's agents get the reads in it that list this site's origin or "*" in callerOrigins and are in the partner's actions.agentTools. Each runs in a hidden frame on the partner's origin.
+Its front agent's instructions start: "You are the assistant on the Marrow Point Harbor Tours website. You help visitors find, reserve and cancel seal-watching cruises, a lighthouse loop, an evening sail and a sea wall walk."
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - harbor_tours_assistant (front agent): model alibaba/qwen3.8-flash, max_steps 12
+      partner network http://127.0.0.1:8080/tidewhistle_guesthouse (asks the visitor first)
+      partner network http://[::1]:8083/little_oven_pizza (asks the visitor first)
+  links.json: none
+
+A site that calls this network adds:
+  allowed_peers in agent-manifest.json: "http://localhost:8081"
+  tools of the calling agent: "http://localhost:8081/marrow_point_harbor_tours"
+  link_labels in the .hocon: "http://localhost:8081/marrow_point_harbor_tours": "Marrow Point Harbor Tours Assistant" (suggested; write your own)
+  Tool name the model sees: marrow_point_harbor_tours
+
+OK: http://localhost:8081/marrow_point_harbor_tours can be called from other sites.
+
+== reference site, seen from our lab caller
+$ node check_partner.mjs http://127.0.0.1:8080/tidewhistle_guesthouse --origin http://127.0.0.1:8086
+exit 0
+Partner network: http://127.0.0.1:8080/tidewhistle_guesthouse
+Caller origin: http://127.0.0.1:8086
+Read: http://127.0.0.1:8080/agent-manifest.json (200)
+Read: http://127.0.0.1:8080/tidewhistle_guesthouse.network.json (200)
+Read: http://127.0.0.1:8080/links.json (200)
+Read: http://127.0.0.1:8080/bridge/action-bridge.html (200)
+Read: http://127.0.0.1:8080/runtime/action-bridge.js (200)
+Read: http://127.0.0.1:8080/bridge/agent-manifest.json (200)
+Read: http://127.0.0.1:8080/bridge/bridge-actions.js (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge loads http://127.0.0.1:8080/bridge/bridge-actions.js. The partner's agents get the reads in it that list this site's origin or "*" in callerOrigins and are in the partner's actions.agentTools. Each runs in a hidden frame on the partner's origin.
+Its front agent's instructions start: "You are the assistant on the Tidewhistle Guesthouse website. You help visitors find, book and cancel room and suite stays, with extras like breakfast and parking."
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - tidewhistle_assistant (front agent): model alibaba/qwen3.8-flash, max_steps 12
+      partner network http://localhost:8081/marrow_point_harbor_tours (asks the visitor first)
+      partner network http://[::1]:8083/little_oven_pizza (asks the visitor first)
+  links.json: none
+
+Add to this site:
+  allowed_peers in agent-manifest.json: "http://127.0.0.1:8080"
+  tools of the calling agent: "http://127.0.0.1:8080/tidewhistle_guesthouse"
+  link_labels in the .hocon: "http://127.0.0.1:8080/tidewhistle_guesthouse": "Tidewhistle Guesthouse Assistant" (suggested; write your own)
+  Tool name the model sees: tidewhistle_guesthouse
+
+OK: http://127.0.0.1:8080/tidewhistle_guesthouse can be called from http://127.0.0.1:8086.
+
+== reference site, seen from our lender origin
+$ node check_partner.mjs http://127.0.0.1:8080/tidewhistle_guesthouse --origin http://127.0.0.1:8010
+exit 0
+Partner network: http://127.0.0.1:8080/tidewhistle_guesthouse
+Caller origin: http://127.0.0.1:8010
+Read: http://127.0.0.1:8080/agent-manifest.json (200)
+Read: http://127.0.0.1:8080/tidewhistle_guesthouse.network.json (200)
+Read: http://127.0.0.1:8080/links.json (200)
+Read: http://127.0.0.1:8080/bridge/action-bridge.html (200)
+Read: http://127.0.0.1:8080/runtime/action-bridge.js (200)
+Read: http://127.0.0.1:8080/bridge/agent-manifest.json (200)
+Read: http://127.0.0.1:8080/bridge/bridge-actions.js (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge loads http://127.0.0.1:8080/bridge/bridge-actions.js. The partner's agents get the reads in it that list this site's origin or "*" in callerOrigins and are in the partner's actions.agentTools. Each runs in a hidden frame on the partner's origin.
+Its front agent's instructions start: "You are the assistant on the Tidewhistle Guesthouse website. You help visitors find, book and cancel room and suite stays, with extras like breakfast and parking."
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - tidewhistle_assistant (front agent): model alibaba/qwen3.8-flash, max_steps 12
+      partner network http://localhost:8081/marrow_point_harbor_tours (asks the visitor first)
+      partner network http://[::1]:8083/little_oven_pizza (asks the visitor first)
+  links.json: none
+
+Add to this site:
+  allowed_peers in agent-manifest.json: "http://127.0.0.1:8080"
+  tools of the calling agent: "http://127.0.0.1:8080/tidewhistle_guesthouse"
+  link_labels in the .hocon: "http://127.0.0.1:8080/tidewhistle_guesthouse": "Tidewhistle Guesthouse Assistant" (suggested; write your own)
+  Tool name the model sees: tidewhistle_guesthouse
+
+OK: http://127.0.0.1:8080/tidewhistle_guesthouse can be called from http://127.0.0.1:8010.
+
+== reference site, seen from our lender origin
+$ node check_partner.mjs http://localhost:8081/marrow_point_harbor_tours --origin http://127.0.0.1:8010
+exit 0
+Partner network: http://localhost:8081/marrow_point_harbor_tours
+Caller origin: http://127.0.0.1:8010
+Read: http://localhost:8081/agent-manifest.json (200)
+Read: http://localhost:8081/marrow_point_harbor_tours.network.json (200)
+Read: http://localhost:8081/links.json (200)
+Read: http://localhost:8081/bridge/action-bridge.html (200)
+Read: http://localhost:8081/runtime/action-bridge.js (200)
+Read: http://localhost:8081/bridge/agent-manifest.json (200)
+Read: http://localhost:8081/bridge/bridge-actions.js (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge loads http://localhost:8081/bridge/bridge-actions.js. The partner's agents get the reads in it that list this site's origin or "*" in callerOrigins and are in the partner's actions.agentTools. Each runs in a hidden frame on the partner's origin.
+Its front agent's instructions start: "You are the assistant on the Marrow Point Harbor Tours website. You help visitors find, reserve and cancel seal-watching cruises, a lighthouse loop, an evening sail and a sea wall walk."
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - harbor_tours_assistant (front agent): model alibaba/qwen3.8-flash, max_steps 12
+      partner network http://127.0.0.1:8080/tidewhistle_guesthouse (asks the visitor first)
+      partner network http://[::1]:8083/little_oven_pizza (asks the visitor first)
+  links.json: none
+
+Add to this site:
+  allowed_peers in agent-manifest.json: "http://localhost:8081"
+  tools of the calling agent: "http://localhost:8081/marrow_point_harbor_tours"
+  link_labels in the .hocon: "http://localhost:8081/marrow_point_harbor_tours": "Marrow Point Harbor Tours Assistant" (suggested; write your own)
+  Tool name the model sees: marrow_point_harbor_tours
+
+OK: http://localhost:8081/marrow_point_harbor_tours can be called from http://127.0.0.1:8010.
+
+== our site, seen from a reference origin
+$ node check_partner.mjs http://127.0.0.1:8010/workspace/closing_coordinator --origin http://127.0.0.1:8080
+exit 0
+Partner network: http://127.0.0.1:8010/workspace/closing_coordinator
+Caller origin: http://127.0.0.1:8080
+Read: http://127.0.0.1:8010/workspace/agent-manifest.json (200)
+Read: http://127.0.0.1:8010/workspace/closing_coordinator.network.json (200)
+Read: http://127.0.0.1:8010/workspace/links.json (200)
+Read: http://127.0.0.1:8010/workspace/bridge/action-bridge.html (200)
+Read: http://127.0.0.1:8010/workspace/runtime/action-bridge.js (200)
+Read: http://127.0.0.1:8010/workspace/bridge/agent-manifest.json (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge shares no actions, so it gets none of the partner's website_* tools and answers only from its instructions.
+Its front agent's instructions start: "You are the closing coordinator on the Closing Workspace. You help a lender's closer move one loan toward closing: what blocks it, what evidence is missing, and what correction a human approver should review."
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - closing_coordinator (front agent): model alibaba/qwen3.8-flash, max_steps 12
+      nothing beyond the partner's own agents
+  - disclosure_reconciliation: model alibaba/qwen3.8-flash, max_steps 12
+      nothing beyond the partner's own agents
+  - counterparty_coordination: model alibaba/qwen3.8-flash, max_steps 12
+      partner network http://localhost:8082/hazard_insurance_desk (asks the visitor first)
+      partner network http://[::1]:8083/title_escrow_desk (asks the visitor first)
+  - audit_compliance: model alibaba/qwen3.8-flash, max_steps 12
+      nothing beyond the partner's own agents
+  links.json: none
+
+Add to this site:
+  allowed_peers in agent-manifest.json: "http://127.0.0.1:8010"
+  tools of the calling agent: "http://127.0.0.1:8010/workspace/closing_coordinator"
+  link_labels in the .hocon: "http://127.0.0.1:8010/workspace/closing_coordinator": "Closing Workspace Coordinator" (suggested; write your own)
+  Tool name the model sees: workspace_closing_coordinator
+
+OK: http://127.0.0.1:8010/workspace/closing_coordinator can be called from http://127.0.0.1:8080.
+
+== our site, seen from a reference origin
+$ node check_partner.mjs http://localhost:8082/hazard_insurance_desk --origin http://localhost:8081
+exit 0
+Partner network: http://localhost:8082/hazard_insurance_desk
+Caller origin: http://localhost:8081
+Read: http://localhost:8082/agent-manifest.json (200)
+Read: http://localhost:8082/hazard_insurance_desk.network.json (200)
+Read: http://localhost:8082/links.json (200)
+Read: http://localhost:8082/bridge/action-bridge.html (200)
+Read: http://localhost:8082/runtime/action-bridge.js (200)
+Read: http://localhost:8082/bridge/agent-manifest.json (200)
+Read: http://localhost:8082/bridge/bridge-actions.js (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge loads http://localhost:8082/bridge/bridge-actions.js. The partner's agents get the reads in it that list this site's origin or "*" in callerOrigins and are in the partner's actions.agentTools. Each runs in a hidden frame on the partner's origin.
+Its front agent's instructions start: "You are the binder desk of Harborline Insurance. You answer hazard insurance binder requests that a lender assigned to Harborline."
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - hazard_insurance_desk (front agent): model alibaba/qwen3.8-flash, max_steps 8
+      nothing beyond the partner's own agents
+  links.json: none
+
+Add to this site:
+  allowed_peers in agent-manifest.json: "http://localhost:8082"
+  tools of the calling agent: "http://localhost:8082/hazard_insurance_desk"
+  link_labels in the .hocon: "http://localhost:8082/hazard_insurance_desk": "Harborline Insurance (simulated)" (suggested; write your own)
+  Tool name the model sees: hazard_insurance_desk
+
+OK: http://localhost:8082/hazard_insurance_desk can be called from http://localhost:8081.
+
+== our site, seen from a reference origin
+$ node check_partner.mjs http://[::1]:8083/title_escrow_desk --origin http://localhost:8081
+exit 0
+Partner network: http://[::1]:8083/title_escrow_desk
+Caller origin: http://localhost:8081
+Read: http://[::1]:8083/agent-manifest.json (200)
+Read: http://[::1]:8083/title_escrow_desk.network.json (200)
+Read: http://[::1]:8083/links.json (200)
+Read: http://[::1]:8083/bridge/action-bridge.html (200)
+Read: http://[::1]:8083/runtime/action-bridge.js (200)
+Read: http://[::1]:8083/bridge/agent-manifest.json (200)
+Read: http://[::1]:8083/bridge/bridge-actions.js (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge loads http://[::1]:8083/bridge/bridge-actions.js. The partner's agents get the reads in it that list this site's origin or "*" in callerOrigins and are in the partner's actions.agentTools. Each runs in a hidden frame on the partner's origin.
+Its front agent's instructions start: "You are the settlement desk of Keystone Title & Escrow. You answer title fee revision requests that a lender assigned to Keystone."
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - title_escrow_desk (front agent): model alibaba/qwen3.8-flash, max_steps 8
+      nothing beyond the partner's own agents
+  links.json: none
+
+Add to this site:
+  allowed_peers in agent-manifest.json: "http://[::1]:8083"
+  tools of the calling agent: "http://[::1]:8083/title_escrow_desk"
+  link_labels in the .hocon: "http://[::1]:8083/title_escrow_desk": "Keystone Title & Escrow (simulated)" (suggested; write your own)
+  Tool name the model sees: title_escrow_desk
+
+OK: http://[::1]:8083/title_escrow_desk can be called from http://localhost:8081.
+
+== the name harbor tours links to at our Keystone origin
+$ node check_partner.mjs http://[::1]:8083/little_oven_pizza --origin http://localhost:8081
+exit 1
+Partner network: http://[::1]:8083/little_oven_pizza
+Caller origin: http://localhost:8081
+Read: http://[::1]:8083/agent-manifest.json (200)
+
+ERROR: The manifest lists no network named "little_oven_pizza", and a caller never runs another one. It lists: title_escrow_desk.
+FAILED with 1 error(s).
+
+== our lab caller
+$ node check_partner.mjs http://127.0.0.1:8086/reference_interop_caller --origin http://127.0.0.1:8080
+exit 0
+Partner network: http://127.0.0.1:8086/reference_interop_caller
+Caller origin: http://127.0.0.1:8080
+Read: http://127.0.0.1:8086/agent-manifest.json (200)
+Read: http://127.0.0.1:8086/reference_interop_caller.network.json (200)
+Read: http://127.0.0.1:8086/links.json (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge shares no actions, so it gets none of the partner's website_* tools and answers only from its instructions.
+Its front agent's instructions start: "You are a test caller on the Interop lab caller page. For any question about rooms, prices or stays, call tidewhistle_guesthouse once and report what it said, naming the site."
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - interop_caller (front agent): model neuro-san-mock-browser, max_steps 6
+      partner network http://127.0.0.1:8080/tidewhistle_guesthouse (on this site's origin: if it is this site's own network at a domain root, the runtime skips this call back)
+  links.json: none
+
+Add to this site:
+  allowed_peers in agent-manifest.json: "http://127.0.0.1:8086"
+  tools of the calling agent: "http://127.0.0.1:8086/reference_interop_caller"
+  link_labels in the .hocon: "http://127.0.0.1:8086/reference_interop_caller": "Interop Lab Caller (test harness)" (suggested; write your own)
+  Tool name the model sees: reference_interop_caller
+
+OK: http://127.0.0.1:8086/reference_interop_caller can be called from http://127.0.0.1:8080.
+

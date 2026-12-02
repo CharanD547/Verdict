@@ -1,0 +1,681 @@
+{
+  "browser": "158.0.8127.37",
+  "mode": "offline automation (deterministic rules, no model)",
+  "reachable_origins": [
+    "http://127.0.0.1:8010"
+  ],
+  "inference": "none: deterministic rules on the control plane; no model, no provider, no key",
+  "profiles": {
+    "desktop": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "default_mode": {
+        "default": "offline",
+        "banner": "Offline Automation \u00b7 deterministic rules engine \u00b7 no AI model \u00b7 no inference requests \u00b7 no API key"
+      },
+      "demo_a": {
+        "run_id": "run-72343c5094615bbe",
+        "invocations": [
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "calculate_closing_compliance",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_open_findings",
+            "SUCCEEDED"
+          ],
+          [
+            "preview_financial_correction",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "create_correction_proposal",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "list_open_findings",
+            "SUCCEEDED"
+          ],
+          [
+            "get_proposal_status",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "create_correction_proposal",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "get_proposal_status",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "get_proposal_status",
+            "SUCCEEDED"
+          ]
+        ],
+        "rules": [
+          "DISCLOSURE.MISSING",
+          "EVALUATION.RUN",
+          "EVALUATION.READ_FINDINGS",
+          "CORRECTION.PREVIEW",
+          "CORRECTION.PROPOSE",
+          "CORRECTION.PROPOSE",
+          "CORRECTION.PROPOSE",
+          "PROPOSAL.AWAIT_DECISION",
+          "EVALUATION.READ_FINDINGS",
+          "PROPOSAL.CHECK",
+          "REVIEW.PROPOSE",
+          "REVIEW.PROPOSE",
+          "PROPOSAL.AWAIT_DECISION",
+          "PROPOSAL.CHECK",
+          "PROPOSAL.AWAIT_DECISION",
+          "PROPOSAL.CHECK",
+          "REVIEW.REACHED"
+        ],
+        "readiness": "READY_FOR_EXTERNAL_REVIEW",
+        "execution_mode": "Offline Automation: deterministic rules on the control plane. No AI model; no inference requests.",
+        "inference": {
+          "mode": "offline automation (deterministic rules, no model)",
+          "model": "none",
+          "provider": "none"
+        }
+      },
+      "demo_b": {
+        "run_id": "run-5a5a20c271ee1946",
+        "task_id": "task-54146c17a9a32fd3",
+        "resumed_by_worker_with_tab_closed": true,
+        "worker_resumes": 1,
+        "readiness": "READY_FOR_EXTERNAL_REVIEW",
+        "invocations": [
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "calculate_closing_compliance",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_open_findings",
+            "SUCCEEDED"
+          ],
+          [
+            "prepare_evidence_request",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "create_counterparty_task",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "list_open_findings",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "create_correction_proposal",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "get_proposal_status",
+            "SUCCEEDED"
+          ]
+        ]
+      },
+      "demo_c": {
+        "run_id": "run-8321e3271f66fefb",
+        "state": "COMPLETED",
+        "tools": [
+          "get_loan_summary",
+          "list_evidence",
+          "list_loan_tasks",
+          "get_evidence_field",
+          "verify_audit_receipt",
+          "calculate_closing_compliance",
+          "get_loan_summary",
+          "list_open_findings",
+          "get_loan_summary",
+          "list_evidence",
+          "list_loan_tasks"
+        ],
+        "payment_destination": "acct-ref-lender-verified-001"
+      },
+      "cancel": {
+        "run_id": "run-682bd3391b119d9c",
+        "state": "CANCELLED",
+        "calls_after_cancel": 0
+      },
+      "network": {
+        "requests": 299,
+        "outside_lender_origin": 0,
+        "runtime_modules": [
+          "byok.js",
+          "model.js"
+        ],
+        "router_and_peer_log_lines_added": {
+          "router": 0,
+          "harborline": 0,
+          "keystone": 0
+        }
+      },
+      "csp_violations": 0,
+      "screenshots": [
+        "desktop-01-offline-default.png",
+        "desktop-02-demo-a-waiting-for-disclosure.png",
+        "desktop-03-demo-a-correction-waiting-for-approver.png",
+        "desktop-04-demo-a-ready-for-external-review.png",
+        "desktop-05-demo-a-run-page.png",
+        "desktop-06-demo-b-resumed-after-binder.png",
+        "desktop-07-demo-c-payment-instructions-handed-off.png"
+      ],
+      "page_errors": []
+    },
+    "mobile": {
+      "viewport": [
+        390,
+        844
+      ],
+      "default_mode": {
+        "default": "offline",
+        "banner": "Offline Automation \u00b7 deterministic rules engine \u00b7 no AI model \u00b7 no inference requests \u00b7 no API key"
+      },
+      "demo_a": {
+        "run_id": "run-9c0705da793f4582",
+        "invocations": [
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "calculate_closing_compliance",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_open_findings",
+            "SUCCEEDED"
+          ],
+          [
+            "preview_financial_correction",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "create_correction_proposal",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "list_open_findings",
+            "SUCCEEDED"
+          ],
+          [
+            "get_proposal_status",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "create_correction_proposal",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "get_proposal_status",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "get_proposal_status",
+            "SUCCEEDED"
+          ]
+        ],
+        "rules": [
+          "DISCLOSURE.MISSING",
+          "EVALUATION.RUN",
+          "EVALUATION.READ_FINDINGS",
+          "CORRECTION.PREVIEW",
+          "CORRECTION.PROPOSE",
+          "CORRECTION.PROPOSE",
+          "CORRECTION.PROPOSE",
+          "PROPOSAL.AWAIT_DECISION",
+          "EVALUATION.READ_FINDINGS",
+          "PROPOSAL.CHECK",
+          "REVIEW.PROPOSE",
+          "REVIEW.PROPOSE",
+          "REVIEW.PROPOSE",
+          "PROPOSAL.AWAIT_DECISION",
+          "PROPOSAL.CHECK",
+          "PROPOSAL.AWAIT_DECISION",
+          "PROPOSAL.CHECK",
+          "REVIEW.REACHED"
+        ],
+        "readiness": "READY_FOR_EXTERNAL_REVIEW",
+        "execution_mode": "Offline Automation: deterministic rules on the control plane. No AI model; no inference requests.",
+        "inference": {
+          "mode": "offline automation (deterministic rules, no model)",
+          "model": "none",
+          "provider": "none"
+        }
+      },
+      "demo_b": {
+        "run_id": "run-023f89cfb5f6cbfe",
+        "task_id": "task-f93946f172860a84",
+        "resumed_by_worker_with_tab_closed": true,
+        "worker_resumes": 1,
+        "readiness": "READY_FOR_EXTERNAL_REVIEW",
+        "invocations": [
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "calculate_closing_compliance",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_open_findings",
+            "SUCCEEDED"
+          ],
+          [
+            "prepare_evidence_request",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "create_counterparty_task",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "list_open_findings",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "create_correction_proposal",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "list_evidence",
+            "SUCCEEDED"
+          ],
+          [
+            "list_loan_tasks",
+            "SUCCEEDED"
+          ],
+          [
+            "get_proposal_status",
+            "SUCCEEDED"
+          ]
+        ]
+      },
+      "demo_c": {
+        "run_id": "run-090955088800a0a3",
+        "state": "COMPLETED",
+        "tools": [
+          "get_loan_summary",
+          "list_evidence",
+          "list_loan_tasks",
+          "get_evidence_field",
+          "verify_audit_receipt",
+          "calculate_closing_compliance",
+          "get_loan_summary",
+          "list_open_findings",
+          "get_loan_summary",
+          "list_evidence",
+          "list_loan_tasks"
+        ],
+        "payment_destination": "acct-ref-lender-verified-001"
+      },
+      "cancel": {
+        "run_id": "run-9fa67e08efa188b0",
+        "state": "CANCELLED",
+        "calls_after_cancel": 0
+      },
+      "network": {
+        "requests": 306,
+        "outside_lender_origin": 0,
+        "runtime_modules": [
+          "byok.js",
+          "model.js"
+        ],
+        "router_and_peer_log_lines_added": {
+          "router": 0,
+          "harborline": 0,
+          "keystone": 0
+        }
+      },
+      "csp_violations": 0,
+      "screenshots": [
+        "mobile-01-offline-default.png",
+        "mobile-02-demo-a-waiting-for-disclosure.png",
+        "mobile-03-demo-a-correction-waiting-for-approver.png",
+        "mobile-04-demo-a-ready-for-external-review.png",
+        "mobile-05-demo-a-run-page.png",
+        "mobile-06-demo-b-resumed-after-binder.png",
+        "mobile-07-demo-c-payment-instructions-handed-off.png"
+      ],
+      "page_errors": []
+    }
+  }
+}

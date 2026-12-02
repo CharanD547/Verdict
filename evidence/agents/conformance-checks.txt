@@ -1,0 +1,51 @@
+node v24.22.3
+== build_network.mjs frontend\workspace\closing_coordinator.hocon --check
+Network: closing_coordinator
+Front agent: closing_coordinator
+Agents: 4
+  - closing_coordinator: 3499 instruction chars (+1612 CRUSE context added by the runtime); tools: [disclosure_reconciliation, counterparty_coordination, audit_compliance]
+  - disclosure_reconciliation: 3003 instruction chars (+1678 CRUSE context added by the runtime); tools: []
+  - counterparty_coordination: 3790 instruction chars (+1678 CRUSE context added by the runtime); tools: [http://localhost:8082/hazard_insurance_desk, http://[::1]:8083/title_escrow_desk]
+  - audit_compliance: 2738 instruction chars (+1678 CRUSE context added by the runtime); tools: []
+Added to every agent by the runtime: render_cruse
+WARNING: partner_rules differs from templates/network.hocon. Copy it unchanged, with website_<read_action> replaced by the read action that gives the partner's link.
+OK: these files are up to date:
+  - frontend\workspace\closing_coordinator.network.json
+== build_network.mjs peers\hazard_insurance\hazard_insurance_desk.hocon --check
+Network: hazard_insurance_desk
+Front agent: hazard_insurance_desk
+Agents: 1
+  - hazard_insurance_desk: 2395 instruction chars (+1612 CRUSE context added by the runtime); tools: []
+Added to every agent by the runtime: render_cruse
+OK: these files are up to date:
+  - peers\hazard_insurance\hazard_insurance_desk.network.json
+== build_network.mjs peers\title_escrow\title_escrow_desk.hocon --check
+Network: title_escrow_desk
+Front agent: title_escrow_desk
+Agents: 1
+  - title_escrow_desk: 2432 instruction chars (+1612 CRUSE context added by the runtime); tools: []
+Added to every agent by the runtime: render_cruse
+OK: these files are up to date:
+  - peers\title_escrow\title_escrow_desk.network.json
+== node --test tests/js/interop.test.mjs
+
+? the lender publishes a closed peer policy naming exactly the two peer origins (4.9156ms)
+? a disallowed origin is refused before any request is made (0.6676ms)
+? a well-formed, allowed peer resolves (17.7284ms)
+? malformed, renamed, invalid and missing peer manifests fail closed (5.0884ms)
+? peer metadata cannot redirect inference, claim to pay, or widen the caller's peers (2.5361ms)
+? an unavailable peer fails without fallback (0.7461ms)
+? composition depth and cycles are bounded (0.2164ms)
+? per-query partner budgets and the deadline are enforced (0.1967ms)
+? every partner call crosses the consent boundary (0.2704ms)
+? published bundles carry no credentials (2.8915ms)
+? peer bridges share exactly two actions with the exact lender origin (5.125ms)
+? tests 11
+? suites 0
+? pass 11
+? fail 0
+? cancelled 0
+? skipped 0
+? todo 0
+? duration_ms 139.7459
+

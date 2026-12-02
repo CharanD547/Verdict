@@ -1,0 +1,306 @@
+"""Database access: engine, migrations, transactions, clock and id helpers."""
+
+from __future__ import annotations
+
+import json
+import os
+import secrets
+import sqlite3
+import threading
+from contextlib import contextmanager
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any, Iterator
+
+from sqlalchemy import Connection, Engine, create_engine, event, text
+
+ROOT = Path(__file__).resolve().parents[2]
+MIGRATIONS = ROOT / "db" / "migrations"
+_MIGRATE_LOCK = threading.Lock()
+PG_MIGRATION_LOCK_KEY = 5580746173680001
+
+
+@dataclass(frozen=True)
+class Settings:
+    database_url: str
+    artifact_dir: Path
+    demo_mode: bool
+    view_url_secret: bytes
+    max_artifact_bytes: int = 1_000_000
+    rate_limit_per_minute: int = 600
+    serve_frontend: bool = False
+    embed_worker: bool = False
+    frontend_home: str = "/v3-performance/"
+    # Fixed `demo:<principal>` bearer identities. Local only; disable for any public demo.
+    static_demo_tokens: bool = True
+    # Exact origins (scheme://host:port) allowed to call the API cross-origin, besides the two counterparty sites.
+    cors_origins: tuple[str, ...] = ()
+    session_creation_per_minute: int = 20
+    # Deployment (validated by mortgage.config). "local" keeps loopback defaults; "production" requires HTTPS origins.
+    app_env: str = "local"
+    public_origin: str | None = None
+    title_origin: str | None = None
+    insurance_origin: str | None = None
+    trusted_hosts: tuple[str, ...] = ()
+    model_router_origins: tuple[str, ...] = ()
+    # Other agentic-web sites whose published networks the workspace may fetch or frame (not granted CORS).
+    partner_origins: tuple[str, ...] = ()
+    csp_mode: str = "enforce"
+    hsts: bool = False
+    # Files rendered for a deployment's origins (tools/render_deployment.py), served in front of frontend/.
+    frontend_overlay_dir: Path | None = None
+    # Public sandbox limits. Session creation is counted in the database, so every API process shares it.
+    sessions_per_hour: int = 600
+    max_active_sessions: int = 1000
+    max_runs_per_tenant: int = 200
+    max_artifacts_per_tenant: int = 200
+    max_tasks_per_tenant: int = 500
+
+    def __post_init__(self) -> None:
+        from .config import normalize_valid_origin
+
+        for attr in ("public_origin", "title_origin", "insurance_origin"):
+            val = getattr(self, attr)
+            if val is not None:
+                object.__setattr__(self, attr, normalize_valid_origin(val))
+        for attr in ("cors_origins", "model_router_origins", "partner_origins"):
+            vals = getattr(self, attr)
+            if vals:
+                object.__setattr__(self, attr, tuple(normalize_valid_origin(v) for v in vals))
+
+    @property
+    def peer_origins(self) -> tuple[str, ...]:
+        return tuple(o for o in (self.insurance_origin, self.title_origin) if o)
+
+    @property
+    def allowed_cors_origins(self) -> tuple[str, ...]:
+        return tuple(dict.fromkeys((*self.peer_origins, *self.cors_origins)))
+
+    @property
+    def effective_trusted_hosts(self) -> tuple[str, ...]:
+        from .config import LOCAL_TRUSTED_HOSTS
+        return self.trusted_hosts or LOCAL_TRUSTED_HOSTS
+
+    @staticmethod
+    def from_env() -> "Settings":
+        from .config import DEFAULT_MODEL_ROUTERS, validate
+
+        var = ROOT / "var"
+        env = os.environ.get
+        def flag(name: str, default: str) -> bool:
+            return env(name, default).strip().lower() == "true"
+
+        def listed(name: str, default: str = "") -> tuple[str, ...]:
+            return tuple(x.strip() for x in env(name, default).split(",") if x.strip())
+
+        app_env = env("APP_ENV", "local").strip().lower()
+        prod = app_env == "production"
+        secret = env("VIEW_URL_SECRET", "")
+        overlay = env("FRONTEND_OVERLAY_DIR", "").strip()
+        settings = Settings(
+            app_env=app_env,
+            static_demo_tokens=flag("STATIC_DEMO_TOKENS", "false" if prod else "true"),
+            cors_origins=listed("CORS_ORIGINS"),
+            database_url=env("DATABASE_URL", f"sqlite:///{var / 'mortgage.db'}"),
+            artifact_dir=Path(env("ARTIFACT_DIR", str(var / "artifacts"))),
+            demo_mode=flag("DEMO_MODE", "true"),
+            view_url_secret=(secret or secrets.token_hex(32)).encode(),
+            rate_limit_per_minute=int(env("RATE_LIMIT_PER_MINUTE", "600")),
+            serve_frontend=flag("SERVE_FRONTEND", "false"),
+            embed_worker=flag("EMBED_WORKER", "false"),
+            frontend_home=env("FRONTEND_HOME", "/v3-performance/"),
+            public_origin=env("PUBLIC_ORIGIN", "").strip() or None,
+            title_origin=env("TITLE_ORIGIN", "").strip() or None,
+            insurance_origin=env("INSURANCE_ORIGIN", "").strip() or None,
+            trusted_hosts=listed("TRUSTED_HOSTS"),
+            model_router_origins=listed("MODEL_ROUTER_ORIGINS", ",".join(DEFAULT_MODEL_ROUTERS)),
+            partner_origins=listed("PARTNER_ORIGINS"),
+            csp_mode=env("CSP_MODE", "enforce").strip().lower(),
+            hsts=flag("HSTS", "true" if prod else "false"),
+            frontend_overlay_dir=Path(overlay) if overlay else None,
+            session_creation_per_minute=int(env("SESSION_CREATION_PER_MINUTE", "20")),
+            sessions_per_hour=int(env("SESSIONS_PER_HOUR", "600")),
+            max_active_sessions=int(env("MAX_ACTIVE_SESSIONS", "1000")),
+            max_runs_per_tenant=int(env("MAX_RUNS_PER_TENANT", "200")),
+            max_artifacts_per_tenant=int(env("MAX_ARTIFACTS_PER_TENANT", "200")),
+            max_tasks_per_tenant=int(env("MAX_TASKS_PER_TENANT", "500")),
+        )
+        validate(settings, secret_from_env=bool(secret))
+        return settings
+
+
+# ----------------------------------------------------------------------------- clock / ids
+
+
+class Clock:
+    """Injectable clock. Tests replace `clock.offset` to move time forward."""
+
+    def __init__(self) -> None:
+        self.offset = timedelta(0)
+
+    def now(self) -> datetime:
+        return datetime.now(UTC) + self.offset
+
+    def iso(self, dt: datetime | None = None) -> str:
+        return (dt or self.now()).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+
+clock = Clock()
+
+
+def new_id(prefix: str) -> str:
+    return f"{prefix}-{secrets.token_hex(8)}"
+
+
+def dumps(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def loads(value: str | None) -> Any:
+    return None if value is None else json.loads(value)
+
+
+# ----------------------------------------------------------------------------- engine
+
+
+def _sqlite_statements(sql: str) -> list[str]:
+    stmts: list[str] = []
+    buf = ""
+    for line in sql.splitlines(keepends=True):
+        stripped = line.strip()
+        if not buf and (not stripped or stripped.startswith("--")):
+            continue
+        buf += line
+        if sqlite3.complete_statement(buf):
+            stmts.append(buf)
+            buf = ""
+    if buf.strip():
+        stmts.append(buf)
+    return stmts
+
+
+class Database:
+    def __init__(self, url: str) -> None:
+        self.url = url
+        self.is_sqlite = url.startswith("sqlite")
+        if self.is_sqlite:
+            path = url.removeprefix("sqlite:///")
+            if path and path != ":memory:":
+                Path(path).parent.mkdir(parents=True, exist_ok=True)
+            self.engine: Engine = create_engine(url, connect_args={"timeout": 30, "check_same_thread": False})
+
+            @event.listens_for(self.engine, "connect")
+            def _on_connect(dbapi_conn, _rec):  # pragma: no cover - driver plumbing
+                dbapi_conn.isolation_level = None  # we issue BEGIN ourselves
+                cur = dbapi_conn.cursor()
+                cur.execute("PRAGMA foreign_keys=ON")
+                cur.execute("PRAGMA journal_mode=WAL")
+                cur.execute("PRAGMA busy_timeout=30000")
+                cur.close()
+
+            @event.listens_for(self.engine, "begin")
+            def _on_begin(conn):  # pragma: no cover - driver plumbing
+                # Serialize writers: SQLite equivalent of taking row locks up front.
+                conn.exec_driver_sql("BEGIN IMMEDIATE")
+        else:
+            self.engine = create_engine(url, pool_pre_ping=True)
+
+    @property
+    def dialect(self) -> str:
+        return "sqlite" if self.is_sqlite else "postgres"
+
+    def for_update(self) -> str:
+        """Row-lock suffix. SQLite already holds the write lock (BEGIN IMMEDIATE)."""
+        return "" if self.is_sqlite else " FOR UPDATE"
+
+    @contextmanager
+    def tx(self) -> Iterator[Connection]:
+        with self.engine.begin() as conn:
+            yield conn
+
+    @contextmanager
+    def read(self) -> Iterator[Connection]:
+        with self.engine.connect() as conn:
+            yield conn
+
+    def migrate(self) -> list[str]:
+        applied: list[str] = []
+        with _MIGRATE_LOCK:
+            raw = self.engine.raw_connection()
+            try:
+                cur = raw.cursor()
+                if self.is_sqlite:
+                    cur.execute("BEGIN IMMEDIATE")
+                    try:
+                        cur.execute("CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, applied_at TEXT NOT NULL)")
+                        cur.execute("SELECT version FROM schema_migrations")
+                        done = {r[0] for r in cur.fetchall()}
+                        for path in sorted(MIGRATIONS.glob("*.sql")):
+                            parts = path.name.split(".")
+                            if len(parts) == 3 and parts[1] != self.dialect:
+                                continue  # dialect-specific file for the other engine
+                            version = parts[0]
+                            if version in done:
+                                continue
+                            for stmt in _sqlite_statements(path.read_text(encoding="utf-8")):
+                                cur.execute(stmt)
+                            cur.execute("INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)", (version, clock.iso()))
+                            done.add(version)
+                            applied.append(path.name)
+                        cur.execute("COMMIT")
+                    except BaseException:
+                        cur.execute("ROLLBACK")
+                        raise
+                else:
+                    cur.execute("SELECT pg_advisory_lock(%s)", (PG_MIGRATION_LOCK_KEY,))
+                    raw.commit()
+                    try:
+                        cur.execute("CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, applied_at TEXT NOT NULL)")
+                        raw.commit()
+                        cur.execute("SELECT version FROM schema_migrations")
+                        done = {r[0] for r in cur.fetchall()}
+                        for path in sorted(MIGRATIONS.glob("*.sql")):
+                            parts = path.name.split(".")
+                            if len(parts) == 3 and parts[1] != self.dialect:
+                                continue  # dialect-specific file for the other engine
+                            version = parts[0]
+                            if version in done:
+                                continue
+                            try:
+                                cur.execute(path.read_text(encoding="utf-8"))
+                                cur.execute("INSERT INTO schema_migrations (version, applied_at) VALUES (%s, %s)", (version, clock.iso()))
+                                raw.commit()
+                            except BaseException:
+                                raw.rollback()
+                                raise
+                            done.add(version)
+                            applied.append(path.name)
+                    finally:
+                        try:
+                            cur.execute("SELECT pg_advisory_unlock(%s)", (PG_MIGRATION_LOCK_KEY,))
+                            raw.commit()
+                        except Exception:  # pragma: no cover - connection may be broken
+                            pass
+            finally:
+                raw.close()
+        return applied
+
+
+def one(conn: Connection, sql: str, **params: Any) -> dict[str, Any] | None:
+    row = conn.execute(text(sql), params).mappings().first()
+    return dict(row) if row else None
+
+
+def all_rows(conn: Connection, sql: str, **params: Any) -> list[dict[str, Any]]:
+    return [dict(r) for r in conn.execute(text(sql), params).mappings().all()]
+
+
+def execute(conn: Connection, sql: str, **params: Any) -> int:
+    return conn.execute(text(sql), params).rowcount
+
+
+def insert(conn: Connection, table: str, row: dict[str, Any]) -> None:
+    cols = ", ".join(row)
+    vals = ", ".join(f":{k}" for k in row)
+    conn.execute(text(f"INSERT INTO {table} ({cols}) VALUES ({vals})"), row)

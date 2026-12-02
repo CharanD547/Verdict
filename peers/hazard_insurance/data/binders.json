@@ -1,0 +1,14 @@
+{
+  "_notice": "SYNTHETIC policy records of a simulated insurer. Not real insurance data.",
+  "records": {
+    "SYN-B-0002": {
+      "policy_number": "HL-SIM-2026-0002",
+      "binder_status": "BOUND",
+      "coverage_amount_minor": 42000000,
+      "annual_premium_minor": 438000,
+      "effective_date": "2026-12-10",
+      "open_exception": null,
+      "underwriting_note": "Roof condition exception cleared after the synthetic re-inspection."
+    }
+  }
+}

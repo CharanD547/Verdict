@@ -1,0 +1,31 @@
+{
+  "browser": "158.0.8127.37",
+  "profiles": {
+    "desktop": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "reduced_motion": true,
+      "initial_cure_minor": 61500,
+      "rejected_version": 2,
+      "approved_and_reloaded_version": 3,
+      "release_allowed": false,
+      "unaccepted_disclosure_hides_old_amounts": true,
+      "console_errors": []
+    },
+    "mobile": {
+      "viewport": [
+        390,
+        844
+      ],
+      "reduced_motion": true,
+      "initial_cure_minor": 61500,
+      "rejected_version": 2,
+      "approved_and_reloaded_version": 3,
+      "release_allowed": false,
+      "unaccepted_disclosure_hides_old_amounts": true,
+      "console_errors": []
+    }
+  }
+}

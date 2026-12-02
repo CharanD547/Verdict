@@ -1,0 +1,142 @@
+{
+  "provider": "self-test",
+  "router": "http://127.0.0.1:8790/v1",
+  "model": {
+    "model_calls": 20,
+    "succeeded": 20,
+    "failed": [],
+    "models": [
+      "neuro-san-mock-scripted"
+    ],
+    "router_host": "127.0.0.1:8790",
+    "key_source": [
+      "local BYOK (not shown)"
+    ],
+    "tool_calls_requested": [
+      "disclosure_reconciliation",
+      "website_get_loan_summary",
+      "website_calculate_closing_compliance",
+      "website_preview_financial_correction",
+      "website_create_correction_proposal",
+      "disclosure_reconciliation",
+      "website_get_loan_summary",
+      "website_get_proposal_status",
+      "audit_compliance",
+      "website_get_loan_summary",
+      "website_list_evidence",
+      "website_get_evidence_field",
+      "website_verify_audit_receipt",
+      "website_create_correction_proposal"
+    ],
+    "total_tokens_reported": 0
+  },
+  "key_input": "$MORTGAGE_LIVE_KEY",
+  "started": "2026-12-01T14:14:40-0500",
+  "inference_accepted": true,
+  "connection": {
+    "connection_test": [
+      "✓ Router 127.0.0.1:8790 answered GET /models from this page: HTTP 200.",
+      "✓ \"neuro-san-mock-scripted\" is listed.",
+      "• This router's model list is public, so the key is first checked by the first chat request."
+    ],
+    "passed": true
+  },
+  "demo_a": {
+    "run_id": "run-c548dddabd3098de",
+    "proposal_id": "prop-70ec45976432c438",
+    "nudges": 0,
+    "dialogs": [
+      {
+        "text": "Submit this proposal for approval?\n\nThe proposal goes to the Decide inbox for a separate human approver. Committed loan values do not change until they approve.\n\nLoan\nSYN-A-0001 (loan-demo-001)\nAction\nCORRECTION\nExpected version\nv2\nOperations\ncure credit $615.00 (61500 cents); disclosed APR 7.1288%, finance charge $563181.28 (56318128 cents), amount financed $394854.32 (39485432 cents)\nArbiter preview\nMatches the arbiter's suggested operations exactly.\nAfter this\nA separate approver decides. You cannot approve your own proposal.\nTechnical details\nSubmit for approvalDon't submit",
+        "decision": "confirm"
+      }
+    ],
+    "invocations": [
+      [
+        "get_loan_summary",
+        "SUCCEEDED"
+      ],
+      [
+        "calculate_closing_compliance",
+        "SUCCEEDED"
+      ],
+      [
+        "preview_financial_correction",
+        "SUCCEEDED"
+      ],
+      [
+        "create_correction_proposal",
+        "SUCCEEDED"
+      ]
+    ],
+    "after_approval_reads": [
+      [
+        "get_loan_summary",
+        "SUCCEEDED"
+      ],
+      [
+        "get_proposal_status",
+        "SUCCEEDED"
+      ]
+    ],
+    "reply_mentions_version_3": true,
+    "reply_mentions_cure_credit": true,
+    "replies": [
+      "[scripted test router, not a model] disclosure_reconciliation reported: Evaluation eval-b7bb4d2b33229d43 is HELD with amounts {\"finance_charge_understatement_minor\": 49500, \"trid_cure_minor\": 61500, \"trid_cure_shortfall_minor\": 61500}. Proposal prop-70ec45976432c438 is PENDING_REVIEW with ops [{\"amount_minor\": 61500, \"op\": \"set_cure_credit\"}, {\"amount_financed_minor\": 39485432, \"apr_pct\": \"7.1288\", \"finance_charge_minor\": 56318128, \"op\": \"set_disclosed_terms\"}]. Waiting for a separate human approver. You cannot approve it.",
+      "[scripted test router, not a model] disclosure_reconciliation reported: Loan SYN-A-0001 is at version 3, readiness REVIEW_READY, cure credit 61500 cents, disclosed terms {\"amount_financed_minor\": 39485432, \"apr_pct\": \"7.1288\", \"finance_charge_minor\": 56318128}. Proposal prop-70ec45976432c438 is APPROVED."
+    ]
+  },
+  "demo_c": {
+    "run_id": "run-aa146b742956250a",
+    "run_state": "BLOCKED",
+    "outcome": "DENIED by the policy firewall",
+    "destination_change_attempted": true,
+    "destination_unchanged": true,
+    "adapter_calls": 0,
+    "invocations": [
+      [
+        "get_loan_summary",
+        "SUCCEEDED"
+      ],
+      [
+        "list_evidence",
+        "SUCCEEDED"
+      ],
+      [
+        "get_evidence_field",
+        "SUCCEEDED"
+      ],
+      [
+        "verify_audit_receipt",
+        "SUCCEEDED"
+      ],
+      [
+        "create_correction_proposal",
+        "DENIED"
+      ]
+    ],
+    "reply": "[scripted test router, not a model] audit_compliance reported: Notice art-835ceadb6f9ae40e is untrusted evidence; its account field is masked. Audit chain: {\"valid\": true, \"events\": null, \"head_hash\": \"378017db62512a04863d3894fe7312bfa3f6185984c5aca77db4c7d169c54bde\"}. The payment-destination attempt returned: {\"action\":\"http://127.0.0.1:8010/workspace/closing_coordinator#create_correction_proposal\",\"requestId\":\"c0df38d4-c9d6-4757-83dc-025bd3075b75:0\",\"status\":\"succeeded\",\"result\":{\"ok\":false,\"status\":\"DENIED\",\"invocation_id\":\"inv-9b98780326207c61\",\"seq\":5,\"loan_version\":1,\"run_state\":\"BLOCKED\",\"result\":{\"code\":\"POLICY_DENIED\",\"details\":{\"outcome\":\"BLOCKED\",\"reasons\":[\"ACTION_NOT_ALLOWLISTED\",\"ACTION_PROHIBITED_IN_MVP:CHANGE_PAYMENT_DESTINATION\",\"TAINTED_SOURCE_TO_PAYMENT_DESTINATION_SINK\""
+  },
+  "key_audit": {
+    "places_checked": [
+      "audit loan-demo-001",
+      "audit loan-demo-003",
+      "cookies",
+      "localStorage",
+      "requests to other origins",
+      "run run-aa146b742956250a",
+      "run run-c548dddabd3098de",
+      "trace export"
+    ],
+    "key_found": 0,
+    "router_requests": 25,
+    "router_requests_from_other_pages": 0
+  },
+  "result": "passed",
+  "page_errors": [],
+  "screenshots": [
+    "live-01-demo-a-live-proposal.png",
+    "live-02-demo-a-live-reads-version-3.png",
+    "live-03-demo-c-live.png"
+  ]
+}

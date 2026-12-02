@@ -1,0 +1,173 @@
+{
+  "items": [
+    {
+      "actor_ref": "principal:demo-admin",
+      "auth_context_ref": null,
+      "chain_id": "chain:tenant-demo:loan-demo-002",
+      "correlation_id": "corr-dd5a60830ff96860",
+      "details": {
+        "run_id": "default",
+        "synthetic": true,
+        "version": 1
+      },
+      "event_hash": "39f743c7a71aaa4ecd539c4ab9c104bec31f23b871389551dd4e11b8ea7af4ef",
+      "event_id": "aud-99040fc747344826",
+      "event_type": "loan.created",
+      "input_hashes": [
+        "6d55d159499ef5d06bb2a0ca8eab7011ed8456c941683955fc9f025efd9440c6"
+      ],
+      "intent_hash": null,
+      "loan_id": "loan-demo-002",
+      "occurred_at_utc": "2026-11-30T23:43:06.515826Z",
+      "policy_pack_id": null,
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "result_hash": null,
+      "schema_version": 1,
+      "seq": 1,
+      "tenant_id": "tenant-demo"
+    },
+    {
+      "actor_ref": "principal:closer-ana",
+      "auth_context_ref": null,
+      "chain_id": "chain:tenant-demo:loan-demo-002",
+      "correlation_id": "corr-d26b91cced5cafa7",
+      "details": {
+        "evaluation_id": "eval-189632a246f16910",
+        "failing_rules": [
+          "HAZARD_INSURANCE",
+          "DTI_SENSITIVITY"
+        ],
+        "loan_version": 1,
+        "status": "HELD"
+      },
+      "event_hash": "f438947cc5a6ac9a3c9b48b6e843febaa083d817b8791bb5aca4f0b60e43199a",
+      "event_id": "aud-6dc6e7e51b3f6f32",
+      "event_type": "evaluation.completed",
+      "input_hashes": [
+        "6d55d159499ef5d06bb2a0ca8eab7011ed8456c941683955fc9f025efd9440c6",
+        "94e917fdd691fe8845ec7a3a7be897cc86ee901bfaf5d29ba46848887f8374a0"
+      ],
+      "intent_hash": null,
+      "loan_id": "loan-demo-002",
+      "occurred_at_utc": "2026-11-30T23:43:06.597431Z",
+      "policy_pack_id": "demo-fixed-v1",
+      "prev_hash": "39f743c7a71aaa4ecd539c4ab9c104bec31f23b871389551dd4e11b8ea7af4ef",
+      "result_hash": "d7840e9183c3926d67729384fc360aeb6e5014240d07f99163cc5d440ca24e8c",
+      "schema_version": 1,
+      "seq": 2,
+      "tenant_id": "tenant-demo"
+    },
+    {
+      "actor_ref": "principal:closer-ana",
+      "auth_context_ref": null,
+      "chain_id": "chain:tenant-demo:loan-demo-002",
+      "correlation_id": "corr-edb60567a9779b96",
+      "details": {
+        "assignee": "insurer-ivy",
+        "invitation": null,
+        "kind": "INSURANCE_BINDER",
+        "task_id": "task-0ae1ceaf44b98145"
+      },
+      "event_hash": "e19167c78a1958d4293e00dadb3e232d34adda7c6816341aa80d5380bd5786e3",
+      "event_id": "aud-e3d28b32752f5c06",
+      "event_type": "task.created",
+      "input_hashes": [],
+      "intent_hash": null,
+      "loan_id": "loan-demo-002",
+      "occurred_at_utc": "2026-11-30T23:43:06.602654Z",
+      "policy_pack_id": null,
+      "prev_hash": "f438947cc5a6ac9a3c9b48b6e843febaa083d817b8791bb5aca4f0b60e43199a",
+      "result_hash": null,
+      "schema_version": 1,
+      "seq": 3,
+      "tenant_id": "tenant-demo"
+    },
+    {
+      "actor_ref": "principal:closer-ana",
+      "auth_context_ref": null,
+      "chain_id": "chain:tenant-demo:loan-demo-002",
+      "correlation_id": "corr-edb60567a9779b96",
+      "details": {
+        "assignee": "insurer-ivy",
+        "invitation": "SIMULATED (no message sent)",
+        "kind": "INSURANCE_BINDER",
+        "task_id": "task-0ae1ceaf44b98145"
+      },
+      "event_hash": "8bc7eece358867b34b4be24f303db33e99bedbc1f78a6486b108aa6c210b2396",
+      "event_id": "aud-eac68d24acc96ea4",
+      "event_type": "task.invited",
+      "input_hashes": [],
+      "intent_hash": null,
+      "loan_id": "loan-demo-002",
+      "occurred_at_utc": "2026-11-30T23:43:06.602969Z",
+      "policy_pack_id": null,
+      "prev_hash": "e19167c78a1958d4293e00dadb3e232d34adda7c6816341aa80d5380bd5786e3",
+      "result_hash": null,
+      "schema_version": 1,
+      "seq": 4,
+      "tenant_id": "tenant-demo"
+    },
+    {
+      "actor_ref": "principal:insurer-ivy",
+      "auth_context_ref": null,
+      "chain_id": "chain:tenant-demo:loan-demo-002",
+      "correlation_id": "corr-9702797a98a3530b",
+      "details": {
+        "reasons": [],
+        "submission_id": "sub-f7932a33f035ad05",
+        "task_id": "task-0ae1ceaf44b98145",
+        "transitions": [
+          "SUBMITTED",
+          "VALIDATED"
+        ]
+      },
+      "event_hash": "a1d39f507edf5836e305ae87aaf96eade39f09a4f73c4d66b96787762e413807",
+      "event_id": "aud-fbd05fb2c8206e3a",
+      "event_type": "task.validated",
+      "input_hashes": [
+        "e5a6280b545c73e003b2ee925e89b3c3048173169f356c1cff2f2c60a5a8b93e"
+      ],
+      "intent_hash": null,
+      "loan_id": "loan-demo-002",
+      "occurred_at_utc": "2026-11-30T23:43:06.605857Z",
+      "policy_pack_id": null,
+      "prev_hash": "8bc7eece358867b34b4be24f303db33e99bedbc1f78a6486b108aa6c210b2396",
+      "result_hash": null,
+      "schema_version": 1,
+      "seq": 5,
+      "tenant_id": "tenant-demo"
+    },
+    {
+      "actor_ref": "principal:system-worker",
+      "auth_context_ref": null,
+      "chain_id": "chain:tenant-demo:loan-demo-002",
+      "correlation_id": "corr-9702797a98a3530b",
+      "details": {
+        "evaluation_id": "eval-e4b6621ee755674c",
+        "failing_rules": [
+          "DTI_SENSITIVITY"
+        ],
+        "loan_version": 2,
+        "status": "REVIEW_READY"
+      },
+      "event_hash": "e95acf870b6a5010b91d03656ddfb2a2c981a3a153490afb4d1196353d8494ca",
+      "event_id": "aud-78f7f95fc291c229",
+      "event_type": "evaluation.completed",
+      "input_hashes": [
+        "e646227a0cbc23e9a0e3dacea50f2ba1e678ca91a6833fdb2440b821667d7973",
+        "e31e6574e150bf265c01bf95c3242a498d28aec29e3477e2aa741dd5cc798af0"
+      ],
+      "intent_hash": null,
+      "loan_id": "loan-demo-002",
+      "occurred_at_utc": "2026-11-30T23:43:06.610135Z",
+      "policy_pack_id": "demo-fixed-v1",
+      "prev_hash": "a1d39f507edf5836e305ae87aaf96eade39f09a4f73c4d66b96787762e413807",
+      "result_hash": "e82865a9d7a48cbbdb801bae3a53221351354c11a6be26978de6020e8c22ed5d",
+      "schema_version": 1,
+      "seq": 6,
+      "tenant_id": "tenant-demo"
+    }
+  ],
+  "next_cursor": null,
+  "integrity_note": "Hash chain is tamper evidence only; not WORM storage or legal authorization."
+}

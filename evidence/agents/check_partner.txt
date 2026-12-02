@@ -1,0 +1,87 @@
+﻿===== http://localhost:8082/hazard_insurance_desk (caller http://127.0.0.1:8010)
+Partner network: http://localhost:8082/hazard_insurance_desk
+Caller origin: http://127.0.0.1:8010
+Read: http://localhost:8082/agent-manifest.json (200)
+Read: http://localhost:8082/hazard_insurance_desk.network.json (200)
+Read: http://localhost:8082/links.json (200)
+Read: http://localhost:8082/bridge/action-bridge.html (200)
+Read: http://localhost:8082/runtime/action-bridge.js (200)
+Read: http://localhost:8082/bridge/agent-manifest.json (200)
+Read: http://localhost:8082/bridge/bridge-actions.js (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge loads http://localhost:8082/bridge/bridge-actions.js. The partner's agents get the reads in it that list this site's origin or "*" in callerOrigins and are in the partner's actions.agentTools. Each runs in a hidden frame on the partner's origin.
+Its front agent's instructions start: "You are the binder desk of Harborline Insurance. You answer hazard insurance binder requests that a lender assigned to Harborline."
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - hazard_insurance_desk (front agent): model alibaba/qwen3.8-flash, max_steps 8
+      nothing beyond the partner's own agents
+  links.json: none
+
+Add to this site:
+  allowed_peers in agent-manifest.json: "http://localhost:8082"
+  tools of the calling agent: "http://localhost:8082/hazard_insurance_desk"
+  link_labels in the .hocon: "http://localhost:8082/hazard_insurance_desk": "Harborline Insurance (simulated)" (suggested; write your own)
+  Tool name the model sees: hazard_insurance_desk
+
+OK: http://localhost:8082/hazard_insurance_desk can be called from http://127.0.0.1:8010.
+exit=0
+===== http://[::1]:8083/title_escrow_desk (caller http://127.0.0.1:8010)
+Partner network: http://[::1]:8083/title_escrow_desk
+Caller origin: http://127.0.0.1:8010
+Read: http://[::1]:8083/agent-manifest.json (200)
+Read: http://[::1]:8083/title_escrow_desk.network.json (200)
+Read: http://[::1]:8083/links.json (200)
+Read: http://[::1]:8083/bridge/action-bridge.html (200)
+Read: http://[::1]:8083/runtime/action-bridge.js (200)
+Read: http://[::1]:8083/bridge/agent-manifest.json (200)
+Read: http://[::1]:8083/bridge/bridge-actions.js (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge loads http://[::1]:8083/bridge/bridge-actions.js. The partner's agents get the reads in it that list this site's origin or "*" in callerOrigins and are in the partner's actions.agentTools. Each runs in a hidden frame on the partner's origin.
+Its front agent's instructions start: "You are the settlement desk of Keystone Title & Escrow. You answer title fee revision requests that a lender assigned to Keystone."
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - title_escrow_desk (front agent): model alibaba/qwen3.8-flash, max_steps 8
+      nothing beyond the partner's own agents
+  links.json: none
+
+Add to this site:
+  allowed_peers in agent-manifest.json: "http://[::1]:8083"
+  tools of the calling agent: "http://[::1]:8083/title_escrow_desk"
+  link_labels in the .hocon: "http://[::1]:8083/title_escrow_desk": "Keystone Title & Escrow (simulated)" (suggested; write your own)
+  Tool name the model sees: title_escrow_desk
+
+OK: http://[::1]:8083/title_escrow_desk can be called from http://127.0.0.1:8010.
+exit=0
+===== http://127.0.0.1:8010/workspace/closing_coordinator (caller https://caller.example)
+Partner network: http://127.0.0.1:8010/workspace/closing_coordinator
+Caller origin: any site. Pass --origin <this site's origin> to check yours.
+Read: http://127.0.0.1:8010/workspace/agent-manifest.json (200)
+Read: http://127.0.0.1:8010/workspace/closing_coordinator.network.json (200)
+Read: http://127.0.0.1:8010/workspace/links.json (200)
+Read: http://127.0.0.1:8010/workspace/bridge/action-bridge.html (200)
+Read: http://127.0.0.1:8010/workspace/runtime/action-bridge.js (200)
+Read: http://127.0.0.1:8010/workspace/bridge/agent-manifest.json (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge shares no actions, so it gets none of the partner's website_* tools and answers only from its instructions.
+Its front agent's instructions start: "You are the closing coordinator on the Closing Workspace. You help a lender's closer move one loan toward closing: what blocks it, what evidence is missing, and what correction a human approver should review."
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - closing_coordinator (front agent): model alibaba/qwen3.8-flash, max_steps 12
+      nothing beyond the partner's own agents
+  - disclosure_reconciliation: model alibaba/qwen3.8-flash, max_steps 12
+      nothing beyond the partner's own agents
+  - counterparty_coordination: model alibaba/qwen3.8-flash, max_steps 12
+      partner network http://localhost:8082/hazard_insurance_desk (asks the visitor first)
+      partner network http://[::1]:8083/title_escrow_desk (asks the visitor first)
+  - audit_compliance: model alibaba/qwen3.8-flash, max_steps 12
+      nothing beyond the partner's own agents
+  links.json: none
+
+A site that calls this network adds:
+  allowed_peers in agent-manifest.json: "http://127.0.0.1:8010"
+  tools of the calling agent: "http://127.0.0.1:8010/workspace/closing_coordinator"
+  link_labels in the .hocon: "http://127.0.0.1:8010/workspace/closing_coordinator": "Closing Workspace Coordinator" (suggested; write your own)
+  Tool name the model sees: workspace_closing_coordinator
+
+OK: http://127.0.0.1:8010/workspace/closing_coordinator can be called from other sites.
+exit=0

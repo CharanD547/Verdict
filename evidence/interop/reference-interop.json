@@ -1,0 +1,1064 @@
+{
+  "browser": "158.0.8127.37",
+  "agentic_web": "1bf8022e00ad86284caf13094799be49f0708112 (unmodified examples)",
+  "inference": {
+    "router": "browser://mock",
+    "model": "neuro-san-mock-browser",
+    "kind": "the runtime's built-in browser mock; not a model"
+  },
+  "discovery": {
+    "http://127.0.0.1:8080/ (their page)": {
+      "http://127.0.0.1:8010/workspace/agent-manifest.json": 200,
+      "http://127.0.0.1:8010/workspace/closing_coordinator.network.json": 200,
+      "http://localhost:8082/agent-manifest.json": 200,
+      "http://localhost:8082/hazard_insurance_desk.network.json": 200,
+      "http://[::1]:8083/agent-manifest.json": 200,
+      "http://[::1]:8083/title_escrow_desk.network.json": 200
+    },
+    "http://127.0.0.1:8010/workspace/ (our page)": {
+      "http://127.0.0.1:8080/agent-manifest.json": 200,
+      "http://127.0.0.1:8080/tidewhistle_guesthouse.network.json": 200,
+      "http://localhost:8081/agent-manifest.json": 200,
+      "http://localhost:8081/marrow_point_harbor_tours.network.json": 200
+    }
+  },
+  "their_site": {
+    "upstream_cookie": {
+      "set_by": "http://localhost:8081",
+      "domain": "localhost",
+      "holds_placeholder_key": true
+    },
+    "harborline_page": {
+      "cookie_readable": false,
+      "key_adopted": false,
+      "localStorage_has_key": false
+    },
+    "browser_still_sends_cookie_to_harborline": 0,
+    "trace": {
+      "spans": [
+        {
+          "kind": "compile",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": "marrow_point_harbor_tours",
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "run",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "agent",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": "marrow_point_harbor_tours",
+          "agent": "harbor_tours_assistant",
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "model_call",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "remote_fetch",
+          "origin": "localhost:8081",
+          "peerOrigin": "127.0.0.1:8080",
+          "network": "tidewhistle_guesthouse",
+          "agent": null,
+          "url": "http://127.0.0.1:8080/tidewhistle_guesthouse",
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "remote_call",
+          "origin": "localhost:8081",
+          "peerOrigin": "127.0.0.1:8080",
+          "network": "tidewhistle_guesthouse",
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "agent",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": "tidewhistle_guesthouse",
+          "agent": "tidewhistle_assistant",
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "model_call",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "error",
+          "error": "No published network named 'little_oven_pizza' at [::1]:8083; refusing to run a different network."
+        },
+        {
+          "kind": "remote_fetch",
+          "origin": "localhost:8081",
+          "peerOrigin": "[::1]:8083",
+          "network": null,
+          "agent": null,
+          "url": "http://[::1]:8083/little_oven_pizza",
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "error",
+          "error": "No published network named 'little_oven_pizza' at [::1]:8083; refusing to run a different network."
+        },
+        {
+          "kind": "model_call",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "model_call",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "model_call",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "error",
+          "error": "Invalid arguments.checkIn."
+        },
+        {
+          "kind": "model_call",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "error",
+          "error": "Invalid arguments.roomId."
+        },
+        {
+          "kind": "model_call",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "error",
+          "error": "Invalid presentation component."
+        },
+        {
+          "kind": "model_call",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "model_call",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "model_call",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "model_call",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "model_call",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "error",
+          "error": "Invalid arguments.date."
+        },
+        {
+          "kind": "model_call",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "error",
+          "error": "Invalid arguments.tourId."
+        },
+        {
+          "kind": "model_call",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "error",
+          "error": "Invalid arguments.tourId."
+        },
+        {
+          "kind": "model_call",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "error",
+          "error": "Invalid arguments.phone."
+        },
+        {
+          "kind": "model_call",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "error",
+          "error": "Invalid arguments.code."
+        },
+        {
+          "kind": "model_call",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "error",
+          "error": "Invalid arguments.code."
+        },
+        {
+          "kind": "model_call",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "error",
+          "error": "Invalid presentation component."
+        },
+        {
+          "kind": "model_call",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        }
+      ],
+      "notes": [
+        {
+          "kind": "composition_skip",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "target": "http://localhost:8081/marrow_point_harbor_tours",
+          "reason": "already visited in this request",
+          "decision": null
+        },
+        {
+          "kind": "composition_limit",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "target": "http://[::1]:8083/little_oven_pizza",
+          "reason": "that network was already consulted for this query",
+          "decision": null
+        }
+      ]
+    },
+    "consents": [
+      {
+        "card": "\ud83d\udd17 Contact Tidewhistle Guesthouse on your behalf?\n127.0.0.1:8080 \u00b7 est. ~162 tokens\n\u201cWhere can we stay nearby?\u201d\nAllow\nAlways allow\nDecline",
+        "decision": "allow"
+      },
+      {
+        "card": "\ud83d\udd17 Contact Little Oven Pizza on your behalf?\n[::1]:8083 \u00b7 est. ~162 tokens\n\u201cWhere can we stay nearby?\u201d\nAllow\nAlways allow\nDecline",
+        "decision": "allow"
+      },
+      {
+        "card": "\ud83d\udd17 Contact Little Oven Pizza on your behalf?\n[::1]:8083 \u00b7 est. ~162 tokens\n\u201cWhere can we stay nearby?\u201d\nAllow\nAlways allow\nDecline",
+        "decision": "allow"
+      }
+    ],
+    "dialogs_declined": 0,
+    "reply": "(mock summary) Based on the tools I consulted: {\"cruse\":1,\"text\":\"(mock summary) Based on the tools I consulted: Error from tool 'little_oven_pizza': No published network named 'little_oven_pizza' at [::1]:8083; refusing to run a different network. {\\\"action\\\":\\\"http://127.0.0.1:8080/tidewhistle_guesthouse#get_guesthouse_state\\\",\\\"requestId\\\":\\\"bec4c599-3e22-444c-8307-75ac095be5a7:0\\\",\\\"status\\\":\\\"succeeded\\\",\\\"result\\\":{\\\"today\\\":{\\\"date\\\":\\\"2026-12-01\\\",\\\"day\\\":\\\"Tue, Dec 1, 2026\\\"},\\\"rooms\\\":[{\\\"id\\\":\\\"harbor-view\\\",\\\"name\\\":\\\"Harbor View Room\\\",\\\"beds\\\":\\\"1 queen bed\\\",\\\"sleeps\\\":2,\\\"rates",
+    "screenshot": "reference-harbor-01-their-page-after-turn.png",
+    "page_errors": []
+  },
+  "our_caller_executes_reference_network": {
+    "trace": {
+      "spans": [
+        {
+          "kind": "compile",
+          "origin": "127.0.0.1:8086",
+          "peerOrigin": null,
+          "network": "reference_interop_caller",
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "run",
+          "origin": "127.0.0.1:8086",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "agent",
+          "origin": "127.0.0.1:8086",
+          "peerOrigin": null,
+          "network": "reference_interop_caller",
+          "agent": "interop_caller",
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "model_call",
+          "origin": "127.0.0.1:8086",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "127.0.0.1:8086",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "remote_fetch",
+          "origin": "127.0.0.1:8086",
+          "peerOrigin": "127.0.0.1:8080",
+          "network": "tidewhistle_guesthouse",
+          "agent": null,
+          "url": "http://127.0.0.1:8080/tidewhistle_guesthouse",
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "remote_call",
+          "origin": "127.0.0.1:8086",
+          "peerOrigin": "127.0.0.1:8080",
+          "network": "tidewhistle_guesthouse",
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "agent",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": "tidewhistle_guesthouse",
+          "agent": "tidewhistle_assistant",
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "model_call",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "remote_fetch",
+          "origin": "127.0.0.1:8086",
+          "peerOrigin": "localhost:8081",
+          "network": "marrow_point_harbor_tours",
+          "agent": null,
+          "url": "http://localhost:8081/marrow_point_harbor_tours",
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "remote_call",
+          "origin": "127.0.0.1:8086",
+          "peerOrigin": "localhost:8081",
+          "network": "marrow_point_harbor_tours",
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "agent",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": "marrow_point_harbor_tours",
+          "agent": "harbor_tours_assistant",
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "model_call",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "error",
+          "error": "No published network named 'little_oven_pizza' at [::1]:8083; refusing to run a different network."
+        },
+        {
+          "kind": "remote_fetch",
+          "origin": "127.0.0.1:8086",
+          "peerOrigin": "[::1]:8083",
+          "network": null,
+          "agent": null,
+          "url": "http://[::1]:8083/little_oven_pizza",
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "error",
+          "error": "No published network named 'little_oven_pizza' at [::1]:8083; refusing to run a different network."
+        },
+        {
+          "kind": "model_call",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "error",
+          "error": "Invalid presentation component."
+        },
+        {
+          "kind": "model_call",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "model_call",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "model_call",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "tool",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": null,
+          "mock": null,
+          "respModel": null,
+          "status": "error",
+          "error": "Invalid presentation component."
+        },
+        {
+          "kind": "model_call",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "kind": "model_call",
+          "origin": "127.0.0.1:8086",
+          "peerOrigin": null,
+          "network": null,
+          "agent": null,
+          "url": null,
+          "model": "neuro-san-mock-browser",
+          "mock": true,
+          "respModel": "neuro-san-mock-browser",
+          "status": "ok",
+          "error": null
+        }
+      ],
+      "notes": [
+        {
+          "kind": "composition_skip",
+          "origin": "localhost:8081",
+          "peerOrigin": null,
+          "target": "http://127.0.0.1:8080/tidewhistle_guesthouse",
+          "reason": "already visited in this request",
+          "decision": null
+        },
+        {
+          "kind": "composition_limit",
+          "origin": "127.0.0.1:8080",
+          "peerOrigin": null,
+          "target": "http://[::1]:8083/little_oven_pizza",
+          "reason": "that network was already consulted for this query",
+          "decision": null
+        }
+      ]
+    },
+    "consents": [
+      {
+        "card": "\ud83d\udd17 Contact Tidewhistle Guesthouse (Cognizant reference site) on your behalf?\n127.0.0.1:8080 \u00b7 est. ~190 tokens (~$0.00 (mock))\n\u201cIs any room free for two guests for two nights starting three weeks from today?\u201d\nAllow\nAlways allow\nDecline",
+        "decision": "allow"
+      },
+      {
+        "card": "\ud83d\udd17 Contact Marrow Point Harbor Tours on your behalf?\nlocalhost:8081 \u00b7 est. ~190 tokens (~$0.00 (mock))\n\u201cIs any room free for two guests for two nights starting three weeks from today?\u201d\nAllow\nAlways allow\nDecline",
+        "decision": "allow"
+      },
+      {
+        "card": "\ud83d\udd17 Contact Little Oven Pizza on your behalf?\n[::1]:8083 \u00b7 est. ~190 tokens (~$0.00 (mock))\n\u201cIs any room free for two guests for two nights starting three weeks from today?\u201d\nAllow\nAlways allow\nDecline",
+        "decision": "allow"
+      },
+      {
+        "card": "\ud83d\udd17 Contact Little Oven Pizza on your behalf?\n[::1]:8083 \u00b7 est. ~190 tokens (~$0.00 (mock))\n\u201cIs any room free for two guests for two nights starting three weeks from today?\u201d\nAllow\nAlways allow\nDecline",
+        "decision": "allow"
+      }
+    ],
+    "dialogs_declined": 0,
+    "reply": "(mock summary) Based on the tools I consulted: {\"cruse\":1,\"text\":\"(mock summary) Based on the tools I consulted: {\\\"cruse\\\":1,\\\"text\\\":\\\"(mock summary) Based on the tools I consulted: Error from tool 'little_oven_pizza': No published network named 'little_oven_pizza' at [::1]:8083; refusing to run a different network. Error from tool 'render_cruse': Invalid presentation component.\\\",\\\"presentation\\\":null,\\\"source\\\":{\\\"origin\\\":\\\"localhost:8081\\\",\\\"network\\\":\\\"marrow_point_harbor_tours\\\",\\\"agent\\\":\\\"harbor_tours_assistant\\\",\\\"invocation\\\":\\\"cruse-3\\\"}} Skipped Little Oven Pizza: that network was already consulted for this query. Continue with available results and do not retry it. Error from tool 'render_cruse': Invalid presentation component.\",\"presentation\":null,\"source\":{\"origin\":\"127.0.",
+    "screenshot": "reference-lab-01-lab-after-turn.png",
+    "page_errors": [],
+    "provider_requests": [],
+    "agents_run_in_our_page": [
+      [
+        "marrow_point_harbor_tours",
+        "harbor_tours_assistant",
+        "localhost:8081"
+      ],
+      [
+        "reference_interop_caller",
+        "interop_caller",
+        "127.0.0.1:8086"
+      ],
+      [
+        "tidewhistle_guesthouse",
+        "tidewhistle_assistant",
+        "127.0.0.1:8080"
+      ]
+    ],
+    "remote_fetches": [
+      {
+        "url": "http://127.0.0.1:8080/tidewhistle_guesthouse",
+        "status": "ok",
+        "error": null,
+        "network": "tidewhistle_guesthouse"
+      },
+      {
+        "url": "http://localhost:8081/marrow_point_harbor_tours",
+        "status": "ok",
+        "error": null,
+        "network": "marrow_point_harbor_tours"
+      },
+      {
+        "url": "http://[::1]:8083/little_oven_pizza",
+        "status": "error",
+        "error": "No published network named 'little_oven_pizza' at [::1]:8083; refusing to run a different network.",
+        "network": null
+      }
+    ],
+    "composition_notes": [
+      {
+        "kind": "composition_skip",
+        "origin": "localhost:8081",
+        "peerOrigin": null,
+        "target": "http://127.0.0.1:8080/tidewhistle_guesthouse",
+        "reason": "already visited in this request",
+        "decision": null
+      },
+      {
+        "kind": "composition_limit",
+        "origin": "127.0.0.1:8080",
+        "peerOrigin": null,
+        "target": "http://[::1]:8083/little_oven_pizza",
+        "reason": "that network was already consulted for this query",
+        "decision": null
+      }
+    ]
+  }
+}

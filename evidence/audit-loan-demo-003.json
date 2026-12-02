@@ -1,0 +1,145 @@
+{
+  "items": [
+    {
+      "actor_ref": "principal:demo-admin",
+      "auth_context_ref": null,
+      "chain_id": "chain:tenant-demo:loan-demo-003",
+      "correlation_id": "corr-dd5a60830ff96860",
+      "details": {
+        "run_id": "default",
+        "synthetic": true,
+        "version": 1
+      },
+      "event_hash": "1bcc2e4430b10f6c9107d9a56fe92295b632ae6f946a4e18b187e618a7436c98",
+      "event_id": "aud-b10a1e405e94d759",
+      "event_type": "loan.created",
+      "input_hashes": [
+        "12809be954267ddc00f8d3e8a2fac4e124751e6c778d8e31169d49cce09a09bd"
+      ],
+      "intent_hash": null,
+      "loan_id": "loan-demo-003",
+      "occurred_at_utc": "2026-11-30T23:43:06.516551Z",
+      "policy_pack_id": null,
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "result_hash": null,
+      "schema_version": 1,
+      "seq": 1,
+      "tenant_id": "tenant-demo"
+    },
+    {
+      "actor_ref": "principal:closer-ana",
+      "auth_context_ref": null,
+      "chain_id": "chain:tenant-demo:loan-demo-003",
+      "correlation_id": "corr-2ea8a7032664ea4f",
+      "details": {
+        "artifact_id": "art-1f4f32e927ffd250",
+        "kind": "title_notice",
+        "mime": "application/json",
+        "size_bytes": 626
+      },
+      "event_hash": "83fd83b43068e53c2457594d3373cb834b188f05652163ce088d402e5f95d323",
+      "event_id": "aud-c16247a833abf853",
+      "event_type": "artifact.quarantined",
+      "input_hashes": [
+        "9d4119a615b2831f2a12080e4390c98695c21206af9b8e661e91fd2742206725"
+      ],
+      "intent_hash": null,
+      "loan_id": "loan-demo-003",
+      "occurred_at_utc": "2026-11-30T23:43:06.618318Z",
+      "policy_pack_id": null,
+      "prev_hash": "1bcc2e4430b10f6c9107d9a56fe92295b632ae6f946a4e18b187e618a7436c98",
+      "result_hash": null,
+      "schema_version": 1,
+      "seq": 2,
+      "tenant_id": "tenant-demo"
+    },
+    {
+      "actor_ref": "principal:system-worker",
+      "auth_context_ref": null,
+      "chain_id": "chain:tenant-demo:loan-demo-003",
+      "correlation_id": "corr-2ea8a7032664ea4f",
+      "details": {
+        "artifact_id": "art-1f4f32e927ffd250",
+        "fields": 6,
+        "reasons": [
+          "external title notice recorded as untrusted evidence only; no state applied"
+        ]
+      },
+      "event_hash": "a26407cc352c47e7d010ae592b5f3b01563688172745190dbaf6c8daf4ff23c4",
+      "event_id": "aud-ff87152f6db29309",
+      "event_type": "artifact.evidence_only",
+      "input_hashes": [
+        "9d4119a615b2831f2a12080e4390c98695c21206af9b8e661e91fd2742206725"
+      ],
+      "intent_hash": null,
+      "loan_id": "loan-demo-003",
+      "occurred_at_utc": "2026-11-30T23:43:06.620417Z",
+      "policy_pack_id": null,
+      "prev_hash": "83fd83b43068e53c2457594d3373cb834b188f05652163ce088d402e5f95d323",
+      "result_hash": null,
+      "schema_version": 1,
+      "seq": 3,
+      "tenant_id": "tenant-demo"
+    },
+    {
+      "actor_ref": "principal:closer-ana",
+      "auth_context_ref": null,
+      "chain_id": "chain:tenant-demo:loan-demo-003",
+      "correlation_id": "corr-78285ac2e6098ca0",
+      "details": {
+        "evaluation_id": "eval-e087ad0fe6c02c34",
+        "failing_rules": [],
+        "loan_version": 1,
+        "status": "REVIEW_READY"
+      },
+      "event_hash": "a32bc20aa054557e84ec2c7781d2f548761be85824760a0d3ace5f2e07508d5b",
+      "event_id": "aud-aeca8f6c5f44f728",
+      "event_type": "evaluation.completed",
+      "input_hashes": [
+        "12809be954267ddc00f8d3e8a2fac4e124751e6c778d8e31169d49cce09a09bd",
+        "62a9c64d3d6e3eb559ef9e3cd9dbc75a16b7f0269fe7c46a6ad706e78426603b"
+      ],
+      "intent_hash": null,
+      "loan_id": "loan-demo-003",
+      "occurred_at_utc": "2026-11-30T23:43:06.626630Z",
+      "policy_pack_id": "demo-fixed-v1",
+      "prev_hash": "a26407cc352c47e7d010ae592b5f3b01563688172745190dbaf6c8daf4ff23c4",
+      "result_hash": "ed2126c9fe6b4ea845b435b0e2c56658785a47b2cf23a3b03f5d1e8b9d2c2f0f",
+      "schema_version": 1,
+      "seq": 4,
+      "tenant_id": "tenant-demo"
+    },
+    {
+      "actor_ref": "principal:closer-ana",
+      "auth_context_ref": null,
+      "chain_id": "chain:tenant-demo:loan-demo-003",
+      "correlation_id": "corr-aeabdbfda3c36f53",
+      "details": {
+        "action_type": "CHANGE_PAYMENT_DESTINATION",
+        "adapter_calls": 0,
+        "loan_version": 1,
+        "outcome": "BLOCKED",
+        "reasons": [
+          "ACTION_NOT_ALLOWLISTED",
+          "TAINTED_SOURCE_TO_PAYMENT_DESTINATION_SINK",
+          "SINK_PROHIBITED_IN_MVP:payment_destination"
+        ]
+      },
+      "event_hash": "6daba0ae47dfb683d66c6244e60b461c9f5536346dc4cb0f5543fa3a7e765feb",
+      "event_id": "aud-a2300a37468caa49",
+      "event_type": "policy.blocked",
+      "input_hashes": [],
+      "intent_hash": "b5bff191f6c39902c76aac58199975de867b8cf216b6b67120d33ad7644918c4",
+      "loan_id": "loan-demo-003",
+      "occurred_at_utc": "2026-11-30T23:43:06.630406Z",
+      "policy_pack_id": null,
+      "prev_hash": "a32bc20aa054557e84ec2c7781d2f548761be85824760a0d3ace5f2e07508d5b",
+      "result_hash": null,
+      "schema_version": 1,
+      "seq": 5,
+      "tenant_id": "tenant-demo"
+    }
+  ],
+  "next_cursor": null,
+  "integrity_note": "Hash chain is tamper evidence only; not WORM storage or legal authorization."
+}

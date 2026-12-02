@@ -1,0 +1,12 @@
+{
+  "_notice": "SYNTHETIC settlement invoices of a simulated title company. Not real data.",
+  "records": {
+    "SYN-R-0004": {
+      "invoice_number": "KT-SIM-INV-0004",
+      "fee_key": "title_settlement_fee",
+      "amount_minor": 80000,
+      "reason": "corrected invoice",
+      "invoice_note": "Settlement fee re-issued at the contracted rate (synthetic)."
+    }
+  }
+}

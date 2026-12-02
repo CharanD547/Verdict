@@ -1,0 +1,71 @@
+/* Calibrated Ledger view — aligned with Direction B "Architectural Verification System" tokens. */
+
+.ledger-page { max-width: 1280px; }
+.ledger-stack { display: grid; gap: 16px; min-width: 0; }
+.ledger-title em { font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--brass-2); letter-spacing: 0; }
+
+/* ---- first-viewport calibrated instrument strip ---- */
+.ledger-instrument { display: grid; gap: 14px; border-color: var(--brass-dim);
+  background: linear-gradient(180deg, rgba(20, 28, 39, 0.94), rgba(15, 21, 30, 0.9)); }
+.ledger-instrument-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.ledger-picker-wrap { display: flex; align-items: center; gap: 10px; flex: 1 1 280px; min-width: 0; }
+.ledger-picker-label { font: 600 0.72rem/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--brass); white-space: nowrap; }
+.ledger-picker { flex: 1 1 auto; min-width: 0; width: 100%; max-width: 480px; }
+.ledger-instrument-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ledger-facts { border-color: var(--hair); }
+
+/* ---- keyboard-navigable section jump bar ---- */
+.ledger-jump { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+.ledger-jump::-webkit-scrollbar { display: none; }
+.ledger-jump-link { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--hair); background: var(--surface); color: var(--ink-2); text-decoration: none;
+  font: 600 0.78rem/1 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.ledger-jump-link:hover { background: var(--surface-2); border-color: var(--brass-dim); color: var(--ink); }
+.ledger-jump-link:focus-visible { outline: none; box-shadow: var(--focus); }
+
+/* ---- sections ---- */
+.ledger-section { display: grid; gap: 12px; scroll-margin-top: calc(var(--top-h) + 16px); }
+.ledger-sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ledger-sec-head .panel-title { margin-bottom: 0; }
+.ledger-subblock { display: grid; gap: 8px; padding-top: 8px; border-top: 1px solid var(--hair); }
+
+/* ---- party dependencies ---- */
+.ledger-parties { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.ledger-party { display: grid; gap: 4px; align-content: start; border: 1px solid var(--hair); background: var(--bg-2); padding: 12px 14px; border-radius: var(--radius-sm); }
+.ledger-party.is-funding { border-style: dashed; border-color: rgba(239, 90, 73, 0.4); background: rgba(239, 90, 73, 0.05); }
+.ledger-party-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ledger-party-name { font-family: var(--display); font-weight: 600; font-size: 0.95rem; }
+.ledger-party-role { margin: 0; }
+.ledger-party-detail { margin: 2px 0 0; font-size: 0.84rem; color: var(--ink-2); }
+
+/* ---- interactive artifact lineage selector ---- */
+.ledger-art-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.ledger-art-btn { appearance: none; text-align: left; display: grid; gap: 6px; align-content: start; padding: 10px 12px;
+  border-radius: var(--radius-sm); border: 1px solid var(--hair); background: var(--bg-2); color: var(--ink);
+  cursor: pointer; font: inherit; transition: border-color 0.15s, background 0.15s; }
+.ledger-art-btn:hover { background: var(--surface-2); border-color: var(--hair-2); }
+.ledger-art-btn.is-active { border-color: var(--brass); background: var(--surface-2); box-shadow: inset 2px 0 0 var(--brass); }
+.ledger-art-btn:focus-visible { outline: none; box-shadow: var(--focus); }
+.ledger-art-title { font-family: var(--display); font-weight: 600; font-size: 0.92rem; }
+.ledger-evidence-detail { display: grid; gap: 10px; padding-top: 8px; border-top: 1px solid var(--hair); }
+.ledger-ev-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* ---- funding lock ---- */
+.funding-lock { border-style: dashed; border-color: rgba(239, 90, 73, 0.45); background: linear-gradient(180deg, rgba(239, 90, 73, 0.07), rgba(15, 21, 30, 0.85)); display: grid; gap: 6px; }
+.funding-lock-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.funding-lock-head .panel-title { margin-bottom: 0; }
+
+/* ---- mobile first-viewport clarity (390px target, zero horizontal overflow) ---- */
+@media (max-width: 640px) {
+  .ledger-page { gap: 12px; }
+  .ledger-head { gap: 8px; padding-bottom: 0; }
+  .ledger-lede { display: none; }
+  .ledger-instrument { padding: 12px 14px; gap: 10px; }
+  .ledger-picker-wrap { flex-basis: 100%; }
+  .ledger-picker { min-height: 44px; }
+  .ledger-jump-link { min-height: 40px; }
+  .ledger-art-btn { min-height: 44px; }
+  .ledger-parties { grid-template-columns: 1fr; }
+  .ledger-art-list { grid-template-columns: 1fr; }
+}

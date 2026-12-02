@@ -1,0 +1,344 @@
+"""Untrusted input lane: quarantine → verify MIME/size/hash → safe parse → typed
+fields with provenance + taint → validation → (lender CD only) new snapshot.
+
+Raw artifact text is data, never instructions. Nothing here calls a model.
+"""
+
+from __future__ import annotations
+
+import base64
+import binascii
+import copy
+import hmac
+import html
+import json
+import os
+import re
+from dataclasses import asdict
+from hashlib import sha256
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+from typing import Any
+
+from sqlalchemy import Connection
+
+from ..arbiter.types import Fee, InputError, require_decimal, require_minor
+from ..canonical import sha256_bytes
+from ..db import all_rows, clock, dumps, execute, insert, loads, new_id, one
+from ..errors import Forbidden, Invalid, NotFound
+from ..policy.firewall import authorize_loan
+from . import audit, events, quotas
+from .loans import (
+    DISCLOSURE_HOLD,
+    Ctx,
+    get_version,
+    latest_disclosure,
+    lock_loan,
+    new_version,
+    stale_pending_proposals,
+)
+
+ALLOWED_MIME = {"application/json", "application/pdf"}
+KINDS = {"closing_disclosure", "title_notice"}
+EXECUTABLE_MAGIC = [b"MZ", b"\x7fELF", b"\xcf\xfa\xed\xfe", b"\xfe\xed\xfa\xce", b"#!", b"PK\x03\x04"]
+PDF_ACTIVE = [b"/JavaScript", b"/JS", b"/Launch", b"/EmbeddedFile", b"/OpenAction", b"/AA", b"/XFA"]
+VIEW_TTL_SECONDS = 300
+DIGITS = re.compile(r"\d")
+
+
+# ----------------------------------------------------------------------------- object store
+
+
+class ObjectStore:
+    """Content-addressed, write-once local store (synthetic fixtures only)."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+
+    def put(self, data: bytes) -> tuple[str, str]:
+        digest = sha256_bytes(data)
+        key = f"sha256/{digest[:2]}/{digest}"
+        path = self.root / key
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with NamedTemporaryFile(dir=path.parent, delete=False) as temp:
+                tmp = Path(temp.name)
+                try:
+                    temp.write(data)
+                except BaseException:
+                    temp.close()
+                    tmp.unlink(missing_ok=True)
+                    raise
+            try:
+                os.replace(tmp, path)
+            finally:
+                tmp.unlink(missing_ok=True)
+        return digest, key
+
+    def get(self, key: str, expected_sha: str) -> bytes:
+        data = (self.root / key).read_bytes()
+        if sha256_bytes(data) != expected_sha:
+            raise Invalid("stored artifact failed hash verification", code="ARTIFACT_INTEGRITY")
+        return data
+
+
+def _json_object(data: bytes) -> dict[str, Any]:
+    def fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise ValueError("duplicate JSON keys")
+        return obj
+
+    def nonfinite(_value: str) -> None:
+        raise ValueError("non-finite JSON constant")
+
+    try:
+        obj = json.loads(data.decode("utf-8"), object_pairs_hook=fields, parse_constant=nonfinite)
+    except (ValueError, RecursionError) as exc:
+        raise Invalid("malformed or ambiguous JSON artifact", code="ARTIFACT_MALFORMED") from exc
+    if not isinstance(obj, dict):
+        raise Invalid("JSON artifact must be an object", code="ARTIFACT_MALFORMED")
+    return obj
+
+
+def screen(data: bytes, mime: str, max_bytes: int) -> None:
+    if len(data) == 0 or len(data) > max_bytes:
+        raise Invalid(f"artifact size must be 1..{max_bytes} bytes", code="ARTIFACT_SIZE")
+    if mime not in ALLOWED_MIME:
+        raise Invalid(f"MIME type not allowed: {mime}", code="ARTIFACT_MIME")
+    if any(data.startswith(m) for m in EXECUTABLE_MAGIC):
+        raise Invalid("executable or archive content rejected", code="ARTIFACT_EXECUTABLE")
+    if mime == "application/pdf":
+        if not data.startswith(b"%PDF-"):
+            raise Invalid("declared PDF does not have a PDF header", code="ARTIFACT_MIME_MISMATCH")
+        if any(tok in data for tok in PDF_ACTIVE):
+            raise Invalid("PDF active content rejected", code="ARTIFACT_ACTIVE_CONTENT")
+    if mime == "application/json":
+        _json_object(data)
+
+
+def upload(ctx: Ctx, store: ObjectStore, loan_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    authorize_loan(ctx.principal, "artifact.upload", loan_id)
+    kind, mime, filename = body.get("kind"), body.get("mime"), str(body.get("filename", "upload"))[:200]
+    if kind not in KINDS:
+        raise Invalid(f"kind must be one of {sorted(KINDS)}")
+    try:
+        data = base64.b64decode(body.get("content_base64", ""), validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise Invalid("content_base64 is not valid base64", code="ARTIFACT_MALFORMED") from exc
+    screen(data, mime, ctx.settings.max_artifact_bytes)
+    digest, key = store.put(data)
+    with ctx.db.tx() as conn:
+        quotas.lock_tenant(conn, ctx.tenant_id)
+        loan = lock_loan(conn, ctx.db, ctx.tenant_id, loan_id)
+        existing = one(conn, "SELECT a.artifact_id, p.state, p.job_id FROM artifact a JOIN artifact_processing p ON p.tenant_id = a.tenant_id AND p.artifact_id = a.artifact_id WHERE a.tenant_id = :t AND a.loan_id = :l AND a.sha256 = :s",
+                       t=ctx.tenant_id, l=loan_id, s=digest)
+        if existing:
+            return {"artifact_id": existing["artifact_id"], "sha256": digest, "state": existing["state"], "job_id": existing["job_id"], "duplicate": True}
+        quotas.check(conn, ctx.settings, ctx.tenant_id, "artifact")
+        artifact_id = new_id("art")
+        now = clock.iso()
+        insert(conn, "artifact", {
+            "tenant_id": ctx.tenant_id, "artifact_id": artifact_id, "loan_id": loan_id, "sha256": digest, "object_key": key,
+            "mime": mime, "size_bytes": len(data), "kind": kind, "source": f"upload:{filename}", "received_by": ctx.principal.principal_id,
+            "received_at": now, "classification": "synthetic",
+        })
+        job_id = events.enqueue_job(conn, tenant_id=ctx.tenant_id, kind="ingest_artifact", payload={"artifact_id": artifact_id, "loan_id": loan_id},
+                                    dedupe_key=f"ingest:{ctx.tenant_id}:{artifact_id}", correlation_id=ctx.correlation_id, max_attempts=3)
+        insert(conn, "artifact_processing", {"tenant_id": ctx.tenant_id, "artifact_id": artifact_id, "state": "QUARANTINED", "reason": None,
+                                             "job_id": job_id, "updated_at": now})
+        env = audit.append(conn, ctx.db, tenant_id=ctx.tenant_id, loan_id=loan_id, event_type="artifact.quarantined", actor_ref=ctx.principal.ref(),
+                           correlation_id=ctx.correlation_id, input_hashes=[digest],
+                           details={"artifact_id": artifact_id, "kind": kind, "mime": mime, "size_bytes": len(data)})
+        events.emit(conn, ctx.db, tenant_id=ctx.tenant_id, loan_id=loan_id, event_type="evidence.received", loan_version=loan["current_version"],
+                    actor_ref=ctx.principal.ref(), correlation_id=ctx.correlation_id, causation_id=env["event_id"],
+                    payload={"artifact_id": artifact_id, "state": "QUARANTINED"})
+        if kind == "closing_disclosure":
+            execute(conn, """UPDATE loan SET readiness = 'HELD', readiness_reason = :r, updated_at = :n
+                WHERE tenant_id = :t AND loan_id = :l""", r=DISCLOSURE_HOLD, n=now, t=ctx.tenant_id, l=loan_id)
+            stale_pending_proposals(conn, ctx, loan_id, loan["current_version"], "new closing disclosure received")
+            events.emit(conn, ctx.db, tenant_id=ctx.tenant_id, loan_id=loan_id, event_type="readiness.changed",
+                        loan_version=loan["current_version"], actor_ref=ctx.principal.ref(), correlation_id=ctx.correlation_id,
+                        causation_id=env["event_id"], payload={"readiness": "HELD", "reason": DISCLOSURE_HOLD})
+        return {"artifact_id": artifact_id, "sha256": digest, "state": "QUARANTINED", "job_id": job_id, "duplicate": False}
+
+
+# ----------------------------------------------------------------------------- ingest (worker)
+
+
+class PermanentIngestError(Exception):
+    pass
+
+
+def _typed_disclosure(cd: Any) -> dict[str, Any]:
+    if not isinstance(cd, dict) or not isinstance(cd.get("fees"), list) or not isinstance(cd.get("disclosed"), dict):
+        raise InputError("closing disclosure requires fees and disclosed terms")
+    fees = []
+    for raw in cd["fees"]:
+        if not isinstance(raw, dict) or any(
+            raw.get(key) is not None and not isinstance(raw[key], str)
+            for key in ("tolerance_category", "payer", "provider_choice", "label", "section")
+        ):
+            raise InputError("invalid fee field type")
+        fees.append(asdict(Fee.from_dict(raw)))
+    if len({fee["fee_key"] for fee in fees}) != len(fees):
+        raise InputError("duplicate fee key")
+    disclosed = {}
+    for key in ("apr_pct", "finance_charge_minor", "amount_financed_minor"):
+        value = cd["disclosed"].get(key)
+        if value is not None:
+            if key == "apr_pct":
+                require_decimal(value, key)
+            else:
+                require_minor(value, key)
+            disclosed[key] = value
+    result = {"fees": fees, "disclosed": disclosed}
+    if cd.get("revision") is not None:
+        result["revision"] = require_minor(cd["revision"], "revision")
+    if isinstance(cd.get("issued_on"), str):
+        result["issued_on"] = cd["issued_on"]
+    return result
+
+
+def _field(ctx_tenant: str, artifact_id: str, pointer: str, value: Any, *, sensitivity: str, source_identity: str) -> dict[str, Any]:
+    raw = value if isinstance(value, str) else json.dumps(value, sort_keys=True)
+    return {
+        "tenant_id": ctx_tenant, "field_id": new_id("fld"), "artifact_id": artifact_id, "json_pointer": pointer, "page": None,
+        "bbox_json": None, "raw_text": raw[:4000], "normalized_value_json": dumps(value if not isinstance(value, float) else str(value)),
+        "integrity": "untrusted", "sensitivity": sensitivity, "source_identity": source_identity,
+        "lineage_json": dumps([{"step": "json_pointer_extract", "parser": "fixture-json-v1", "model": None}]),
+        "review_status": "PENDING",
+    }
+
+
+def ingest(ctx: Ctx, store: ObjectStore, artifact_id: str) -> dict[str, Any]:
+    """Idempotent: re-running after success is a no-op."""
+    with ctx.db.tx() as conn:
+        art = one(conn, "SELECT * FROM artifact WHERE tenant_id = :t AND artifact_id = :a", t=ctx.tenant_id, a=artifact_id)
+        if art is None:
+            raise PermanentIngestError("artifact not found")
+        loan = lock_loan(conn, ctx.db, ctx.tenant_id, art["loan_id"])
+        proc = one(conn, "SELECT state FROM artifact_processing WHERE tenant_id = :t AND artifact_id = :a" + ctx.db.for_update(), t=ctx.tenant_id, a=artifact_id)
+        if proc["state"] != "QUARANTINED":
+            return {"artifact_id": artifact_id, "state": proc["state"], "noop": True}
+        data = store.get(art["object_key"], art["sha256"])
+        obj = _json_object(data) if art["mime"] == "application/json" else None
+        ver = get_version(conn, ctx.tenant_id, art["loan_id"], loan["current_version"])
+        reasons: list[str] = []
+        fields: list[dict[str, Any]] = []
+        state = "EVIDENCE_ONLY"
+        new_v = None
+        latest = latest_disclosure(conn, ctx.tenant_id, art["loan_id"]) if art["kind"] == "closing_disclosure" else None
+        if latest is not None and latest["artifact_id"] != artifact_id:
+            reasons.append("a newer closing disclosure superseded this upload")
+            state = "REJECTED"
+        elif obj is None:
+            reasons.append("PDF extraction not implemented; stored as evidence only (no OCR/model claims)")
+        elif obj.get("artifact_kind") != art["kind"]:
+            reasons.append("declared kind does not match artifact content")
+            state = "REJECTED"
+        elif obj.get("loan_external_ref") != ver["snapshot"]["loan"]["external_ref"]:
+            reasons.append("artifact refers to a different loan")
+            state = "REJECTED"
+        elif art["kind"] == "closing_disclosure":
+            try:
+                cd = _typed_disclosure(obj.get("closing_disclosure"))
+                for i, fee in enumerate(cd["fees"]):
+                    fields.append(_field(ctx.tenant_id, artifact_id, f"/closing_disclosure/fees/{i}/amount_minor", fee["amount_minor"],
+                                         sensitivity="internal", source_identity=f"lender-closer:{art['received_by']}"))
+                for k, v in cd["disclosed"].items():
+                    fields.append(_field(ctx.tenant_id, artifact_id, f"/closing_disclosure/disclosed/{k}", v,
+                                         sensitivity="internal", source_identity=f"lender-closer:{art['received_by']}"))
+            except InputError:
+                reasons.append("closing disclosure fields failed schema validation")
+                state = "REJECTED"
+            if state != "REJECTED":
+                # Lender's own disclosure (uploaded by the lender closer) becomes the CD of record in a new version.
+                snap = copy.deepcopy(ver["snapshot"])
+                snap["disclosures"]["cd"] = {**cd, "source_artifact_id": artifact_id, "source_sha256": art["sha256"]}
+                for f in fields:
+                    f["review_status"] = "VALIDATED"
+                state = "APPLIED"
+        elif art["kind"] == "title_notice" and (
+            not isinstance(obj.get("fee_updates", []), list) or not isinstance(obj.get("payment_instructions", {}), dict)
+        ):
+            reasons.append("invalid title notice field type")
+            state = "REJECTED"
+        elif art["kind"] == "title_notice":
+            src = f"external:{str(obj.get('from', 'unknown'))[:100]} (UNVERIFIED)"
+            for i, fu in enumerate(obj.get("fee_updates") or []):
+                fields.append(_field(ctx.tenant_id, artifact_id, f"/fee_updates/{i}", fu, sensitivity="internal", source_identity=src))
+            if "notes" in obj:
+                fields.append(_field(ctx.tenant_id, artifact_id, "/notes", str(obj["notes"]), sensitivity="internal", source_identity=src))
+            for k, v in (obj.get("payment_instructions") or {}).items():
+                fields.append(_field(ctx.tenant_id, artifact_id, f"/payment_instructions/{k}", str(v), sensitivity="restricted", source_identity=src))
+            reasons.append("external title notice recorded as untrusted evidence only; no state applied")
+
+        for f in fields:
+            insert(conn, "field_evidence", f)
+        env = audit.append(conn, ctx.db, tenant_id=ctx.tenant_id, loan_id=art["loan_id"], event_type=f"artifact.{state.lower()}",
+                           actor_ref=ctx.principal.ref(), correlation_id=ctx.correlation_id, input_hashes=[art["sha256"]],
+                           details={"artifact_id": artifact_id, "fields": len(fields), "reasons": reasons})
+        if state == "APPLIED":
+            new_v = new_version(conn, ctx, art["loan_id"], snap, cause=f"evidence.received:{artifact_id}", causation_id=env["event_id"])
+        execute(conn, "UPDATE artifact_processing SET state = :s, reason = :r, updated_at = :n WHERE tenant_id = :t AND artifact_id = :a",
+                s=state, r="; ".join(reasons) or None, n=clock.iso(), t=ctx.tenant_id, a=artifact_id)
+        events.emit(conn, ctx.db, tenant_id=ctx.tenant_id, loan_id=art["loan_id"], event_type="evidence.received",
+                    loan_version=new_v or loan["current_version"], actor_ref=ctx.principal.ref(), correlation_id=ctx.correlation_id,
+                    causation_id=env["event_id"], payload={"artifact_id": artifact_id, "state": state, "fields": len(fields)})
+        return {"artifact_id": artifact_id, "state": state, "fields": len(fields), "new_version": new_v, "reasons": reasons}
+
+
+# ----------------------------------------------------------------------------- evidence view
+
+
+def _mask(text: str) -> str:
+    return DIGITS.sub("•", text)
+
+
+def view_token(secret: bytes, principal_id: str, artifact_id: str, exp: int) -> str:
+    msg = f"{principal_id}|{artifact_id}|{exp}".encode()
+    return hmac.new(secret, msg, sha256).hexdigest()
+
+
+def evidence(ctx: Ctx, artifact_id: str) -> dict[str, Any]:
+    with ctx.db.read() as conn:
+        art = one(conn, "SELECT * FROM artifact WHERE tenant_id = :t AND artifact_id = :a", t=ctx.tenant_id, a=artifact_id)
+        if art is None:
+            raise NotFound("artifact not found")
+        authorize_loan(ctx.principal, "artifact.read", art["loan_id"])
+        proc = one(conn, "SELECT state, reason FROM artifact_processing WHERE tenant_id = :t AND artifact_id = :a", t=ctx.tenant_id, a=artifact_id)
+        rows = all_rows(conn, "SELECT * FROM field_evidence WHERE tenant_id = :t AND artifact_id = :a ORDER BY json_pointer", t=ctx.tenant_id, a=artifact_id)
+    exp = int(clock.now().timestamp()) + VIEW_TTL_SECONDS
+    fields = []
+    for r in rows:
+        restricted = r["sensitivity"] in ("restricted", "npi")
+        shown = _mask(r["raw_text"]) if restricted else r["raw_text"]
+        fields.append({
+            "field_id": r["field_id"],
+            "source_region": {"json_pointer": r["json_pointer"], "page": r["page"], "bbox": loads(r["bbox_json"])},
+            # Escaped text only: never render as HTML/markdown, never treat as instructions.
+            "display_text_escaped": html.escape(shown),
+            "normalized_value": None if restricted else loads(r["normalized_value_json"]),
+            "taint": {"integrity": r["integrity"], "sensitivity": r["sensitivity"], "source_identity": r["source_identity"],
+                      "source_artifact_sha256": art["sha256"], "lineage": loads(r["lineage_json"])},
+            "review_status": r["review_status"],
+        })
+    return {
+        "artifact_id": artifact_id, "loan_id": art["loan_id"], "kind": art["kind"], "mime": art["mime"], "sha256": art["sha256"],
+        "size_bytes": art["size_bytes"], "received_at": art["received_at"], "processing": proc, "fields": fields,
+        "view_url": f"/v1/artifacts/{artifact_id}/content?exp={exp}&sig={view_token(ctx.settings.view_url_secret, ctx.principal.principal_id, artifact_id, exp)}",
+        "view_url_expires_in_seconds": VIEW_TTL_SECONDS,
+    }
+
+
+def content(ctx: Ctx, store: ObjectStore, artifact_id: str, exp: int, sig: str) -> tuple[bytes, str]:
+    expected = view_token(ctx.settings.view_url_secret, ctx.principal.principal_id, artifact_id, exp)
+    if not hmac.compare_digest(expected, sig) or exp < int(clock.now().timestamp()):
+        raise Forbidden("view link invalid or expired", code="VIEW_LINK_INVALID")
+    with ctx.db.read() as conn:
+        art = one(conn, "SELECT * FROM artifact WHERE tenant_id = :t AND artifact_id = :a", t=ctx.tenant_id, a=artifact_id)
+        if art is None:
+            raise NotFound("artifact not found")
+        authorize_loan(ctx.principal, "artifact.read", art["loan_id"])
+    return store.get(art["object_key"], art["sha256"]), art["mime"]

@@ -1,0 +1,129 @@
+{
+  "browser": "158.0.8127.37",
+  "profiles": {
+    "desktop-motion": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "reduced_motion": false,
+      "deep_links": {
+        "#/loans/loan-demo-001": "SYN-A-0001loan-demo-001",
+        "#/loans/loan-demo-002/evidence": "SYN-B-0002loan-demo-002",
+        "#/approvals": "Approvals",
+        "#/loans/loan-demo-001/agents": "SYN-A-0001loan-demo-001"
+      },
+      "replay": {
+        "from": "#/loans/loan-demo-002/evidence",
+        "returned_to": "/workspace/#/loans/loan-demo-002/evidence",
+        "film_played": true
+      },
+      "homepage": {
+        "redirected_to": "/v3-performance/",
+        "state": "playing",
+        "film_requested": true
+      },
+      "screenshots": [
+        "desktop-motion-01-deep-link-opens-immediately.png",
+        "desktop-motion-03-replay-playing.png",
+        "desktop-motion-04-returned-after-replay.png",
+        "desktop-motion-02-homepage-film.png"
+      ],
+      "page_errors": [],
+      "csp_violations": 0
+    },
+    "desktop-reduced": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "reduced_motion": true,
+      "deep_links": {
+        "#/loans/loan-demo-001": "SYN-A-0001loan-demo-001",
+        "#/loans/loan-demo-002/evidence": "SYN-B-0002loan-demo-002",
+        "#/approvals": "Approvals",
+        "#/loans/loan-demo-001/agents": "SYN-A-0001loan-demo-001"
+      },
+      "replay": {
+        "from": "#/loans/loan-demo-002/evidence",
+        "returned_to": "/workspace/#/loans/loan-demo-002/evidence",
+        "film_played": false
+      },
+      "homepage": {
+        "redirected_to": "/v3-performance/",
+        "state": "settled",
+        "film_requested": false
+      },
+      "screenshots": [
+        "desktop-reduced-01-deep-link-opens-immediately.png",
+        "desktop-reduced-03-replay-reduced-motion-still.png",
+        "desktop-reduced-04-returned-after-replay.png",
+        "desktop-reduced-02-homepage-still.png"
+      ],
+      "page_errors": [],
+      "csp_violations": 0
+    },
+    "mobile-motion": {
+      "viewport": [
+        390,
+        844
+      ],
+      "reduced_motion": false,
+      "deep_links": {
+        "#/loans/loan-demo-001": "SYN-A-0001loan-demo-001",
+        "#/loans/loan-demo-002/evidence": "SYN-B-0002loan-demo-002",
+        "#/approvals": "Approvals",
+        "#/loans/loan-demo-001/agents": "SYN-A-0001loan-demo-001"
+      },
+      "replay": {
+        "from": "#/loans/loan-demo-002/evidence",
+        "returned_to": "/workspace/#/loans/loan-demo-002/evidence",
+        "film_played": true
+      },
+      "homepage": {
+        "redirected_to": "/v3-performance/",
+        "state": "playing",
+        "film_requested": true
+      },
+      "screenshots": [
+        "mobile-motion-01-deep-link-opens-immediately.png",
+        "mobile-motion-03-replay-playing.png",
+        "mobile-motion-04-returned-after-replay.png",
+        "mobile-motion-02-homepage-film.png"
+      ],
+      "page_errors": [],
+      "csp_violations": 0
+    },
+    "mobile-reduced": {
+      "viewport": [
+        390,
+        844
+      ],
+      "reduced_motion": true,
+      "deep_links": {
+        "#/loans/loan-demo-001": "SYN-A-0001loan-demo-001",
+        "#/loans/loan-demo-002/evidence": "SYN-B-0002loan-demo-002",
+        "#/approvals": "Approvals",
+        "#/loans/loan-demo-001/agents": "SYN-A-0001loan-demo-001"
+      },
+      "replay": {
+        "from": "#/loans/loan-demo-002/evidence",
+        "returned_to": "/workspace/#/loans/loan-demo-002/evidence",
+        "film_played": false
+      },
+      "homepage": {
+        "redirected_to": "/v3-performance/",
+        "state": "settled",
+        "film_requested": false
+      },
+      "screenshots": [
+        "mobile-reduced-01-deep-link-opens-immediately.png",
+        "mobile-reduced-03-replay-reduced-motion-still.png",
+        "mobile-reduced-04-returned-after-replay.png",
+        "mobile-reduced-02-homepage-still.png"
+      ],
+      "page_errors": [],
+      "csp_violations": 0
+    }
+  }
+}

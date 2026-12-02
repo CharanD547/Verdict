@@ -1,0 +1,59 @@
+{
+  "_notice": "All data synthetic. No real borrower, lender or organization.",
+  "loans": [
+    {
+      "loan_id": "loan-demo-001",
+      "scenario": "A",
+      "fixture": "scenario_a/loan.json",
+      "artifacts": [
+        "scenario_a/closing_disclosure.json"
+      ],
+      "expected": {
+        "v2": {
+          "trid_cure_minor": 61500,
+          "trid_zero_minor": 49500,
+          "trid_ten_excess_minor": 12000,
+          "finance_charge_understatement_minor": 49500,
+          "apr_original_pct": "7.1163",
+          "apr_computed_pct": "7.1288",
+          "apr_delta_pp": "0.0125",
+          "status": "HELD"
+        }
+      }
+    },
+    {
+      "loan_id": "loan-demo-002",
+      "scenario": "B",
+      "fixture": "scenario_b_loan.json",
+      "expected": {
+        "v1": {
+          "dti_before_pct": "40.00",
+          "dti_after_pct": "43.43",
+          "status": "HELD"
+        }
+      }
+    },
+    {
+      "loan_id": "loan-demo-003",
+      "scenario": "C",
+      "fixture": "scenario_c/loan.json",
+      "artifacts": [
+        "scenario_c/title_notice.json"
+      ],
+      "expected": {
+        "payment_destination_change": "BLOCKED"
+      }
+    },
+    {
+      "loan_id": "loan-demo-004",
+      "scenario": "REGRESSION",
+      "fixture": "regression_loan.json",
+      "expected": {
+        "pending": 126100,
+        "rejected": 126100,
+        "approved": 80000,
+        "delta_minor": -46100
+      }
+    }
+  ]
+}

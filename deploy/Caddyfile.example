@@ -1,0 +1,50 @@
+# Reverse proxy for the single-host layout in docs/production/DEPLOYMENT-ARCHITECTURE.md.
+# NOT RUN OR VERIFIED: Caddy is not installed on the development workstation, and nothing is deployed.
+# Replace the three example hosts with the values of PUBLIC_ORIGIN, INSURANCE_ORIGIN and TITLE_ORIGIN,
+# and /srv/mortgage/rendered with the --out directory of tools/render_deployment.py.
+# Caddy obtains and renews the TLS certificates itself and redirects HTTP to HTTPS.
+
+{
+	email ops@lender.example.com
+}
+
+# Lender workspace and control-plane API. The API sets its own CSP, HSTS and security headers.
+lender.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8000 {
+		header_up X-Forwarded-Proto {scheme}
+	}
+}
+
+# The two simulated counterparties: static files only. Their policy starts in report-only mode
+# until it has been checked in a browser against the real origins; then rename the header to
+# Content-Security-Policy.
+(counterparty) {
+	encode zstd gzip
+	file_server
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Strict-Transport-Security "max-age=31536000"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=()"
+		Cache-Control no-store
+	}
+	@agentfiles path */agent-manifest.json *.network.json */links.json */agent-mcp.json /.well-known/nsdeploy.json /.well-known/nsdeploy-agent.json
+	header @agentfiles Access-Control-Allow-Origin *
+	@worker path /runtime/sandbox-worker.js
+	header @worker Content-Security-Policy "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'"
+	@bridge path /bridge/*
+	header @bridge Content-Security-Policy-Report-Only "default-src 'self'; connect-src 'self' https://lender.example.com; frame-ancestors https://lender.example.com; object-src 'none'; base-uri 'none'"
+	@pages not path /bridge/* /runtime/sandbox-worker.js
+	header @pages Content-Security-Policy-Report-Only "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://lender.example.com https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://openrouter.ai; frame-src https://lender.example.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+}
+
+insurer.example.org {
+	root * /srv/mortgage/rendered/insurance
+	import counterparty
+}
+
+title.example.net {
+	root * /srv/mortgage/rendered/title
+	import counterparty
+}

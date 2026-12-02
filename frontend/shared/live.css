@@ -1,0 +1,56 @@
+/* Live control-plane panel (rendered only when the API is reachable) */
+.live { margin-top: 56px; border-top: 1px solid #f0ede64d; padding-top: 32px; max-width: 1180px; }
+.live h3 { font-weight: 500; letter-spacing: -.04em; font-size: clamp(28px, 3.2vw, 44px); margin: 14px 0 6px; }
+.live h4 { font: 12px var(--mono); text-transform: uppercase; letter-spacing: .11em; color: var(--brass); margin: 26px 0 10px; font-weight: 400; }
+.live-meta { font: 13px var(--mono); color: var(--muted); margin: 0; }
+.live-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 0 48px; }
+.live-findings { list-style: none; margin: 0; padding: 0; }
+.finding { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 14px; align-items: baseline; border-top: 1px solid #f0ede626; padding: 10px 0; }
+.finding .rule { font-size: 15px; }
+.finding .badge { font: 11px var(--mono); letter-spacing: .08em; color: var(--muted); }
+.finding.fail .badge, .finding.unknown .badge { color: #ffb2a6; }
+.finding.blocking .rule::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--red); margin-right: 9px; vertical-align: 2px; }
+.finding .amount { font-size: 17px; letter-spacing: -.03em; min-width: 84px; text-align: right; }
+.finding small { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; }
+.live-actions .proposal { border: 1px solid #f0ede633; padding: 14px 16px; margin-bottom: 12px; }
+.live-actions .proposal p { margin: 0 0 8px; font-size: 14px; }
+.live-actions .proposal ul { margin: 0 0 12px; padding-left: 18px; font: 12px var(--mono); color: var(--muted); }
+.live-actions .row { display: flex; gap: 10px; flex-wrap: wrap; }
+.live-button { border: 1px solid var(--brass); background: transparent; color: var(--ivory); padding: 10px 16px; font: 12px var(--mono); text-transform: uppercase; letter-spacing: .09em; margin: 0 10px 10px 0; }
+.live-button:hover:not(:disabled) { background: #c9b59022; }
+.live-button.approve { border-color: var(--brass); background: #c9b5901c; }
+.live-button.reject { border-color: #f0ede666; }
+.live-button:disabled { opacity: .45; cursor: progress; }
+.live-versions { margin: 0; padding-left: 20px; font: 12px var(--mono); color: var(--muted); }
+.live-versions li { padding: 3px 0; }
+.live-audit { font: 13px var(--mono); margin: 0; color: #b9d6b0; }
+.live-audit.error, .live-status.error { color: #ffb2a6; }
+.live-status { font: 13px var(--mono); min-height: 1.4em; margin: 26px 0 8px; color: var(--brass); }
+.live .muted { color: var(--muted); margin: 0; }
+.live code { font-family: var(--mono); color: var(--ivory); }
+@media (max-width: 760px) {
+  .live-grid { grid-template-columns: 1fr; }
+  .finding { grid-template-columns: 1fr auto; }
+  .finding .badge { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* Connection chip under the hero hold figure */
+.live-chip { display: inline-block; margin-top: 12px; font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #b9d6b0; border: 1px solid #b9d6b055; padding: 5px 8px; }
+.live-chip::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #7fd37a; margin-right: 7px; vertical-align: 1px; box-shadow: 0 0 8px #7fd37a99; }
+.live-chip:hover { border-color: #b9d6b0; }
+[data-scrolled="true"] .live-chip { pointer-events: none; }
+
+/* Study pages (Intaglio, Raking Light) */
+.live-study-actions { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 6px; }
+.live-study-actions button { text-align: left; }
+.live-study-pending { font-size: 12px; margin: 4px 0 2px; opacity: .85; }
+.review-state.error { color: #a62626; }
+
+/* Index page */
+.live-index-status { display: flex; align-items: center; gap: 10px; font: 13px Consolas, monospace; margin: 40px 0 -40px; }
+.live-index-status .dot { width: 8px; height: 8px; border-radius: 50%; background: #3f9c46; box-shadow: 0 0 8px #3f9c4699; }
+
+/* Shown when the API cannot be reached (never silent) */
+.live-chip.offline { color: #ffb2a6; border-color: #e3483766; font: 11px Consolas, "Courier New", monospace; letter-spacing: .08em; text-transform: uppercase; display: inline-block; margin-top: 12px; padding: 5px 8px; border-style: solid; border-width: 1px; }
+.live-chip.offline::before { background: #e34837; box-shadow: 0 0 8px #e3483799; content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+.workspace-head .live-chip.offline, .study-links ~ .live-chip.offline { color: #a62626; }

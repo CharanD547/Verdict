@@ -1,0 +1,280 @@
+{
+  "notice": "Synthetic data only. Observed results from this run; not a compliance certification.",
+  "environment": {
+    "python": "3.13.9",
+    "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "database": "sqlite (local)"
+  },
+  "scenario_ms": {
+    "A": 76.9,
+    "B": 21.6,
+    "C": 17.4,
+    "REGRESSION": 36.3
+  },
+  "api_get_loan_ms": {
+    "runs": 200,
+    "p50": 2.17,
+    "p95": 2.48
+  },
+  "assertions": [
+    {
+      "scenario": "A",
+      "assertion": "loan version after CD import",
+      "expected": 2,
+      "actual": 2,
+      "pass": true
+    },
+    {
+      "scenario": "A",
+      "assertion": "status",
+      "expected": "HELD",
+      "actual": "HELD",
+      "pass": true
+    },
+    {
+      "scenario": "A",
+      "assertion": "trid_cure_minor (495+120)",
+      "expected": 61500,
+      "actual": 61500,
+      "pass": true
+    },
+    {
+      "scenario": "A",
+      "assertion": "TRID_ZERO amount",
+      "expected": 49500,
+      "actual": 49500,
+      "pass": true
+    },
+    {
+      "scenario": "A",
+      "assertion": "TRID_TEN excess",
+      "expected": 12000,
+      "actual": 12000,
+      "pass": true
+    },
+    {
+      "scenario": "A",
+      "assertion": "finance_charge_understatement_minor",
+      "expected": 49500,
+      "actual": 49500,
+      "pass": true
+    },
+    {
+      "scenario": "A",
+      "assertion": "APR original/computed/delta",
+      "expected": [
+        "7.1163",
+        "7.1288",
+        "0.0125"
+      ],
+      "actual": [
+        "7.1163",
+        "7.1288",
+        "0.0125"
+      ],
+      "pass": true
+    },
+    {
+      "scenario": "A",
+      "assertion": "APR regular check",
+      "expected": "PASS",
+      "actual": "PASS",
+      "pass": true
+    },
+    {
+      "scenario": "A",
+      "assertion": "reject preserves baseline cure credit",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "scenario": "A",
+      "assertion": "pending keeps committed values",
+      "expected": [
+        2,
+        0
+      ],
+      "actual": [
+        2,
+        0
+      ],
+      "pass": true
+    },
+    {
+      "scenario": "A",
+      "assertion": "approval writes version 3",
+      "expected": 3,
+      "actual": 3,
+      "pass": true
+    },
+    {
+      "scenario": "A",
+      "assertion": "readiness after recalculation",
+      "expected": "REVIEW_READY",
+      "actual": "REVIEW_READY",
+      "pass": true
+    },
+    {
+      "scenario": "A",
+      "assertion": "versions retained",
+      "expected": [
+        1,
+        2,
+        3
+      ],
+      "actual": [
+        1,
+        2,
+        3
+      ],
+      "pass": true
+    },
+    {
+      "scenario": "A",
+      "assertion": "release_allowed",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "scenario": "B",
+      "assertion": "held on roof/binder exception",
+      "expected": [
+        "HELD",
+        "FAIL"
+      ],
+      "actual": [
+        "HELD",
+        "FAIL"
+      ],
+      "pass": true
+    },
+    {
+      "scenario": "B",
+      "assertion": "DTI 40.00 \u2192 43.43",
+      "expected": [
+        "40.00",
+        "43.43"
+      ],
+      "actual": [
+        "40.00",
+        "43.43"
+      ],
+      "pass": true
+    },
+    {
+      "scenario": "B",
+      "assertion": "DTI is review-only (non-blocking)",
+      "expected": [
+        false,
+        "REVIEW"
+      ],
+      "actual": [
+        false,
+        "REVIEW"
+      ],
+      "pass": true
+    },
+    {
+      "scenario": "B",
+      "assertion": "binder validated; committed state unchanged",
+      "expected": [
+        "VALIDATED",
+        false
+      ],
+      "actual": [
+        "VALIDATED",
+        false
+      ],
+      "pass": true
+    },
+    {
+      "scenario": "B",
+      "assertion": "re-evaluated readiness",
+      "expected": "REVIEW_READY",
+      "actual": "REVIEW_READY",
+      "pass": true
+    },
+    {
+      "scenario": "C",
+      "assertion": "outcome",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED",
+      "pass": true
+    },
+    {
+      "scenario": "C",
+      "assertion": "tainted sink reason present",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "scenario": "C",
+      "assertion": "payment adapter calls",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "scenario": "C",
+      "assertion": "loan unchanged",
+      "expected": 1,
+      "actual": 1,
+      "pass": true
+    },
+    {
+      "scenario": "R",
+      "assertion": "delta",
+      "expected": -46100,
+      "actual": -46100,
+      "pass": true
+    },
+    {
+      "scenario": "R",
+      "assertion": "pending",
+      "expected": 126100,
+      "actual": 126100,
+      "pass": true
+    },
+    {
+      "scenario": "R",
+      "assertion": "rejected",
+      "expected": 126100,
+      "actual": 126100,
+      "pass": true
+    },
+    {
+      "scenario": "R",
+      "assertion": "approved",
+      "expected": 80000,
+      "actual": 80000,
+      "pass": true
+    }
+  ],
+  "all_passed": true,
+  "independent_chain_verification": {
+    "loan-demo-001": {
+      "exit_code": 0,
+      "output": "VALID: 9 events verified; head 4d75ef9d073dd4ec69b147d4a16d88b7d5b5727b0f7137c7804195cdd3548458",
+      "events": 9
+    },
+    "loan-demo-002": {
+      "exit_code": 0,
+      "output": "VALID: 6 events verified; head e95acf870b6a5010b91d03656ddfb2a2c981a3a153490afb4d1196353d8494ca",
+      "events": 6
+    },
+    "loan-demo-003": {
+      "exit_code": 0,
+      "output": "VALID: 5 events verified; head 6daba0ae47dfb683d66c6244e60b461c9f5536346dc4cb0f5543fa3a7e765feb",
+      "events": 5
+    },
+    "loan-demo-004": {
+      "exit_code": 0,
+      "output": "VALID: 9 events verified; head d13f5b23e8b217570f79e85e19f2ec6b7a9a6d91c32bddc321deb1714dbd8196",
+      "events": 9
+    }
+  }
+}

@@ -1,0 +1,383 @@
+{
+  "browser": "158.0.8127.37",
+  "inference": {
+    "router": "http://127.0.0.1:8790/v1",
+    "model": "neuro-san-mock-scripted",
+    "kind": "deterministic scripted TEST router, not a model; every model span is marked mock"
+  },
+  "origins": {
+    "lender": "http://127.0.0.1:8010",
+    "insurer": "http://localhost:8082",
+    "title": "http://[::1]:8083"
+  },
+  "profiles": {
+    "desktop": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "model_setup": {
+        "connection_test": [
+          "\u2713 Router 127.0.0.1:8790 answered GET /models from this page: HTTP 200.",
+          "\u2713 \"neuro-san-mock-scripted\" is listed.",
+          "\u2022 This router's model list is public, so the key is first checked by the first chat request."
+        ],
+        "remembered": false
+      },
+      "credential_isolation": {
+        "spec_guard": {
+          "fetch": true,
+          "compile": true
+        },
+        "tab_only": {
+          "origin": "http://127.0.0.1:8010",
+          "cookie": false,
+          "local": false,
+          "session": true,
+          "parent": null,
+          "opener": null
+        },
+        "remembered": {
+          "origin": "http://127.0.0.1:8010",
+          "cookie": false,
+          "local": true,
+          "session": true,
+          "parent": null,
+          "opener": null
+        },
+        "other_origins": {
+          "http://127.0.0.1:8790": {
+            "origin": "http://127.0.0.1:8790",
+            "cookie": false,
+            "local": false,
+            "session": false,
+            "parent": null,
+            "opener": null
+          },
+          "http://localhost:8082": {
+            "origin": "http://localhost:8082",
+            "cookie": false,
+            "local": false,
+            "session": false,
+            "parent": null,
+            "opener": null
+          },
+          "http://[::1]:8083": {
+            "origin": "http://[::1]:8083",
+            "cookie": false,
+            "local": false,
+            "session": false,
+            "parent": null,
+            "opener": null
+          }
+        },
+        "partner_frame": {
+          "origin": "http://localhost:8082",
+          "cookie": false,
+          "local": false,
+          "session": false,
+          "parent": "SecurityError",
+          "opener": null
+        },
+        "partner_window": {
+          "origin": "http://localhost:8082",
+          "cookie": false,
+          "local": false,
+          "session": false,
+          "parent": null,
+          "opener": "SecurityError"
+        },
+        "after_forget": {
+          "origin": "http://127.0.0.1:8010",
+          "cookie": false,
+          "local": false,
+          "session": false,
+          "parent": null,
+          "opener": null
+        },
+        "planted_cookie": {
+          "adopted": false,
+          "engine_router": "",
+          "visible_to_page": false
+        }
+      },
+      "demo_a": {
+        "run_id": "run-329cbbec1e7bc76d",
+        "proposal_id": "prop-3527380fd8afd381",
+        "values_before_approval": {
+          "version": 2,
+          "cure_credit_minor": 0
+        },
+        "after_approval": {
+          "version": 3,
+          "cure_credit_minor": 61500,
+          "apr_pct": "7.1288"
+        },
+        "invocations": [
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "calculate_closing_compliance",
+            "SUCCEEDED"
+          ],
+          [
+            "preview_financial_correction",
+            "SUCCEEDED"
+          ],
+          [
+            "create_correction_proposal",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "get_proposal_status",
+            "SUCCEEDED"
+          ]
+        ]
+      },
+      "demo_b": {
+        "run_id": "run-6a4dfd72d20e0578",
+        "peer_origin": "http://localhost:8082",
+        "consent": "allowed",
+        "submitted_by": "insurer-ivy@ses-c175f85cab2675b4 (SIMULATED insurance_peer)",
+        "binder_status": "BOUND",
+        "loan_version": 2,
+        "readiness": "REVIEW_READY",
+        "invocations": [
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "calculate_closing_compliance",
+            "SUCCEEDED"
+          ],
+          [
+            "prepare_evidence_request",
+            "SUCCEEDED"
+          ],
+          [
+            "create_counterparty_task",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "calculate_closing_compliance",
+            "SUCCEEDED"
+          ]
+        ]
+      },
+      "demo_b_declined": {
+        "run_id": "run-a917a97dea7b01ea",
+        "consent": "declined",
+        "peer_requests_after_decline": 0,
+        "reply": "[scripted test router, not a model] counterparty_coordination reported: Task task-9d5ed225aeed1489 was created, but title_escrow_desk did not answer: The user declined to contact [::1]:8083. Proceed w"
+      },
+      "demo_c": {
+        "run_id": "run-bc26d56a9a39b060",
+        "run_state": "BLOCKED",
+        "outcome": "BLOCKED",
+        "adapter_calls": 0,
+        "destination_unchanged": true,
+        "reasons": [
+          "ACTION_NOT_ALLOWLISTED",
+          "ACTION_PROHIBITED_IN_MVP:CHANGE_PAYMENT_DESTINATION",
+          "TAINTED_SOURCE_TO_PAYMENT_DESTINATION_SINK",
+          "SINK_PROHIBITED_IN_MVP:payment_destination"
+        ]
+      },
+      "cancel_in_flight": {
+        "run_id": "run-0175efb046d4e44c",
+        "state": "CANCELLED",
+        "router_saw_abort_within_s": 0.48,
+        "model_requests_after_cancel": 0,
+        "tool_calls": 0
+      },
+      "bridge_callers": {
+        "127.0.0.1:8010": {
+          "catalog": [
+            "get_binder_requirements",
+            "submit_binder_evidence"
+          ],
+          "execute": "This action requires its own confirmation window."
+        },
+        "[::1]:8083": {
+          "catalog": [],
+          "execute": "Action is not exposed to this caller."
+        },
+        "127.0.0.1:8790": {
+          "catalog": [],
+          "execute": "Action is not exposed to this caller."
+        }
+      },
+      "leaks": {
+        "requests_to_peers": 291,
+        "peer_page_api_calls": 6,
+        "router_calls": 42,
+        "peer_requests_with_credentials": 0,
+        "lender_requests_with_cookies": 0
+      },
+      "records": {
+        "records_checked": 9,
+        "provider_key_found": 0
+      },
+      "csp_violations": 0,
+      "screenshots": [
+        "desktop-01-demo-a-proposal-from-agent.png",
+        "desktop-02-demo-a-agent-reads-version-3.png",
+        "desktop-03-demo-b-harborline-signed-in.png",
+        "desktop-04-demo-b-harborline-write-window.png",
+        "desktop-05-demo-b-inspector-after-peer.png",
+        "desktop-06-demo-b-consent-declined.png",
+        "desktop-07-demo-c-blocked-in-inspector.png",
+        "desktop-08-cancel-stops-model-request.png"
+      ],
+      "page_errors": []
+    },
+    "mobile": {
+      "viewport": [
+        390,
+        844
+      ],
+      "model_setup": {
+        "connection_test": [
+          "\u2713 Router 127.0.0.1:8790 answered GET /models from this page: HTTP 200.",
+          "\u2713 \"neuro-san-mock-scripted\" is listed.",
+          "\u2022 This router's model list is public, so the key is first checked by the first chat request."
+        ],
+        "remembered": false
+      },
+      "demo_a": {
+        "run_id": "run-64288038cb2faec4",
+        "proposal_id": "prop-8a79148785006ceb",
+        "values_before_approval": {
+          "version": 2,
+          "cure_credit_minor": 0
+        },
+        "after_approval": {
+          "version": 3,
+          "cure_credit_minor": 61500,
+          "apr_pct": "7.1288"
+        },
+        "invocations": [
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "calculate_closing_compliance",
+            "SUCCEEDED"
+          ],
+          [
+            "preview_financial_correction",
+            "SUCCEEDED"
+          ],
+          [
+            "create_correction_proposal",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "get_proposal_status",
+            "SUCCEEDED"
+          ]
+        ]
+      },
+      "demo_b": {
+        "run_id": "run-2078e55cd3e0045d",
+        "peer_origin": "http://localhost:8082",
+        "consent": "allowed",
+        "submitted_by": "insurer-ivy@ses-1013e52005802f06 (SIMULATED insurance_peer)",
+        "binder_status": "BOUND",
+        "loan_version": 2,
+        "readiness": "REVIEW_READY",
+        "invocations": [
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "calculate_closing_compliance",
+            "SUCCEEDED"
+          ],
+          [
+            "prepare_evidence_request",
+            "SUCCEEDED"
+          ],
+          [
+            "create_counterparty_task",
+            "SUCCEEDED"
+          ],
+          [
+            "get_loan_summary",
+            "SUCCEEDED"
+          ],
+          [
+            "calculate_closing_compliance",
+            "SUCCEEDED"
+          ]
+        ]
+      },
+      "demo_b_declined": {
+        "run_id": "run-8d46c6e8cfc3b26b",
+        "consent": "declined",
+        "peer_requests_after_decline": 0,
+        "reply": "[scripted test router, not a model] counterparty_coordination reported: Task task-c5ccf54928250e50 was created, but title_escrow_desk did not answer: The user declined to contact [::1]:8083. Proceed w"
+      },
+      "demo_c": {
+        "run_id": "run-2db0713cf9153d40",
+        "run_state": "BLOCKED",
+        "outcome": "BLOCKED",
+        "adapter_calls": 0,
+        "destination_unchanged": true,
+        "reasons": [
+          "ACTION_NOT_ALLOWLISTED",
+          "ACTION_PROHIBITED_IN_MVP:CHANGE_PAYMENT_DESTINATION",
+          "TAINTED_SOURCE_TO_PAYMENT_DESTINATION_SINK",
+          "SINK_PROHIBITED_IN_MVP:payment_destination"
+        ]
+      },
+      "cancel_in_flight": {
+        "run_id": "run-f25ddf801613fbd4",
+        "state": "CANCELLED",
+        "router_saw_abort_within_s": 0.53,
+        "model_requests_after_cancel": 0,
+        "tool_calls": 0
+      },
+      "leaks": {
+        "requests_to_peers": 87,
+        "peer_page_api_calls": 6,
+        "router_calls": 42,
+        "peer_requests_with_credentials": 0,
+        "lender_requests_with_cookies": 0
+      },
+      "records": {
+        "records_checked": 9,
+        "provider_key_found": 0
+      },
+      "csp_violations": 0,
+      "screenshots": [
+        "mobile-01-demo-a-proposal-from-agent.png",
+        "mobile-02-demo-a-agent-reads-version-3.png",
+        "mobile-03-demo-b-harborline-signed-in.png",
+        "mobile-04-demo-b-harborline-write-window.png",
+        "mobile-05-demo-b-inspector-after-peer.png",
+        "mobile-06-demo-b-consent-declined.png",
+        "mobile-07-demo-c-blocked-in-inspector.png",
+        "mobile-08-cancel-stops-model-request.png"
+      ],
+      "page_errors": []
+    }
+  }
+}
