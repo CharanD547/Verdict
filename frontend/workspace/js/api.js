@@ -67,6 +67,7 @@ export class Api {
   me() { return this.get("/v1/me"); }
   dashboard() { return this.get("/v1/dashboard"); }
   portfolio() { return this.get("/v1/portfolio"); }
+  queue(mine = false) { return this.get(`/v1/queue${mine ? "?mine=true" : ""}`); }
   loan(id) { return this.get(`/v1/loans/${enc(id)}`); }
   loanVersion(id, v) { return this.get(`/v1/loans/${enc(id)}/versions/${v}`); }
   artifacts(id) { return this.get(`/v1/loans/${enc(id)}/artifacts`); }

@@ -25,6 +25,8 @@ const NAV = {
   insurance_peer: [["counterparty", "Task inbox"], ["agents", "Agent runs"]],
 };
 
+const NAV_GROUP = { dashboard: "Operate", portfolio: "Operate", approvals: "Operate", counterparty: "Operate", ledger: "Verify", audit: "Verify", agents: "Verify" };
+
 export const api = new Api({ token: () => session.token(), onAuthLost: () => app.authLost() });
 
 function parse() {
@@ -126,13 +128,41 @@ const app = {
   paintNav(current) {
     const role = this.me?.role;
     const items = NAV[role] || [];
-    mount(this.nav, items.length ? h("ul", {}, items.map(([name, label]) =>
-      h("li", {}, h("a", { href: `#/${name}`, class: "navlink", "aria-current": current === name ? "page" : null }, label)))) : null,
+    const groups = {};
+    for (const item of items) (groups[NAV_GROUP[item[0]] || "Operate"] ||= []).push(item);
+    this.badges = {};
+    const link = ([name, label]) => {
+      const badge = h("span", { class: "nav-badge", hidden: true });
+      this.badges[name] = badge;
+      return h("li", {}, h("a", { href: `#/${name}`, class: "navlink", "aria-current": current === name ? "page" : null }, h("span", {}, label), badge));
+    };
+    mount(this.nav, Object.entries(groups).map(([group, list]) => h("div", { class: "navgroup" },
+      h("p", { class: "navgroup-label" }, group), h("ul", {}, list.map(link)))),
     this.me ? h("div", { class: "navfoot" },
       h("p", {}, h("strong", {}, ROLE_LABEL[this.me.role] || this.me.role)),
       h("p", { class: "hint" }, who(this.me.principal_id), " · ", this.me.organization_id),
       h("p", { class: "hint" }, "Session expires ", new Date(session.data.expires_at).toLocaleString())) : null);
     document.body.classList.toggle("no-nav", !items.length);
+    if (items.length && !this.me?.peer) this.paintBadges();
+  },
+
+  /** Counts beside nav items, from the same scoped dashboard read model. Failures just leave them hidden. */
+  async paintBadges() {
+    const badges = this.badges;
+    try {
+      const d = await api.dashboard();
+      if (badges !== this.badges) return;
+      const set = (name, n, tone, label) => {
+        const el = badges[name];
+        if (!el || !n) return;
+        el.hidden = false;
+        el.className = `nav-badge nav-badge-${tone}`;
+        el.textContent = String(n);
+        el.setAttribute("aria-label", label);
+      };
+      set("portfolio", d.held_count, "block", `${d.held_count} held`);
+      set("approvals", d.pending_approvals.length, "warn", `${d.pending_approvals.length} pending`);
+    } catch { /* badges are optional */ }
   },
 
   async route(force = false) {
