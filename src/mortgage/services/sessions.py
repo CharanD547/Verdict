@@ -130,7 +130,8 @@ def create_session(db: Database, settings: Settings, *, client: str | None = Non
         insert(conn, "tenant", {"tenant_id": tenant_id, "name": f"Synthetic Lender (session {session_id})", "created_at": clock.iso(now)})
         insert(conn, "demo_session", {"session_id": session_id, "tenant_id": tenant_id, "created_at": clock.iso(now), "expires_at": expires})
         for p in ident["principals"]:
-            if p["tenant_id"] != "tenant-demo" or p["role"] == "demo_admin":
+            # Servicing staff are API-only for now: the browser workspace has no servicing views yet.
+            if p["tenant_id"] != "tenant-demo" or p["role"] in ("demo_admin", "servicing_specialist"):
                 continue
             pid = f"{p['principal_id']}@{session_id}"
             kind = p.get("kind", "human")

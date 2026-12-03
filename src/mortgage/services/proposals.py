@@ -26,7 +26,7 @@ from ..policy import rule_pack as packs
 from ..policy.firewall import authorize, authorize_loan, check_proposal, prohibited_reasons
 from . import audit, events, idempotency
 from .evaluations import get_evaluation
-from .loans import Ctx, DISCLOSURE_HOLD, get_version, lock_loan, new_version, snapshot_hash, unresolved_disclosure
+from .loans import Ctx, DISCLOSURE_HOLD, digest_of, get_version, lock_loan, new_version, snapshot_hash, state_digest, unresolved_disclosure
 
 DECISION_REASON_CODES = {"VERIFIED_CORRECTION", "EVIDENCE_INSUFFICIENT", "POLICY_CONCERN", "READY_CONFIRMED", "OTHER"}
 
@@ -175,6 +175,7 @@ def proposal_view(conn: Connection, tenant_id: str, proposal_id: str) -> dict[st
         "status": effective,
         "status_reason": row["status_reason"],
         "expected_version": row["expected_version"],
+        "expected_state_digest": digest_of(intent["snapshot_hash"]),
         "evaluation_id": row["evaluation_id"],
         "rule_pack_id": row["rule_pack_id"],
         "intent": intent,
@@ -259,6 +260,16 @@ def decide(ctx: Ctx, proposal_id: str, body: dict[str, Any], idem_key: str | Non
                 _transition(conn, ctx, prop, "STALE", "evidence or evaluation changed", "proposal.stale")
                 deferred = Conflict("proposal is stale; re-evaluate", code="PROPOSAL_STALE")
             else:
+                # Optional state lock: the reviewer's view of committed state must be exactly what the proposal
+                # is bound to and what is committed now. A mismatch means they reviewed something else.
+                expected_digest = body.get("expected_state_digest")
+                if expected_digest is not None:
+                    bound = digest_of(intent["snapshot_hash"])
+                    current = state_digest(conn, ctx.tenant_id, head["loan_id"], loan["current_version"])
+                    if expected_digest != bound or expected_digest != current:
+                        raise Conflict("loan state differs from the state you reviewed; reload and review again", code="STALE_STATE",
+                                       details={"expected_state_digest": expected_digest, "proposal_state_digest": bound,
+                                                "current_state_digest": current})
                 pack = packs.get_pack(conn, prop["rule_pack_id"])
                 if pack is None or pack["body_hash"] != intent["rule_pack_digest"]:
                     raise Unavailable("policy pack unavailable; consequential actions fail closed", code="POLICY_PACK_UNAVAILABLE")

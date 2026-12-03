@@ -147,6 +147,58 @@
         "title": "ArtifactUpload",
         "type": "object"
       },
+      "AssistanceCaseRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "contact_channel": {
+            "enum": [
+              "VERIFIED_CALLBACK",
+              "PHONE",
+              "SMS",
+              "EMAIL",
+              "PORTAL"
+            ],
+            "title": "Contact Channel",
+            "type": "string"
+          },
+          "hardship_report_id": {
+            "maxLength": 100,
+            "title": "Hardship Report Id",
+            "type": "string"
+          },
+          "proposed_pathways": {
+            "items": {
+              "enum": [
+                "FANNIE_IMMINENT_DEFAULT_REVIEW",
+                "SHORT_TERM_FORBEARANCE_REVIEW",
+                "REPAYMENT_PLAN_REVIEW",
+                "PAYMENT_DEFERRAL_REVIEW",
+                "LOAN_MODIFICATION_REVIEW"
+              ],
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Proposed Pathways",
+            "type": "array"
+          },
+          "trigger_type": {
+            "enum": [
+              "BORROWER_INITIATED_INBOUND",
+              "DELINQUENCY_EARLY_INTERVENTION",
+              "PROACTIVE_SOLICITATION"
+            ],
+            "title": "Trigger Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hardship_report_id",
+          "trigger_type",
+          "contact_channel"
+        ],
+        "title": "AssistanceCaseRequest",
+        "type": "object"
+      },
       "AutomationAdvanceRequest": {
         "additionalProperties": false,
         "description": "Advance an Offline Automation run. confirm/decline name the pending step by the digest the engine returned.",
@@ -179,6 +231,68 @@
         "title": "AutomationAdvanceRequest",
         "type": "object"
       },
+      "BoardingChecklist": {
+        "additionalProperties": false,
+        "properties": {
+          "hazard_binder_verified": {
+            "title": "Hazard Binder Verified",
+            "type": "boolean"
+          },
+          "initial_escrow_reconciled": {
+            "title": "Initial Escrow Reconciled",
+            "type": "boolean"
+          },
+          "trid_cures_settled": {
+            "title": "Trid Cures Settled",
+            "type": "boolean"
+          },
+          "wire_destination_verified": {
+            "title": "Wire Destination Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "trid_cures_settled",
+          "wire_destination_verified",
+          "hazard_binder_verified",
+          "initial_escrow_reconciled"
+        ],
+        "title": "BoardingChecklist",
+        "type": "object"
+      },
+      "CallbackRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "case_id": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id"
+          },
+          "scheduled_for_utc": {
+            "maxLength": 40,
+            "title": "Scheduled For Utc",
+            "type": "string"
+          },
+          "servicing_account_id": {
+            "maxLength": 100,
+            "title": "Servicing Account Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "servicing_account_id",
+          "scheduled_for_utc"
+        ],
+        "title": "CallbackRequest",
+        "type": "object"
+      },
       "CancelRequest": {
         "additionalProperties": false,
         "properties": {
@@ -190,6 +304,137 @@
           }
         },
         "title": "CancelRequest",
+        "type": "object"
+      },
+      "CaseReviewRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "CLAIM",
+              "CLOSE"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "outcome_code": {
+            "anyOf": [
+              {
+                "enum": [
+                  "REFERRED_TO_LOSS_MITIGATION_UNDERWRITING",
+                  "INFORMATION_PROVIDED",
+                  "BORROWER_WITHDREW",
+                  "NO_ACTION_REQUIRED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome Code"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "CaseReviewRequest",
+        "type": "object"
+      },
+      "ClosingAttestation": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmed_at_utc": {
+            "maxLength": 40,
+            "title": "Confirmed At Utc",
+            "type": "string"
+          },
+          "is_synthetic_demo": {
+            "title": "Is Synthetic Demo",
+            "type": "boolean"
+          },
+          "issuer": {
+            "maxLength": 100,
+            "title": "Issuer",
+            "type": "string"
+          },
+          "key_id": {
+            "maxLength": 100,
+            "title": "Key Id",
+            "type": "string"
+          },
+          "signature_ed25519": {
+            "maxLength": 200,
+            "title": "Signature Ed25519",
+            "type": "string"
+          }
+        },
+        "required": [
+          "issuer",
+          "key_id",
+          "is_synthetic_demo",
+          "confirmed_at_utc",
+          "signature_ed25519"
+        ],
+        "title": "ClosingAttestation",
+        "type": "object"
+      },
+      "ClosingConfirmedEvent": {
+        "additionalProperties": false,
+        "description": "Signed by a trusted external issuer (Ed25519). Verdict never confirms funding itself.",
+        "properties": {
+          "boarding_checklist": {
+            "$ref": "#/components/schemas/BoardingChecklist"
+          },
+          "event_id": {
+            "pattern": "^[A-Za-z0-9_.:-]{6,80}$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_type": {
+            "const": "ClosingConfirmedExternalEvent",
+            "title": "Event Type",
+            "type": "string"
+          },
+          "event_version": {
+            "const": "1.0",
+            "title": "Event Version",
+            "type": "string"
+          },
+          "external_attestation": {
+            "$ref": "#/components/schemas/ClosingAttestation"
+          },
+          "final_approved_loan_version": {
+            "minimum": 1.0,
+            "title": "Final Approved Loan Version",
+            "type": "integer"
+          },
+          "final_cd_state_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Final Cd State Digest",
+            "type": "string"
+          },
+          "loan_id": {
+            "maxLength": 100,
+            "title": "Loan Id",
+            "type": "string"
+          },
+          "servicing_terms": {
+            "$ref": "#/components/schemas/ServicingTerms"
+          }
+        },
+        "required": [
+          "event_type",
+          "event_version",
+          "event_id",
+          "loan_id",
+          "final_approved_loan_version",
+          "final_cd_state_digest",
+          "external_attestation",
+          "boarding_checklist",
+          "servicing_terms"
+        ],
+        "title": "ClosingConfirmedEvent",
         "type": "object"
       },
       "Consent": {
@@ -220,6 +465,76 @@
         "title": "Consent",
         "type": "object"
       },
+      "ConsentGrantRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "enum": [
+              "INFO",
+              "MKTG",
+              "RECORDING"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "channel": {
+            "enum": [
+              "PHONE",
+              "SMS",
+              "EMAIL"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "releases_do_not_contact": {
+            "default": false,
+            "title": "Releases Do Not Contact",
+            "type": "boolean"
+          },
+          "source": {
+            "enum": [
+              "INBOUND_CALL",
+              "WRITTEN",
+              "PORTAL",
+              "VERIFIED_CALLBACK"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "category",
+          "source"
+        ],
+        "title": "ConsentGrantRequest",
+        "type": "object"
+      },
+      "ConsentRevokeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "do_not_contact": {
+            "default": false,
+            "title": "Do Not Contact",
+            "type": "boolean"
+          },
+          "method": {
+            "enum": [
+              "OPT_OUT_KEYWORD",
+              "VERBAL",
+              "WRITTEN",
+              "PORTAL"
+            ],
+            "title": "Method",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method"
+        ],
+        "title": "ConsentRevokeRequest",
+        "type": "object"
+      },
       "DecisionRequest": {
         "additionalProperties": false,
         "properties": {
@@ -230,6 +545,18 @@
             ],
             "title": "Decision",
             "type": "string"
+          },
+          "expected_state_digest": {
+            "anyOf": [
+              {
+                "pattern": "^sha256:[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected State Digest"
           },
           "expected_version": {
             "minimum": 1.0,
@@ -317,6 +644,107 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HardshipReportRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "call_ref": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "pattern": "^[A-Za-z0-9_-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Ref"
+          },
+          "consent_id": {
+            "maxLength": 100,
+            "title": "Consent Id",
+            "type": "string"
+          },
+          "evidence_items": {
+            "items": {
+              "enum": [
+                "SIGNED_FORM_710",
+                "HARDSHIP_STATEMENT",
+                "RECENT_30_DAY_PAYSTUB",
+                "UNEMPLOYMENT_BENEFIT_LETTER",
+                "BANK_STATEMENTS_2_MONTHS",
+                "TAX_RETURN",
+                "MEDICAL_DOCUMENTATION",
+                "DISASTER_DOCUMENTATION",
+                "OTHER_DOCUMENT"
+              ],
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Evidence Items",
+            "type": "array"
+          },
+          "final": {
+            "default": false,
+            "title": "Final",
+            "type": "boolean"
+          },
+          "hardship_type": {
+            "enum": [
+              "INCOME_REDUCTION",
+              "UNEMPLOYMENT",
+              "MEDICAL",
+              "DISASTER",
+              "DIVORCE",
+              "DEATH_OF_BORROWER",
+              "OTHER"
+            ],
+            "title": "Hardship Type",
+            "type": "string"
+          },
+          "income_change_pct": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Income Change Pct"
+          },
+          "reserves_band": {
+            "anyOf": [
+              {
+                "enum": [
+                  "UNDER_25K",
+                  "AT_OR_OVER_25K",
+                  "UNDECLARED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserves Band"
+          },
+          "servicing_account_id": {
+            "maxLength": 100,
+            "title": "Servicing Account Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "servicing_account_id",
+          "consent_id",
+          "hardship_type"
+        ],
+        "title": "HardshipReportRequest",
+        "type": "object"
+      },
       "InvocationRequest": {
         "additionalProperties": false,
         "properties": {
@@ -342,6 +770,45 @@
           "tool"
         ],
         "title": "InvocationRequest",
+        "type": "object"
+      },
+      "OutreachDraftRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "case_id": {
+            "maxLength": 100,
+            "title": "Case Id",
+            "type": "string"
+          },
+          "channel": {
+            "enum": [
+              "PHONE",
+              "SMS",
+              "EMAIL"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "template_key": {
+            "maxLength": 60,
+            "title": "Template Key",
+            "type": "string"
+          },
+          "variables": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 10,
+            "title": "Variables",
+            "type": "object"
+          }
+        },
+        "required": [
+          "case_id",
+          "template_key",
+          "channel"
+        ],
+        "title": "OutreachDraftRequest",
         "type": "object"
       },
       "ProposalOp": {
@@ -524,6 +991,73 @@
           "state"
         ],
         "title": "RunTransitionRequest",
+        "type": "object"
+      },
+      "ServicingTerms": {
+        "additionalProperties": false,
+        "properties": {
+          "borrower_timezone": {
+            "maxLength": 64,
+            "pattern": "^[A-Za-z_]+(/[A-Za-z_+-]+)*$",
+            "title": "Borrower Timezone",
+            "type": "string"
+          },
+          "initial_escrow_balance_cents": {
+            "title": "Initial Escrow Balance Cents",
+            "type": "integer"
+          },
+          "investor_code": {
+            "maxLength": 40,
+            "pattern": "^[A-Z0-9_]+$",
+            "title": "Investor Code",
+            "type": "string"
+          },
+          "monthly_escrow_cents": {
+            "minimum": 0.0,
+            "title": "Monthly Escrow Cents",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "investor_code",
+          "borrower_timezone",
+          "monthly_escrow_cents",
+          "initial_escrow_balance_cents"
+        ],
+        "title": "ServicingTerms",
+        "type": "object"
+      },
+      "SimulateConfirmationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "borrower_timezone": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Borrower Timezone"
+          },
+          "checklist_overrides": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checklist Overrides"
+          }
+        },
+        "title": "SimulateConfirmationRequest",
         "type": "object"
       },
       "SubmissionRequest": {
@@ -1564,6 +2098,64 @@
         ]
       }
     },
+    "/v1/boarding/closing-confirmations": {
+      "post": {
+        "description": "Verify a signed ClosingConfirmedExternalEvent, reconcile it against committed state, and open a servicing account.",
+        "operationId": "ingest_closing_confirmation_v1_boarding_closing_confirmations_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClosingConfirmedEvent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ingest Closing Confirmation",
+        "tags": [
+          "boarding"
+        ]
+      }
+    },
     "/v1/capabilities": {
       "get": {
         "operationId": "list_capabilities_v1_capabilities_get",
@@ -1613,6 +2205,58 @@
         "summary": "List Capabilities",
         "tags": [
           "agents"
+        ]
+      }
+    },
+    "/v1/capability-tiers": {
+      "get": {
+        "description": "The nine PRD capabilities with their tier (R read / D draft / C human commit) and whether you may call them.",
+        "operationId": "capability_tiers_v1_capability_tiers_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Capability Tiers V1 Capability Tiers Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Capability Tiers",
+        "tags": [
+          "workspace"
         ]
       }
     },
@@ -1851,6 +2495,77 @@
           }
         },
         "summary": "Create Demo Session",
+        "tags": [
+          "demo"
+        ]
+      }
+    },
+    "/v1/demo/settlement-simulator/loans/{loan_id}/confirmations": {
+      "post": {
+        "description": "Synthetic external Settlement Simulator: returns a signed ClosingConfirmedExternalEvent to submit for boarding.",
+        "operationId": "simulate_closing_confirmation_v1_demo_settlement_simulator_loans__loan_id__confirmations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "loan_id",
+            "required": true,
+            "schema": {
+              "title": "Loan Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulateConfirmationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Simulate Closing Confirmation V1 Demo Settlement Simulator Loans  Loan Id  Confirmations Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Simulate Closing Confirmation",
         "tags": [
           "demo"
         ]
@@ -2782,6 +3497,78 @@
         ]
       }
     },
+    "/v1/loans/{loan_id}/payment-schedule": {
+      "get": {
+        "operationId": "payment_schedule_v1_loans__loan_id__payment_schedule_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "loan_id",
+            "required": true,
+            "schema": {
+              "title": "Loan Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "count",
+            "required": false,
+            "schema": {
+              "default": 12,
+              "maximum": 360,
+              "minimum": 1,
+              "title": "Count",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Payment Schedule V1 Loans  Loan Id  Payment Schedule Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Payment Schedule",
+        "tags": [
+          "servicing"
+        ]
+      }
+    },
     "/v1/loans/{loan_id}/proposals": {
       "get": {
         "operationId": "list_proposals_v1_loans__loan_id__proposals_get",
@@ -2919,6 +3706,67 @@
         "summary": "Create Proposal",
         "tags": [
           "proposals"
+        ]
+      }
+    },
+    "/v1/loans/{loan_id}/status": {
+      "get": {
+        "description": "Tier R: committed version, state digest, lifecycle stage and the deterministic cure/APR figures.",
+        "operationId": "loan_status_v1_loans__loan_id__status_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "loan_id",
+            "required": true,
+            "schema": {
+              "title": "Loan Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Loan Status V1 Loans  Loan Id  Status Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Loan Status",
+        "tags": [
+          "loans"
         ]
       }
     },
@@ -3469,6 +4317,659 @@
         "summary": "Work Queue",
         "tags": [
           "workspace"
+        ]
+      }
+    },
+    "/v1/servicing/accounts": {
+      "get": {
+        "operationId": "servicing_accounts_v1_servicing_accounts_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Servicing Accounts V1 Servicing Accounts Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Servicing Accounts",
+        "tags": [
+          "servicing"
+        ]
+      }
+    },
+    "/v1/servicing/accounts/{account_id}": {
+      "get": {
+        "operationId": "servicing_account_v1_servicing_accounts__account_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "title": "Account Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Servicing Account V1 Servicing Accounts  Account Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Servicing Account",
+        "tags": [
+          "servicing"
+        ]
+      }
+    },
+    "/v1/servicing/accounts/{account_id}/consents": {
+      "post": {
+        "operationId": "grant_consent_v1_servicing_accounts__account_id__consents_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "title": "Account Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentGrantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Grant Consent",
+        "tags": [
+          "servicing"
+        ]
+      }
+    },
+    "/v1/servicing/assistance-cases": {
+      "post": {
+        "operationId": "create_case_v1_servicing_assistance_cases_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistanceCaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Case",
+        "tags": [
+          "servicing"
+        ]
+      }
+    },
+    "/v1/servicing/assistance-cases/{case_id}": {
+      "get": {
+        "operationId": "read_case_v1_servicing_assistance_cases__case_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Read Case V1 Servicing Assistance Cases  Case Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Case",
+        "tags": [
+          "servicing"
+        ]
+      }
+    },
+    "/v1/servicing/assistance-cases/{case_id}/reviews": {
+      "post": {
+        "operationId": "review_case_v1_servicing_assistance_cases__case_id__reviews_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Review Case V1 Servicing Assistance Cases  Case Id  Reviews Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review Case",
+        "tags": [
+          "servicing"
+        ]
+      }
+    },
+    "/v1/servicing/callback-requests": {
+      "post": {
+        "operationId": "request_callback_v1_servicing_callback_requests_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CallbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Request Callback",
+        "tags": [
+          "servicing"
+        ]
+      }
+    },
+    "/v1/servicing/consents/{consent_id}/revocations": {
+      "post": {
+        "operationId": "revoke_consent_v1_servicing_consents__consent_id__revocations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "consent_id",
+            "required": true,
+            "schema": {
+              "title": "Consent Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentRevokeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Revoke Consent V1 Servicing Consents  Consent Id  Revocations Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Consent",
+        "tags": [
+          "servicing"
+        ]
+      }
+    },
+    "/v1/servicing/hardship-reports": {
+      "post": {
+        "operationId": "submit_hardship_v1_servicing_hardship_reports_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HardshipReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Hardship",
+        "tags": [
+          "servicing"
+        ]
+      }
+    },
+    "/v1/servicing/outreach-drafts": {
+      "post": {
+        "operationId": "draft_outreach_v1_servicing_outreach_drafts_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutreachDraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Draft Outreach",
+        "tags": [
+          "servicing"
         ]
       }
     },

@@ -87,6 +87,27 @@ sequenceDiagram
 
 The decision API requires Idempotency-Key. Proposal creation and task submission support optional keys. Artifact intake uses content deduplication within a loan. Evaluations deduplicate identical inputs. The RFC's uniform idempotency-key convention for every mutating route is only partially implemented and would require an API compatibility decision. The schema and recorded requests are available in [OpenAPI](openapi.json) and [observed examples](../evidence/backend-audit/api-examples.json).
 
+## Boarding and inbound servicing assist (PRD §16–§19)
+
+Backend only; the browser workspace does not expose these yet, and the `servicing_specialist` identity (`specialist-sam`) is left out of browser sandbox sessions. Nothing here moves money, changes loan terms or sends a message.
+
+| Route | Responsibility | Handler or service |
+| --- | --- | --- |
+| GET /v1/loans/{loan_id}/status | Tier R `retrieve_authorized_loan_status`: version, `state_digest`, lifecycle stage, cure and APR figures (bps as exact decimal strings), `calc_receipt_id` | queries.loan_status |
+| GET /v1/capability-tiers | The nine PRD capabilities, their tier (R / D / C) and whether the caller may use each | queries.capability_tiers |
+| POST /v1/proposals/{proposal_id}/decisions | Optional `expected_state_digest`; a mismatch with the proposal's or current state is 409 `STALE_STATE` | proposals.decide |
+| POST /v1/boarding/closing-confirmations | Verify an Ed25519-signed `ClosingConfirmedExternalEvent`, recompute every checklist item and escrow, open the servicing account, emit `servicing.relationship_activated` | boarding.ingest |
+| POST /v1/demo/settlement-simulator/loans/{loan_id}/confirmations | Synthetic external issuer that signs a confirmation (demo mode only; key is process-local) | boarding.simulate_confirmation |
+| GET /v1/loans/{loan_id}/payment-schedule | Deterministic Decimal amortization with `calc_receipt_id`; 409 `NOT_BOARDED` before boarding | boarding.payment_schedule |
+| GET /v1/servicing/accounts, /accounts/{id} | Boarded accounts in scope, with consents, cases and callbacks | boarding.list_accounts, servicing.get_account |
+| POST /v1/servicing/accounts/{id}/consents, /consents/{id}/revocations | Consent registry; STOP / do-not-contact revokes all consents and cancels scheduled callbacks in one transaction | servicing.grant_consent, revoke_consent |
+| POST /v1/servicing/hardship-reports | Idempotent Form 710 intake; `DRAFT_INCOMPLETE` with exact missing items, never inferred | servicing.submit_hardship |
+| POST /v1/servicing/assistance-cases, GET /{id}, POST /{id}/reviews | Case for human review with Reg X clocks; 403 `POLICY_D2_1_01` (audited) unless borrower-initiated or ≥30 days past due | servicing.create_case, review_case |
+| POST /v1/servicing/callback-requests | Number on file only; consent, 8 AM–9 PM borrower-local window, 3 per case | servicing.request_callback |
+| POST /v1/servicing/outreach-drafts | Versioned templates; relief-promise language refused (`PROMISE_LANGUAGE_BLOCKED`); `PENDING_HUMAN_REVIEW`, never sent | servicing.draft_outreach |
+
+Evaluations now also return `regulatory_accuracy`: the APR test (1/8 point; outside it a new three-business-day waiting period) reported separately from the finance-charge test ($100 understatement; correction required). Trusted production issuers are configured with `SETTLEMENT_ISSUER_KEYS=key_id:issuer:base64-public-key,…`. Business-day clocks skip weekends but not federal holidays.
+
 ## RFC-001 traceability and gaps
 
 | Sections | Status in this checkout | Evidence or remaining work |

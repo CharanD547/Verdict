@@ -25,14 +25,23 @@ from ..config import ConfigError, check_frontend_home, describe, inline_script_h
 from ..contracts import (
     AgentRunRequest,
     ArtifactUpload,
+    AssistanceCaseRequest,
     AutomationAdvanceRequest,
+    CallbackRequest,
     CancelRequest,
+    CaseReviewRequest,
+    ClosingConfirmedEvent,
+    ConsentGrantRequest,
+    ConsentRevokeRequest,
     DecisionRequest,
     DemoRunRequest,
     EvaluationRequest,
+    HardshipReportRequest,
     InvocationRequest,
+    OutreachDraftRequest,
     ProposalRequest,
     RunTransitionRequest,
+    SimulateConfirmationRequest,
     SubmissionRequest,
     TaskRequest,
 )
@@ -50,7 +59,7 @@ from ..metrics import metrics
 from ..policy import rule_pack
 from ..policy.firewall import Principal, authorize, authorize_loan
 from ..seed import bootstrap, seed_run
-from ..services import agents, artifacts, audit, proposals, queries, sessions, tasks
+from ..services import agents, artifacts, audit, boarding, proposals, queries, servicing, sessions, tasks
 from ..services.evaluations import get_evaluation, run_evaluation
 from ..services.loans import Ctx, get_loan_row, loan_view
 
@@ -412,7 +421,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
     @app.post("/v1/proposals/{proposal_id}/decisions", tags=["proposals"])
     def decide(proposal_id: str, body: DecisionRequest, c: Ctx = Depends(ctx),
                idempotency_key: str | None = Header(default=None)) -> JSONResponse:
-        status, resp = proposals.decide(c, proposal_id, body.model_dump(), idempotency_key)
+        status, resp = proposals.decide(c, proposal_id, body.model_dump(exclude_none=True), idempotency_key)
         return json_response(status, resp)
 
     # ------------------------------------------------------------------ tasks
@@ -661,6 +670,74 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
     from starlette.routing import Route
     app.router.routes.append(Route("/mcp", endpoint=_MCPEndpoint(), methods=["GET", "POST", "DELETE"]))
 
+    # ------------------------------------------------------------------ status, boarding, servicing (PRD §16–§19)
+
+    issuers = boarding.IssuerRegistry.from_settings(settings)
+
+    @app.get("/v1/loans/{loan_id}/status", tags=["loans"])
+    def loan_status(loan_id: str, c: Ctx = Depends(ctx)) -> dict[str, Any]:
+        """Tier R: committed version, state digest, lifecycle stage and the deterministic cure/APR figures."""
+        with db.read() as conn:
+            return queries.loan_status(conn, c.principal, loan_id)
+
+    @app.get("/v1/capability-tiers", tags=["workspace"])
+    def capability_tiers(c: Ctx = Depends(ctx)) -> dict[str, Any]:
+        """The nine PRD capabilities with their tier (R read / D draft / C human commit) and whether you may call them."""
+        return queries.capability_tiers(c.principal)
+
+    @app.post("/v1/boarding/closing-confirmations", status_code=201, tags=["boarding"])
+    def ingest_closing_confirmation(body: ClosingConfirmedEvent, c: Ctx = Depends(ctx)) -> JSONResponse:
+        """Verify a signed ClosingConfirmedExternalEvent, reconcile it against committed state, and open a servicing account."""
+        status, resp = boarding.ingest(c, issuers, body.model_dump())
+        return json_response(status, resp)
+
+    @app.get("/v1/loans/{loan_id}/payment-schedule", tags=["servicing"])
+    def payment_schedule(loan_id: str, c: Ctx = Depends(ctx), count: int = Query(default=12, ge=1, le=360)) -> dict[str, Any]:
+        return boarding.payment_schedule(c, loan_id, count)
+
+    @app.get("/v1/servicing/accounts", tags=["servicing"])
+    def servicing_accounts(c: Ctx = Depends(ctx)) -> dict[str, Any]:
+        return boarding.list_accounts(c)
+
+    @app.get("/v1/servicing/accounts/{account_id}", tags=["servicing"])
+    def servicing_account(account_id: str, c: Ctx = Depends(ctx)) -> dict[str, Any]:
+        return servicing.get_account(c, account_id)
+
+    @app.post("/v1/servicing/accounts/{account_id}/consents", status_code=201, tags=["servicing"])
+    def grant_consent(account_id: str, body: ConsentGrantRequest, c: Ctx = Depends(ctx)) -> JSONResponse:
+        return json_response(201, servicing.grant_consent(c, account_id, body.model_dump()))
+
+    @app.post("/v1/servicing/consents/{consent_id}/revocations", tags=["servicing"])
+    def revoke_consent(consent_id: str, body: ConsentRevokeRequest, c: Ctx = Depends(ctx)) -> dict[str, Any]:
+        return servicing.revoke_consent(c, consent_id, body.model_dump())
+
+    @app.post("/v1/servicing/hardship-reports", status_code=201, tags=["servicing"])
+    def submit_hardship(body: HardshipReportRequest, c: Ctx = Depends(ctx),
+                        idempotency_key: str | None = Header(default=None)) -> JSONResponse:
+        return json_response(*servicing.submit_hardship(c, body.model_dump(), idempotency_key))
+
+    @app.post("/v1/servicing/assistance-cases", status_code=201, tags=["servicing"])
+    def create_case(body: AssistanceCaseRequest, c: Ctx = Depends(ctx),
+                    idempotency_key: str | None = Header(default=None)) -> JSONResponse:
+        return json_response(*servicing.create_case(c, body.model_dump(), idempotency_key))
+
+    @app.get("/v1/servicing/assistance-cases/{case_id}", tags=["servicing"])
+    def read_case(case_id: str, c: Ctx = Depends(ctx)) -> dict[str, Any]:
+        return servicing.get_case(c, case_id)
+
+    @app.post("/v1/servicing/assistance-cases/{case_id}/reviews", tags=["servicing"])
+    def review_case(case_id: str, body: CaseReviewRequest, c: Ctx = Depends(ctx)) -> dict[str, Any]:
+        return servicing.review_case(c, case_id, body.model_dump())
+
+    @app.post("/v1/servicing/callback-requests", status_code=201, tags=["servicing"])
+    def request_callback(body: CallbackRequest, c: Ctx = Depends(ctx),
+                         idempotency_key: str | None = Header(default=None)) -> JSONResponse:
+        return json_response(*servicing.request_callback(c, body.model_dump(), idempotency_key))
+
+    @app.post("/v1/servicing/outreach-drafts", status_code=201, tags=["servicing"])
+    def draft_outreach(body: OutreachDraftRequest, c: Ctx = Depends(ctx)) -> JSONResponse:
+        return json_response(201, servicing.draft_outreach(c, body.model_dump()))
+
     # ------------------------------------------------------------------ demo
 
     SAMPLES = {
@@ -674,6 +751,11 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
             """Creates an isolated synthetic tenant with its own loans and role tokens. No credentials required (synthetic sandbox)."""
             # Behind a proxy, run uvicorn with --proxy-headers --forwarded-allow-ips=<proxy> so this is the visitor.
             return json_response(201, sessions.create_session(db, settings, client=request.client.host if request.client else "unknown"))
+
+        @app.post("/v1/demo/settlement-simulator/loans/{loan_id}/confirmations", tags=["demo"])
+        def simulate_closing_confirmation(loan_id: str, body: SimulateConfirmationRequest, c: Ctx = Depends(ctx)) -> dict[str, Any]:
+            """Synthetic external Settlement Simulator: returns a signed ClosingConfirmedExternalEvent to submit for boarding."""
+            return boarding.simulate_confirmation(c, issuers, loan_id, body.model_dump())
 
         @app.get("/v1/demo/samples", tags=["demo"])
         def list_samples(c: Ctx = Depends(ctx)) -> dict[str, Any]:

@@ -18,7 +18,7 @@ from mortgage.api import mcp_server
 from mortgage.api.app import create_app
 from mortgage.automation.lease import LeaseLost, acquire
 from mortgage.config import ConfigError, validate
-from mortgage.db import Database, Settings, all_rows, clock, one
+from mortgage.db import MIGRATIONS, Database, Settings, all_rows, clock, one
 from mortgage.errors import Unauthenticated
 from mortgage.services import agents, quotas, sessions
 from mortgage.services.loans import Ctx
@@ -422,7 +422,8 @@ def test_concurrent_database_migrations_are_serialized_and_idempotent(tmp_path):
 
         assert errors == []
         non_empty = [a for a in applied_lists if a]
-        assert len(non_empty) == 1 and len(non_empty[0]) == 7
+        versions = {f.name.split("_", 1)[0] for f in MIGRATIONS.glob("*.sql")}
+        assert len(non_empty) == 1 and len(non_empty[0]) == len(versions)
         assert dbs[0].migrate() == []
     finally:
         for d in dbs:

@@ -56,6 +56,8 @@ class DecisionRequest(Strict):
     expected_version: int = Field(ge=1)
     intent_hash: str = Field(min_length=64, max_length=64)
     reason_code: Literal["VERIFIED_CORRECTION", "EVIDENCE_INSUFFICIENT", "POLICY_CONCERN", "READY_CONFIRMED", "OTHER"] = "OTHER"
+    # Optional state lock (PRD record_human_decision): the loan state_digest the approver reviewed.
+    expected_state_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
 
 
 class TaskRequest(Strict):
@@ -123,3 +125,108 @@ class AutomationAdvanceRequest(BaseModel):
 class CancelRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     reason: str = Field(default="cancelled by user", max_length=300)
+
+
+# --------------------------------------------------------------------------- boarding (PRD §19)
+
+DIGEST = r"^sha256:[0-9a-f]{64}$"
+
+
+class ClosingAttestation(Strict):
+    issuer: str = Field(max_length=100)
+    key_id: str = Field(max_length=100)
+    is_synthetic_demo: bool
+    confirmed_at_utc: str = Field(max_length=40)
+    signature_ed25519: str = Field(max_length=200)
+
+
+class BoardingChecklist(Strict):
+    trid_cures_settled: bool
+    wire_destination_verified: bool
+    hazard_binder_verified: bool
+    initial_escrow_reconciled: bool
+
+
+class ServicingTerms(Strict):
+    investor_code: str = Field(max_length=40, pattern=r"^[A-Z0-9_]+$")
+    borrower_timezone: str = Field(max_length=64, pattern=r"^[A-Za-z_]+(/[A-Za-z_+-]+)*$")
+    monthly_escrow_cents: int = Field(ge=0)
+    initial_escrow_balance_cents: int
+
+
+class ClosingConfirmedEvent(Strict):
+    """Signed by a trusted external issuer (Ed25519). Verdict never confirms funding itself."""
+
+    event_type: Literal["ClosingConfirmedExternalEvent"]
+    event_version: Literal["1.0"]
+    event_id: str = Field(pattern=r"^[A-Za-z0-9_.:-]{6,80}$")
+    loan_id: str = Field(max_length=100)
+    final_approved_loan_version: int = Field(ge=1)
+    final_cd_state_digest: str = Field(pattern=DIGEST)
+    external_attestation: ClosingAttestation
+    boarding_checklist: BoardingChecklist
+    servicing_terms: ServicingTerms
+
+
+class SimulateConfirmationRequest(Strict):
+    checklist_overrides: dict[str, bool] | None = None
+    borrower_timezone: str | None = Field(default=None, max_length=64)
+
+
+# --------------------------------------------------------------------------- inbound servicing assist (PRD §18)
+
+HardshipType = Literal["INCOME_REDUCTION", "UNEMPLOYMENT", "MEDICAL", "DISASTER", "DIVORCE", "DEATH_OF_BORROWER", "OTHER"]
+EvidenceItem = Literal["SIGNED_FORM_710", "HARDSHIP_STATEMENT", "RECENT_30_DAY_PAYSTUB", "UNEMPLOYMENT_BENEFIT_LETTER",
+                       "BANK_STATEMENTS_2_MONTHS", "TAX_RETURN", "MEDICAL_DOCUMENTATION", "DISASTER_DOCUMENTATION", "OTHER_DOCUMENT"]
+Pathway = Literal["FANNIE_IMMINENT_DEFAULT_REVIEW", "SHORT_TERM_FORBEARANCE_REVIEW", "REPAYMENT_PLAN_REVIEW", "PAYMENT_DEFERRAL_REVIEW",
+                  "LOAN_MODIFICATION_REVIEW"]
+
+
+class ConsentGrantRequest(Strict):
+    channel: Literal["PHONE", "SMS", "EMAIL"]
+    category: Literal["INFO", "MKTG", "RECORDING"]
+    source: Literal["INBOUND_CALL", "WRITTEN", "PORTAL", "VERIFIED_CALLBACK"]
+    releases_do_not_contact: bool = False
+
+
+class ConsentRevokeRequest(Strict):
+    method: Literal["OPT_OUT_KEYWORD", "VERBAL", "WRITTEN", "PORTAL"]
+    do_not_contact: bool = False
+
+
+class HardshipReportRequest(Strict):
+    servicing_account_id: str = Field(max_length=100)
+    consent_id: str = Field(max_length=100)
+    hardship_type: HardshipType
+    income_change_pct: int | None = Field(default=None, ge=0, le=100)
+    reserves_band: Literal["UNDER_25K", "AT_OR_OVER_25K", "UNDECLARED"] | None = None
+    evidence_items: list[EvidenceItem] = Field(default_factory=list, max_length=20)
+    call_ref: str | None = Field(default=None, max_length=80, pattern=r"^[A-Za-z0-9_-]+$")
+    final: bool = False
+
+
+class AssistanceCaseRequest(Strict):
+    hardship_report_id: str = Field(max_length=100)
+    # PROACTIVE_SOLICITATION is accepted by the schema only so the policy can refuse it explicitly (POLICY_D2_1_01).
+    trigger_type: Literal["BORROWER_INITIATED_INBOUND", "DELINQUENCY_EARLY_INTERVENTION", "PROACTIVE_SOLICITATION"]
+    proposed_pathways: list[Pathway] = Field(default_factory=list, max_length=5)
+    contact_channel: Literal["VERIFIED_CALLBACK", "PHONE", "SMS", "EMAIL", "PORTAL"]
+
+
+class CaseReviewRequest(Strict):
+    action: Literal["CLAIM", "CLOSE"]
+    outcome_code: Literal["REFERRED_TO_LOSS_MITIGATION_UNDERWRITING", "INFORMATION_PROVIDED", "BORROWER_WITHDREW",
+                          "NO_ACTION_REQUIRED"] | None = None
+
+
+class CallbackRequest(Strict):
+    servicing_account_id: str = Field(max_length=100)
+    case_id: str | None = Field(default=None, max_length=100)
+    scheduled_for_utc: str = Field(max_length=40)
+
+
+class OutreachDraftRequest(Strict):
+    case_id: str = Field(max_length=100)
+    template_key: str = Field(max_length=60)
+    channel: Literal["PHONE", "SMS", "EMAIL"]
+    variables: dict[str, str] = Field(default_factory=dict, max_length=10)

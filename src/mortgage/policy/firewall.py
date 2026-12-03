@@ -39,12 +39,17 @@ ROLE_ACTIONS: dict[str, frozenset[str]] = {
     "closer": frozenset({
         "loan.read", "artifact.upload", "artifact.read", "evaluation.run", "evaluation.read",
         "proposal.create", "proposal.read", "task.create", "task.read_any", "audit.read", "events.read", "job.read",
-        "agent.run", "agent.read", "directory.read",
+        "agent.run", "agent.read", "directory.read", "boarding.ingest", "servicing.read",
     }),
     "approver": frozenset({"loan.read", "artifact.read", "evaluation.read", "proposal.read", "proposal.decide", "audit.read", "events.read",
-                           "job.read", "agent.read"}),
+                           "job.read", "agent.read", "servicing.read"}),
     "auditor": frozenset({"loan.read", "artifact.read", "evaluation.read", "proposal.read", "audit.read", "audit.verify", "events.read",
-                          "job.read", "agent.read"}),
+                          "job.read", "agent.read", "servicing.read"}),
+    # Human servicing staff for boarded loans. Intake and drafts only: no action here changes loan terms or payments.
+    "servicing_specialist": frozenset({
+        "loan.read", "evaluation.read", "audit.read", "servicing.read", "consent.write", "hardship.submit", "case.create",
+        "case.review", "callback.request", "outreach.draft",
+    }),
     "title_peer": frozenset({"task.read_assigned", "task.submit", "agent.run", "agent.read"}),
     "insurance_peer": frozenset({"task.read_assigned", "task.submit", "agent.run", "agent.read"}),
     "demo_admin": frozenset({"demo.seed"}),
@@ -57,7 +62,8 @@ ROLE_ACTIONS: dict[str, frozenset[str]] = {
 }
 
 # Actions only an authenticated human may take, whatever role a service principal is given.
-HUMAN_ONLY_ACTIONS = frozenset({"proposal.decide", "artifact.upload", "agent.run", "demo.seed"})
+HUMAN_ONLY_ACTIONS = frozenset({"proposal.decide", "artifact.upload", "agent.run", "demo.seed", "boarding.ingest", "case.review",
+                                "consent.write"})
 
 TASK_KIND_ROLE = {"INSURANCE_BINDER": "insurance_peer", "TITLE_FEE_REVISION": "title_peer"}
 

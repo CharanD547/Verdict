@@ -16,6 +16,7 @@ EVENT_TYPES = {
     "policy.blocked", "readiness.changed",
     "agent.run.authorized", "agent.tool.invoked", "agent.run.completed", "agent.run.failed", "agent.run.cancelled",
     "agent.run.blocked", "agent.run.stale",
+    "boarding.closing_confirmed", "servicing.relationship_activated",
 }
 SCHEMA_VERSION = 1
 

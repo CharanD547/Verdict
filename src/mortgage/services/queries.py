@@ -387,3 +387,67 @@ def whoami(p: Principal) -> dict[str, Any]:
     return {"principal_id": p.principal_id, "tenant_id": p.tenant_id, "role": p.role, "organization_id": p.organization_id,
             "display_name": p.display_name, "kind": p.kind, "run_id": p.run_id, "loan_scope": list(p.loan_scope),
             "actions": sorted(_actions(p)), "peer": p.role in PEER_ROLES}
+
+
+# ----------------------------------------------------------------------------- agent-readable status (PRD §18, Tier R)
+
+LIFECYCLE = {"COLLECTING": "PRE_CLOSING_COLLECTION", "EVALUATING": "PRE_CLOSING_COLLECTION", "HELD": "PRE_CLOSING_RECONCILIATION",
+             "REVIEW_READY": "PRE_CLOSING_REVIEW", "READY_FOR_EXTERNAL_REVIEW": "READY_FOR_EXTERNAL_REVIEW"}
+
+
+def _bps(pct: str | None) -> str | None:
+    """Percent string → basis points string, exact (Decimal; never a float)."""
+    from decimal import Decimal
+    return None if pct is None else format(Decimal(pct) * 100, "f")
+
+
+def loan_status(conn: Connection, p: Principal, loan_id: str) -> dict[str, Any]:
+    """retrieve_authorized_loan_status: committed state, its digest, and the deterministic figures behind it."""
+    authorize_loan(p, "loan.read", loan_id)
+    view = loan_view(conn, p, get_loan_row(conn, p.tenant_id, loan_id))
+    ev = _current_eval(conn, p.tenant_id, view)
+    amounts = (ev or {}).get("amounts") or {}
+    apr = (ev or {}).get("apr") or {}
+    boarded = one(conn, "SELECT servicing_account_id FROM servicing_account WHERE tenant_id = :t AND loan_id = :l", t=p.tenant_id, l=loan_id)
+    return {
+        "loan_id": view["loan_id"], "loan_ref": view["external_ref"], "loan_version": view["version"], "state_digest": view["state_digest"],
+        "lifecycle_stage": "BOARDED_TO_SERVICING" if boarded else LIFECYCLE.get(view["readiness"], view["readiness"]),
+        "readiness": view["readiness"], "blocking_reason_codes": [b["code"] for b in view["blocking_reasons"]],
+        "pending_cures_cents": amounts.get("trid_cure_shortfall_minor"),
+        "finance_charge_understatement_cents": amounts.get("finance_charge_understatement_minor"),
+        "apr_before_bps": _bps(apr.get("original_pct")), "apr_corrected_bps": _bps(apr.get("computed_pct")),
+        "regulatory_accuracy": (ev or {}).get("regulatory_accuracy"),
+        "calc_receipt_id": (ev or {}).get("calc_receipt_id"), "evaluation_id": view["latest_evaluation_id"],
+        "servicing_account_id": boarded["servicing_account_id"] if boarded else None,
+        "release_allowed": False, "is_synthetic_demo": True,
+    }
+
+
+# Tier R = read only; Tier D = reversible draft or intake (no legal obligation changes); Tier C = consequential commit,
+# authenticated human only. Agent credentials can never reach Tier C (HUMAN_ONLY_ACTIONS in the policy firewall).
+CAPABILITY_TIERS = [
+    {"tool": "retrieve_authorized_loan_status", "tier": "R", "endpoint": "GET /v1/loans/{loan_id}/status", "action": "loan.read"},
+    {"tool": "retrieve_payment_schedule", "tier": "R", "endpoint": "GET /v1/loans/{loan_id}/payment-schedule", "action": "servicing.read",
+     "failure": "409 NOT_BOARDED before a verified closing confirmation"},
+    {"tool": "verify_supporting_evidence", "tier": "R/D", "endpoint": "POST /v1/loans/{loan_id}/artifacts", "action": "artifact.upload",
+     "failure": "quarantined, hashed (idempotent by SHA-256) and validated before use"},
+    {"tool": "submit_borrower_hardship_report", "tier": "D", "endpoint": "POST /v1/servicing/hardship-reports", "action": "hardship.submit",
+     "failure": "Idempotency-Key + active consent required; DRAFT_INCOMPLETE with exact missing items"},
+    {"tool": "create_assistance_case", "tier": "D", "endpoint": "POST /v1/servicing/assistance-cases", "action": "case.create",
+     "failure": "403 POLICY_D2_1_01 unless borrower-initiated or >=30 days past due"},
+    {"tool": "request_human_callback", "tier": "D", "endpoint": "POST /v1/servicing/callback-requests", "action": "callback.request",
+     "failure": "403 DO_NOT_CONTACT / CONSENT_REQUIRED / OUTSIDE_CONTACT_WINDOW; 409 RETRY_CAP_REACHED"},
+    {"tool": "draft_approved_outreach", "tier": "D", "endpoint": "POST /v1/servicing/outreach-drafts", "action": "outreach.draft",
+     "failure": "403 PROMISE_LANGUAGE_BLOCKED; drafts are PENDING_HUMAN_REVIEW and never sent"},
+    {"tool": "transfer_call_with_context", "tier": "D", "endpoint": None, "action": None,
+     "failure": "Voice service (separate repository, PRD §16); not part of this backend"},
+    {"tool": "record_human_decision", "tier": "C", "endpoint": "POST /v1/proposals/{proposal_id}/decisions", "action": "proposal.decide",
+     "failure": "403 SEGREGATION_OF_DUTIES; 409 STALE_STATE / PROPOSAL_STALE; 409 PROPOSAL_EXPIRED; agents always refused"},
+]
+
+
+def capability_tiers(p: Principal) -> dict[str, Any]:
+    from ..policy.firewall import role_allows
+    return {"items": [{**c, "allowed_for_you": bool(c["action"]) and role_allows(p, c["action"])} for c in CAPABILITY_TIERS],
+            "tiers": {"R": "read only", "D": "reversible draft or intake; no legal obligation changes",
+                      "C": "consequential commit; authenticated human only, never an agent credential"}}

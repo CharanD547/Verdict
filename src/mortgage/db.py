@@ -53,6 +53,9 @@ class Settings:
     # Public sandbox limits. Session creation is counted in the database, so every API process shares it.
     sessions_per_hour: int = 600
     max_active_sessions: int = 1000
+    # Ed25519 public keys trusted to sign ClosingConfirmedExternalEvent: (key_id, issuer, base64 raw public key).
+    # Demo mode also trusts a per-process synthetic settlement simulator key.
+    settlement_issuer_keys: tuple[tuple[str, str, str], ...] = ()
     max_runs_per_tenant: int = 200
     max_artifacts_per_tenant: int = 200
     max_tasks_per_tenant: int = 500
@@ -125,6 +128,8 @@ class Settings:
             max_runs_per_tenant=int(env("MAX_RUNS_PER_TENANT", "200")),
             max_artifacts_per_tenant=int(env("MAX_ARTIFACTS_PER_TENANT", "200")),
             max_tasks_per_tenant=int(env("MAX_TASKS_PER_TENANT", "500")),
+            # key_id:issuer:base64-public-key entries, comma separated.
+            settlement_issuer_keys=tuple(tuple(x.split(":", 2)) for x in listed("SETTLEMENT_ISSUER_KEYS")),  # type: ignore[misc]
         )
         validate(settings, secret_from_env=bool(secret))
         return settings
@@ -144,6 +149,14 @@ class Clock:
 
     def iso(self, dt: datetime | None = None) -> str:
         return (dt or self.now()).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+    @staticmethod
+    def parse(value: str) -> datetime:
+        """Parse an ISO-8601 timestamp that carries an explicit UTC offset ('Z' or ±hh:mm). Naive values are refused."""
+        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            raise ValueError("timestamp must include a UTC offset")
+        return dt.astimezone(UTC)
 
 
 clock = Clock()

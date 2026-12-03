@@ -145,6 +145,17 @@ def stale_pending_proposals(conn: Connection, ctx: Ctx, loan_id: str, version: i
 # ----------------------------------------------------------------------------- views
 
 
+def digest_of(snapshot_hash: str) -> str:
+    return f"sha256:{snapshot_hash}"
+
+
+def state_digest(conn: Connection, tenant_id: str, loan_id: str, version: int) -> str | None:
+    """The committed state a client saw: the SHA-256 of the version's canonical snapshot. Approvals may lock to it."""
+    row = one(conn, "SELECT snapshot_hash FROM loan_version WHERE tenant_id = :t AND loan_id = :l AND version = :v",
+              t=tenant_id, l=loan_id, v=version)
+    return digest_of(row["snapshot_hash"]) if row else None
+
+
 def _latest_eval(conn: Connection, tenant_id: str, loan: dict[str, Any]) -> dict[str, Any] | None:
     if not loan["latest_evaluation_id"]:
         return None
@@ -257,6 +268,7 @@ def loan_view(conn: Connection, p: Principal, loan: dict[str, Any], *, detail: b
         "demo_mode": True,
         "run_id": loan["run_id"],
     }
+    view["state_digest"] = state_digest(conn, p.tenant_id, loan["loan_id"], loan["current_version"])
     if detail:
         ver = get_version(conn, p.tenant_id, loan["loan_id"], loan["current_version"])
         view["event_cursor"] = loan["last_event_seq"]

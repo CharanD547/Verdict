@@ -125,6 +125,55 @@ def get_evaluation(conn: Connection, tenant_id: str, evaluation_id: str) -> dict
         "demo_mode": True,
         "inputs_hash": row["inputs_hash"],
         "result_hash": row["result_hash"],
+        "calc_receipt_id": calc_receipt_id(row["result_hash"]),
+        "regulatory_accuracy": regulatory_accuracy(findings),
         "engine_version": result["engine_version"],
         "created_at": row["created_at"],
     }
+
+
+def calc_receipt_id(result_hash: str) -> str:
+    """Stable reference to one deterministic calculation: the evaluation result hash, as a receipt id."""
+    return f"calc_{result_hash[:24]}"
+
+
+def regulatory_accuracy(findings: list[dict[str, Any]]) -> dict[str, Any]:
+    """Regulation Z accuracy tests, kept apart because they have different consequences.
+
+    APR: inaccurate beyond the regular-transaction tolerance (1/8 point) → a corrected disclosure and a new
+    three-business-day waiting period before consummation. Finance charge: treated as accurate unless
+    understated by more than the threshold ($100) → correction/cure required, but on its own no new waiting
+    period. Derived only from the deterministic findings; it adds no arithmetic."""
+    by_rule = {f["rule_id"]: f for f in findings}
+    out: dict[str, Any] = {"synthetic_demo": True, "note": "Architecture illustration only; not legal advice."}
+    apr = by_rule.get("APR_REGULAR")
+    if apr is not None:
+        i = apr.get("intermediates") or {}
+        evaluable = apr["status"] in ("PASS", "FAIL")
+        out["apr"] = {
+            "rule_id": "APR_REGULAR", "status": apr["status"],
+            "disclosed_pct": (apr.get("inputs") or {}).get("disclosed_apr_pct"), "computed_pct": i.get("computed_apr_pct"),
+            "delta_pp": i.get("delta_pp"), "tolerance_pp": i.get("tolerance_pp"),
+            "within_tolerance": apr["status"] == "PASS" if evaluable else None,
+            "new_waiting_period_required": apr["status"] == "FAIL" if evaluable else None,
+            "consequence": ("Within tolerance: no new three-business-day waiting period." if apr["status"] == "PASS"
+                            else "Outside tolerance: corrected disclosure and a new three-business-day waiting period."
+                            if apr["status"] == "FAIL" else "Not evaluable."),
+            "citations": ["12 CFR 1026.22(a)(2)", "12 CFR 1026.19(f)(2)(ii)(A)"],
+        }
+    fc = by_rule.get("FINANCE_CHARGE")
+    if fc is not None:
+        i, inp = fc.get("intermediates") or {}, fc.get("inputs") or {}
+        evaluable = fc["status"] in ("PASS", "FAIL")
+        out["finance_charge"] = {
+            "rule_id": "FINANCE_CHARGE", "status": fc["status"],
+            "understatement_minor": fc.get("amount_minor"), "tolerance_minor": inp.get("threshold_minor"),
+            "within_tolerance": fc["status"] == "PASS" if evaluable else None,
+            "correction_required": fc["status"] == "FAIL" if evaluable else None,
+            "consequence": ("Understatement within tolerance: treated as accurate." if fc["status"] == "PASS"
+                            else "Understated beyond tolerance: correct the disclosure; this alone does not restart the waiting period."
+                            if fc["status"] == "FAIL" else "Not evaluable."),
+            "citations": ["12 CFR 1026.18(d)(1)", "12 CFR 1026.38(o)(2)"],
+            "computed_minor": i.get("computed_finance_charge_minor"), "disclosed_minor": inp.get("disclosed_finance_charge_minor"),
+        }
+    return out
