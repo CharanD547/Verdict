@@ -31,7 +31,7 @@ class Settings:
     rate_limit_per_minute: int = 600
     serve_frontend: bool = False
     embed_worker: bool = False
-    frontend_home: str = "/v3-performance/"
+    frontend_home: str = "/dossier/"
     # Fixed `demo:<principal>` bearer identities. Local only; disable for any public demo.
     static_demo_tokens: bool = True
     # Exact origins (scheme://host:port) allowed to call the API cross-origin, besides the two counterparty sites.
@@ -118,7 +118,7 @@ class Settings:
             rate_limit_per_minute=int(env("RATE_LIMIT_PER_MINUTE", "600")),
             serve_frontend=flag("SERVE_FRONTEND", "false"),
             embed_worker=flag("EMBED_WORKER", "false"),
-            frontend_home=env("FRONTEND_HOME", "/v3-performance/"),
+            frontend_home=env("FRONTEND_HOME", "/dossier/"),
             public_origin=env("PUBLIC_ORIGIN", "").strip() or None,
             title_origin=env("TITLE_ORIGIN", "").strip() or None,
             insurance_origin=env("INSURANCE_ORIGIN", "").strip() or None,

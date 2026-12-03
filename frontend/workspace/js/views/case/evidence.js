@@ -1,4 +1,4 @@
-import { h, mount, pill, section, table, titleCase, when, who, mono, shortHash, toast, dialog, field } from "../../dom.js";
+import { h, mount, money, pill, section, table, titleCase, when, who, mono, shortHash, toast, dialog, field, kv } from "../../dom.js";
 import { errorState, loading } from "../../states.js";
 import { newKey } from "../../api.js";
 
@@ -16,41 +16,68 @@ export async function render({ api, me, loan, panel, loanId, reload, onCleanup, 
     viewer);
 
   let poll = null;
-  onCleanup(() => clearTimeout(poll));
-  async function refresh(openId) {
+  let reviewPoll = null;
+  let listing = 0;
+  let selected = 0;
+  onCleanup(() => { clearTimeout(poll); clearTimeout(reviewPoll); selected++; });
+  async function refresh(openId, attempt = 0) {
+    clearTimeout(poll);
     if (!list.isConnected) return;
+    const request = ++listing;
     if (!list.childElementCount) mount(list, loading("Loading evidence"));
     try {
       const { items } = await api.artifacts(loanId);
-      const activeId = openId || openedByLoan.get(loanId) || null;
+      if (request !== listing || !list.isConnected) return;
+      const activeId = openedByLoan.get(loanId) || openId;
       const pending = items.some((a) => a.state === "QUARANTINED" || a.state === "RECEIVED");
       mount(list,
         pending ? h("p", { class: "notice notice-info", role: "status" }, "Worker is validating quarantined evidence… this table refreshes automatically.") : null,
         table({ caption: "Artifacts", columns: [
-          { label: "Artifact", render: (a) => h("button", { type: "button", class: "linkish", "aria-pressed": String(a.artifact_id === activeId), onclick: () => open(a.artifact_id) }, titleCase(a.kind), h("span", { class: "sub" }, a.artifact_id)) },
+          { label: "Artifact", render: (a) => h("button", { type: "button", class: "linkish", "aria-pressed": String(a.artifact_id === activeId), onclick: () => open(a.artifact_id, a.applied_to_version) }, titleCase(a.kind), h("span", { class: "sub" }, a.artifact_id)) },
           { label: "State", render: (a) => pill(a.state) },
           { label: "Fields", num: true, render: (a) => String(a.field_count) },
           { label: "Applied to", render: (a) => a.applied_to_version ? `v${a.applied_to_version}` : "Evidence only" },
           { label: "SHA-256", render: (a) => mono(shortHash(a.sha256, 12), a.sha256) },
           { label: "Received", render: (a) => `${when(a.received_at)} · ${who(a.received_by)}` },
         ], rows: items, rowAttrs: (a) => (a.artifact_id === activeId ? { class: "is-selected" } : {}), empty: "No evidence uploaded yet." }));
-      if (pending) {
-        poll = setTimeout(() => refresh(openId), 1200);
-      } else if (openId) {
-        open(openId);
+      if (pending && attempt < 24) {
+        poll = setTimeout(() => refresh(openId, attempt + 1), 1200);
+      } else if (pending) {
+        list.prepend(h("div", { class: "notice notice-warn" }, "Processing is taking longer than expected. ",
+          h("button", { class: "btn btn-sm", type: "button", onclick: () => refresh(openId) }, "Check again")));
+      } else if (activeId) {
+        open(activeId, items.find((item) => item.artifact_id === activeId)?.applied_to_version);
       }
-    } catch (err) { mount(list, errorState(err, () => refresh(openId))); }
+    } catch (err) {
+      if (request === listing && list.isConnected) mount(list, errorState(err, () => refresh(openId)));
+    }
   }
   await refresh(openedByLoan.get(loanId));
 
   function uploadForm() {
     const kind = h("select", { class: "select" }, h("option", { value: "closing_disclosure" }, "Closing Disclosure"), h("option", { value: "title_notice" }, "Title notice"));
     const sample = h("select", { class: "select" }, h("option", { value: "" }, "Choose a synthetic sample…"));
-    const file = h("input", { type: "file", accept: "application/json,.json", class: "input" });
+    const file = h("input", { type: "file", accept: "application/json,application/pdf,.json,.pdf", class: "input" });
     const out = h("div", { "aria-live": "polite" });
     const btn = h("button", { class: "btn btn-primary", type: "submit" }, "Upload to quarantine");
+    const download = h("button", { type: "button", class: "btn btn-sm", disabled: true, onclick: saveSample }, "Download selected sample");
     api.samples().then(({ items }) => items.forEach((s) => sample.append(h("option", { value: s.sample_id, "data-kind": s.kind }, `${titleCase(s.kind)} · ${s.filename}`)))).catch(() => {});
-    sample.addEventListener("change", () => { const k = sample.selectedOptions[0]?.dataset.kind; if (k) kind.value = k; });
+    sample.addEventListener("change", () => {
+      const k = sample.selectedOptions[0]?.dataset.kind;
+      if (k) { kind.value = k; file.value = ""; }
+      download.disabled = !sample.value;
+    });
+    file.addEventListener("change", () => { if (file.files.length) { sample.value = ""; download.disabled = true; } });
+    async function saveSample() {
+      try {
+        const s = await api.sample(sample.value);
+        const bytes = Uint8Array.from(atob(s.content_base64), (value) => value.charCodeAt(0));
+        const url = URL.createObjectURL(new Blob([bytes], { type: s.mime }));
+        const link = h("a", { href: url, download: s.filename });
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (err) { mount(out, errorState(err, saveSample)); }
+    }
     return h("form", { class: "form-grid", onsubmit: async (e) => {
       e.preventDefault();
       btn.disabled = true;
@@ -60,12 +87,14 @@ export async function render({ api, me, loan, panel, loanId, reload, onCleanup, 
         if (file.files[0]) {
           const f = file.files[0];
           if (f.size > 1_000_000) throw Object.assign(new Error("File is larger than 1 MB."), { kind: "invalid" });
-          body = { kind: kind.value, mime: "application/json", filename: f.name, content_base64: await b64(f) };
+          const mime = /\.pdf$/i.test(f.name) ? "application/pdf" : /\.json$/i.test(f.name) ? "application/json" : null;
+          if (!mime) throw Object.assign(new Error("Choose a .json or .pdf file."), { kind: "invalid" });
+          body = { kind: kind.value, mime, filename: f.name, content_base64: await b64(f) };
         } else if (sample.value) {
           const s = await api.sample(sample.value);
           body = { kind: kind.value, mime: s.mime, filename: s.filename, content_base64: s.content_base64 };
         } else {
-          throw Object.assign(new Error("Choose a sample or a JSON file."), { kind: "invalid" });
+          throw Object.assign(new Error("Choose a sample, a JSON file, or a supported text PDF."), { kind: "invalid" });
         }
         const r = await api.upload(loanId, body);
         openedByLoan.set(loanId, r.artifact_id);
@@ -77,23 +106,31 @@ export async function render({ api, me, loan, panel, loanId, reload, onCleanup, 
       } finally { btn.disabled = false; }
     } },
     field({ label: "Synthetic sample", id: "ev-sample", input: sample }),
-    field({ label: "Or a local JSON file", id: "ev-file", input: file, hint: "Synthetic JSON only. PDF and OCR are not supported." }),
+    field({ label: "Or a local JSON or PDF file", id: "ev-file", input: file,
+      hint: `Up to 1 MB. Use synthetic data. Match the loan reference ${loan.external_ref || loanId}.` }),
     field({ label: "Document kind", id: "ev-kind", input: kind }),
-    h("div", { class: "form-actions" }, btn), out);
+    h("div", { class: "form-actions" }, btn, download), out,
+    h("details", { class: "upload-guide" }, h("summary", {}, "Which files can I use?"),
+      h("p", {}, "Start from the downloadable Scenario A JSON or text PDF. The PDF begins with VERDICT SYNTHETIC CLOSING DISCLOSURE 1 and uses labeled terms and fee rows."),
+      h("p", {}, "Scans and unfamiliar PDF layouts stay in evidence for manual review. The case stays on hold until you upload a supported disclosure.")));
   }
 
-  async function open(artifactId) {
+  async function open(artifactId, appliedVersion) {
+    clearTimeout(reviewPoll);
+    const request = ++selected;
     openedByLoan.set(loanId, artifactId);
     mount(viewer, loading("Loading extracted fields"));
     try {
       const ev = await api.evidence(artifactId);
+      if (request !== selected) return;
       const restricted = ev.fields.filter((f) => f.taint.sensitivity === "restricted");
-      mount(viewer, section(`Extracted fields · ${titleCase(ev.kind)}`,
+      const result = h("div", { class: "intake-result", "aria-live": "polite" });
+      mount(viewer, result, section(`Extracted fields · ${titleCase(ev.kind)}`,
         h("div", { class: "notice notice-info" }, h("strong", {}, "Untrusted evidence. "),
           "Field text is shown escaped exactly as received. Instructions inside documents are data, not commands. Restricted values are masked and have no normalized value."),
         h("p", {}, "Processing: ", pill(ev.processing.state), ev.processing.reason ? ` ${ev.processing.reason}` : "", " · SHA-256 ", mono(ev.sha256)),
         table({ caption: "Extracted fields", columns: [
-          { label: "Source", render: (f) => mono(f.source_region.json_pointer) },
+          { label: "Source", render: (f) => [f.source_region.page ? h("span", { class: "sub" }, `PDF page ${f.source_region.page}`) : null, mono(f.source_region.json_pointer)] },
           { label: "Text as received", render: (f) => h("span", { class: f.taint.sensitivity === "restricted" ? "masked" : "evtext" }, f.display_text_escaped) },
           { label: "Normalized", render: (f) => f.normalized_value === null ? h("span", { class: "t-muted" }, "none") : String(f.normalized_value) },
           { label: "Integrity", render: (f) => pill(f.taint.integrity === "untrusted" ? "UNKNOWN" : "PASS", titleCase(f.taint.integrity)) },
@@ -112,7 +149,48 @@ export async function render({ api, me, loan, panel, loanId, reload, onCleanup, 
             h("a", { class: "btn btn-sm", href: `#/loans/${loanId}/compliance` }, "Review in Compliance"),
             h("a", { class: "btn btn-ghost btn-sm", href: `#/ledger/${encodeURIComponent(loanId)}` }, "Open Calibrated Ledger"))
           : null));
-    } catch (err) { mount(viewer, errorState(err, () => open(artifactId))); }
+      if (ev.processing.state === "APPLIED" && appliedVersion) {
+        void review(result, request, appliedVersion);
+      } else if (ev.processing.reason) {
+        mount(result, h("div", { class: "notice notice-warn" }, h("strong", {}, "Review needed. "), ev.processing.reason));
+      }
+    } catch (err) { if (request === selected) mount(viewer, errorState(err, () => open(artifactId, appliedVersion))); }
+  }
+
+  async function review(out, request, version, attempt = 0) {
+    if (!out.isConnected || request !== selected) return;
+    try {
+      const current = await api.loan(loanId);
+      if (request !== selected) return;
+      if (current.version !== version) {
+        mount(out, h("p", { class: "notice notice-info" }, `This disclosure was applied to version ${version}. The current case is version ${current.version}.`));
+        return;
+      }
+      if (!current.latest_evaluation_id) {
+        mount(out, h("p", { class: "notice notice-info" }, `Disclosure applied to version ${version}. Waiting for the compliance evaluation.`),
+          attempt === 20 ? h("button", { class: "btn btn-sm", type: "button", onclick: () => review(out, request, version) }, "Check evaluation") : null);
+        if (attempt < 20) reviewPoll = setTimeout(() => review(out, request, version, attempt + 1), 1000);
+        return;
+      }
+      const ev = await api.evaluation(current.latest_evaluation_id);
+      if (request !== selected) return;
+      if (ev.loan_version !== version || !ev.is_current) {
+        mount(out, h("p", { class: "notice notice-info" }, "The case changed while loading this evaluation. Open Compliance for the current results."));
+        return;
+      }
+      const cure = ev.findings.find((finding) => finding.rule_id === "TRID_CURE")?.intermediates || {};
+      mount(out, section("Disclosure results",
+        h("p", {}, pill(ev.status), ` Evaluation of version ${version}`),
+        kv([["Zero-tolerance increase", money(cure.zero_tolerance_minor)],
+          ["10% bucket excess", money(cure.ten_percent_excess_minor)],
+          ["Required tolerance cure", money(ev.amounts.trid_cure_minor)],
+          ["Separate finance-charge understatement", money(ev.amounts.finance_charge_understatement_minor)],
+          ["Disclosed APR", ev.apr?.original_pct == null ? "—" : `${ev.apr.original_pct}%`],
+          ["Recomputed APR", ev.apr?.computed_pct == null ? "—" : `${ev.apr.computed_pct}%`]]),
+        h("p", { class: "hint" }, "Review the complete findings in Compliance. Corrections require a separate approver.")));
+    } catch (err) {
+      if (request === selected) mount(out, errorState(err, () => review(out, request, version)));
+    }
   }
 
   async function tryDestination(restricted) {

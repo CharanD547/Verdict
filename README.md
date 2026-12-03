@@ -10,6 +10,9 @@ cinematic prototypes, Blender artwork, and review evidence.
 
 ## Quick start
 
+For the dashboard tutorial, downloadable JSON and PDF samples, and expected
+results, see [Try a disclosure review in Verdict](docs/DISCLOSURE-INTAKE.md).
+
 ```bash
 uv sync --locked                          # Python 3.13, pinned by uv.lock
 uv run pytest                             # unit, integration, and scenario tests
@@ -21,7 +24,7 @@ python3 tools/verify_audit.py evidence/audit-loan-demo-001.json   # stdlib-only 
 ```
 
 **Merged frontend + backend demo:** `uv run python tools/serve_demo.py` then open
-<http://127.0.0.1:8000/> (redirects to the 3D Closing Engine, `/v3-performance/`). One process serves the API (`/v1`), the `frontend/`
+<http://127.0.0.1:8000/> (redirects to the original Closing Engine dossier, `/dossier/`). The earlier film remains at `/v3-performance/`. One process serves the API (`/v1`), the `frontend/`
 pages (same origin) and an embedded worker, on a local database where Scenario A's
 closing disclosure has already been ingested and evaluated. The V3 case section reads
 its figures from the API and adds a live panel (findings, propose → approve/reject,

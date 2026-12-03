@@ -14,6 +14,8 @@ import html
 import json
 import os
 import re
+import subprocess
+import sys
 from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
@@ -251,29 +253,48 @@ def _typed_disclosure(cd: Any) -> dict[str, Any]:
     return result
 
 
-def _field(ctx_tenant: str, artifact_id: str, pointer: str, value: Any, *, sensitivity: str, source_identity: str) -> dict[str, Any]:
-    raw = value if isinstance(value, str) else json.dumps(value, sort_keys=True)
+def _field(ctx_tenant: str, artifact_id: str, pointer: str, value: Any, *, sensitivity: str,
+           source_identity: str, pdf_region: list | None = None) -> dict[str, Any]:
+    page, raw = pdf_region if pdf_region else (None, value if isinstance(value, str) else json.dumps(value, sort_keys=True))
+    extraction = ("pdf_text_extract", "verdict-disclosure-pdf-v1") if pdf_region else ("json_pointer_extract", "fixture-json-v1")
     return {
-        "tenant_id": ctx_tenant, "field_id": new_id("fld"), "artifact_id": artifact_id, "json_pointer": pointer, "page": None,
+        "tenant_id": ctx_tenant, "field_id": new_id("fld"), "artifact_id": artifact_id, "json_pointer": pointer, "page": page,
         "bbox_json": None, "raw_text": raw[:4000], "normalized_value_json": dumps(value if not isinstance(value, float) else str(value)),
         "integrity": "untrusted", "sensitivity": sensitivity, "source_identity": source_identity,
-        "lineage_json": dumps([{"step": "json_pointer_extract", "parser": "fixture-json-v1", "model": None}]),
+        "lineage_json": dumps([{"step": extraction[0], "parser": extraction[1], "model": None}]),
         "review_status": "PENDING",
     }
 
 
+def _extract_pdf(data: bytes) -> dict[str, Any]:
+    parser = Path(__file__).with_name("disclosure_pdf.py")
+    env = {name: os.environ[name] for name in ("SYSTEMROOT", "WINDIR") if name in os.environ}
+    try:
+        result = subprocess.run([sys.executable, "-I", str(parser)], input=data,
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=6, check=True, env=env)
+        return json.loads(result.stdout)
+    except (subprocess.SubprocessError, OSError, ValueError):
+        return {"reason": "PDF extraction is unavailable or exceeded its limits. Use the structured JSON export for this file."}
+
+
 def ingest(ctx: Ctx, store: ObjectStore, artifact_id: str) -> dict[str, Any]:
     """Idempotent: re-running after success is a no-op."""
-    with ctx.db.tx() as conn:
+    with ctx.db.read() as conn:
         art = one(conn, "SELECT * FROM artifact WHERE tenant_id = :t AND artifact_id = :a", t=ctx.tenant_id, a=artifact_id)
         if art is None:
             raise PermanentIngestError("artifact not found")
+        proc = one(conn, "SELECT state FROM artifact_processing WHERE tenant_id = :t AND artifact_id = :a", t=ctx.tenant_id, a=artifact_id)
+        if proc["state"] != "QUARANTINED":
+            return {"artifact_id": artifact_id, "state": proc["state"], "noop": True}
+    data = store.get(art["object_key"], art["sha256"])
+    pdf = _extract_pdf(data) if art["mime"] == "application/pdf" and art["kind"] == "closing_disclosure" else {}
+    obj = _json_object(data) if art["mime"] == "application/json" else pdf.get("document")
+    regions = pdf.get("regions", {})
+    with ctx.db.tx() as conn:
         loan = lock_loan(conn, ctx.db, ctx.tenant_id, art["loan_id"])
         proc = one(conn, "SELECT state FROM artifact_processing WHERE tenant_id = :t AND artifact_id = :a" + ctx.db.for_update(), t=ctx.tenant_id, a=artifact_id)
         if proc["state"] != "QUARANTINED":
             return {"artifact_id": artifact_id, "state": proc["state"], "noop": True}
-        data = store.get(art["object_key"], art["sha256"])
-        obj = _json_object(data) if art["mime"] == "application/json" else None
         ver = get_version(conn, ctx.tenant_id, art["loan_id"], loan["current_version"])
         reasons: list[str] = []
         fields: list[dict[str, Any]] = []
@@ -284,7 +305,9 @@ def ingest(ctx: Ctx, store: ObjectStore, artifact_id: str) -> dict[str, Any]:
             reasons.append("a newer closing disclosure superseded this upload")
             state = "REJECTED"
         elif obj is None:
-            reasons.append("PDF extraction not implemented; stored as evidence only (no OCR/model claims)")
+            reasons.append(pdf.get("reason", "PDF title notices are evidence only. Use a structured JSON notice for field extraction."))
+            if pdf.get("rejected"):
+                state = "REJECTED"
         elif obj.get("artifact_kind") != art["kind"]:
             reasons.append("declared kind does not match artifact content")
             state = "REJECTED"
@@ -294,12 +317,17 @@ def ingest(ctx: Ctx, store: ObjectStore, artifact_id: str) -> dict[str, Any]:
         elif art["kind"] == "closing_disclosure":
             try:
                 cd = _typed_disclosure(obj.get("closing_disclosure"))
+                extracted = {"/loan_external_ref": obj["loan_external_ref"]}
+                for k in ("revision", "issued_on"):
+                    if k in cd:
+                        extracted[f"/closing_disclosure/{k}"] = cd[k]
                 for i, fee in enumerate(cd["fees"]):
-                    fields.append(_field(ctx.tenant_id, artifact_id, f"/closing_disclosure/fees/{i}/amount_minor", fee["amount_minor"],
-                                         sensitivity="internal", source_identity=f"lender-closer:{art['received_by']}"))
+                    extracted.update({f"/closing_disclosure/fees/{i}/{k}": v for k, v in fee.items() if v is not None})
                 for k, v in cd["disclosed"].items():
-                    fields.append(_field(ctx.tenant_id, artifact_id, f"/closing_disclosure/disclosed/{k}", v,
-                                         sensitivity="internal", source_identity=f"lender-closer:{art['received_by']}"))
+                    extracted[f"/closing_disclosure/disclosed/{k}"] = v
+                fields.extend(_field(ctx.tenant_id, artifact_id, pointer, value, sensitivity="internal",
+                                     source_identity=f"lender-closer:{art['received_by']}", pdf_region=regions.get(pointer))
+                              for pointer, value in extracted.items())
             except InputError:
                 reasons.append("closing disclosure fields failed schema validation")
                 state = "REJECTED"

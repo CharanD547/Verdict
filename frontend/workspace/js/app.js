@@ -32,8 +32,13 @@ export const api = new Api({ token: () => session.token(), onAuthLost: () => app
 function parse() {
   const raw = location.hash.replace(/^#\/?/, "");
   const [path, query = ""] = raw.split("?");
-  const parts = path.split("/").filter(Boolean).map(decodeURIComponent);
-  return { name: parts[0] || "", parts: parts.slice(1), query: new URLSearchParams(query) };
+  try {
+    const parts = path.split("/").filter(Boolean).map(decodeURIComponent);
+    return { name: parts[0] || "", parts: parts.slice(1), query: new URLSearchParams(query) };
+  } catch (error) {
+    if (!(error instanceof URIError)) throw error;
+    return { name: "invalid", parts: [], query: new URLSearchParams() };
+  }
 }
 
 export function go(hash) { if (location.hash !== hash) location.hash = hash; else app.route(); }
@@ -81,9 +86,17 @@ const app = {
     this.banner = h("div", { class: "netbanner", role: "alert", hidden: true },
       h("span", {}, "Disconnected from the control plane API. Actions are disabled until the connection returns."),
       h("button", { type: "button", class: "btn btn-sm", onclick: () => this.ping() }, "Retry connection"));
-    mount(document.getElementById("app"),
+    const shell = document.getElementById("app");
+    mount(shell,
       h("a", { class: "skip", href: "#main", onclick: (e) => { e.preventDefault(); this.outlet.focus(); } }, "Skip to content"),
       this.header, this.banner, h("div", { class: "frame" }, this.nav, this.outlet));
+    // Sticky offsets must follow the actual rows, including narrow/zoomed layouts.
+    const chrome = new ResizeObserver(() => {
+      shell.style.setProperty("--header-h", `${this.header.offsetHeight}px`);
+      shell.style.setProperty("--connection-h", `${this.banner.offsetHeight}px`);
+      shell.style.setProperty("--nav-h", `${this.nav.offsetHeight}px`);
+    });
+    for (const row of [this.header, this.banner, this.nav]) chrome.observe(row);
   },
 
   async ping() {
@@ -171,7 +184,10 @@ const app = {
     this.paintHeader();
     let r = parse();
     if (r.name === "loans") r.name = "loan";
-    if (!session.data && r.name !== "start") return go("#/start");
+    if (!session.data && r.name !== "start") {
+      const next = Object.hasOwn(VIEWS, r.name) ? `?next=${encodeURIComponent(location.hash)}` : "";
+      return go(`#/start${next}`);
+    }
     if (session.data && (!this.me || force)) {
       mount(this.outlet, loading("Loading identity"));
       try { this.me = await api.me(); } catch (err) {
