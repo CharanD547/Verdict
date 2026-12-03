@@ -1,0 +1,49 @@
+# Production reverse proxy for deploy/compose.prod.yml. Hosts come from deploy/.env.
+# Caddy obtains and renews TLS certificates and redirects HTTP to HTTPS.
+# Derived from deploy/Caddyfile.example; the counterparty CSP stays report-only until checked in a browser
+# against the live origins (docs/production/DEPLOYMENT-ARCHITECTURE.md, gate 2).
+
+{
+	email {$ACME_EMAIL}
+}
+
+# Lender workspace, agent files and control-plane API. The API sets its own CSP, HSTS and security headers.
+{$LENDER_HOST} {
+	encode zstd gzip
+	request_body {
+		max_size 2MB
+	}
+	reverse_proxy api:8000 {
+		header_up X-Forwarded-Proto {scheme}
+	}
+}
+
+(counterparty) {
+	encode zstd gzip
+	file_server
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Strict-Transport-Security "max-age=31536000"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=()"
+		Cache-Control no-store
+	}
+	@agentfiles path */agent-manifest.json *.network.json */links.json */agent-mcp.json /.well-known/nsdeploy.json /.well-known/nsdeploy-agent.json
+	header @agentfiles Access-Control-Allow-Origin *
+	@worker path /runtime/sandbox-worker.js
+	header @worker Content-Security-Policy "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'"
+	@bridge path /bridge/*
+	header @bridge Content-Security-Policy-Report-Only "default-src 'self'; connect-src 'self' https://{$LENDER_HOST}; frame-ancestors https://{$LENDER_HOST}; object-src 'none'; base-uri 'none'"
+	@pages not path /bridge/* /runtime/sandbox-worker.js
+	header @pages Content-Security-Policy-Report-Only "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://{$LENDER_HOST} https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://openrouter.ai; frame-src https://{$LENDER_HOST}; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+}
+
+{$INSURANCE_HOST} {
+	root * /srv/rendered/current/insurance
+	import counterparty
+}
+
+{$TITLE_HOST} {
+	root * /srv/rendered/current/title
+	import counterparty
+}

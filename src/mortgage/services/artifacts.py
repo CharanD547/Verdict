@@ -82,6 +82,57 @@ class ObjectStore:
         return data
 
 
+class S3ObjectStore:
+    """Content-addressed store on any S3-compatible service (AWS S3, Vultr Object Storage, MinIO).
+
+    Same keys and the same integrity check as the local store, so a database can move between them by copying
+    objects. Objects are never overwritten: a key is its content hash, so an existing key already holds these bytes.
+    Credentials come from the standard AWS environment variables or instance profile, never from settings."""
+
+    def __init__(self, bucket: str, prefix: str = "", *, endpoint_url: str | None = None, region: str | None = None,
+                 client: Any = None) -> None:
+        self.bucket, self.prefix = bucket, prefix.strip("/")
+        if client is None:
+            import boto3  # optional extra: `uv sync --extra s3`
+            client = boto3.client("s3", endpoint_url=endpoint_url, region_name=region)
+        self.client = client
+
+    def _key(self, key: str) -> str:
+        return f"{self.prefix}/{key}" if self.prefix else key
+
+    def put(self, data: bytes) -> tuple[str, str]:
+        digest = sha256_bytes(data)
+        key = f"sha256/{digest[:2]}/{digest}"
+        try:
+            self.client.head_object(Bucket=self.bucket, Key=self._key(key))
+        except Exception as exc:  # missing object → write it; any other error propagates from put_object
+            if not _is_not_found(exc):
+                raise
+            self.client.put_object(Bucket=self.bucket, Key=self._key(key), Body=data, ContentType="application/octet-stream",
+                                   Metadata={"sha256": digest})
+        return digest, key
+
+    def get(self, key: str, expected_sha: str) -> bytes:
+        data = self.client.get_object(Bucket=self.bucket, Key=self._key(key))["Body"].read()
+        if sha256_bytes(data) != expected_sha:
+            raise Invalid("stored artifact failed hash verification", code="ARTIFACT_INTEGRITY")
+        return data
+
+
+def _is_not_found(exc: Exception) -> bool:
+    code = str(getattr(exc, "response", {}).get("Error", {}).get("Code", "")) if hasattr(exc, "response") else ""
+    return code in ("404", "NoSuchKey", "NotFound") or isinstance(exc, (FileNotFoundError, KeyError))
+
+
+def open_store(settings: Any) -> ObjectStore | S3ObjectStore:
+    """`ARTIFACT_STORE=s3://bucket/prefix` selects S3; otherwise the local content-addressed directory."""
+    url = getattr(settings, "artifact_store", None)
+    if url and url.startswith("s3://"):
+        bucket, _, prefix = url[5:].partition("/")
+        return S3ObjectStore(bucket, prefix, endpoint_url=settings.s3_endpoint_url, region=settings.s3_region)
+    return ObjectStore(settings.artifact_dir)
+
+
 def _json_object(data: bytes) -> dict[str, Any]:
     def fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
         obj = dict(pairs)

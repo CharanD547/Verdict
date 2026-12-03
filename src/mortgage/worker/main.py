@@ -45,7 +45,7 @@ class Worker:
                  worker_id: str | None = None, lease_seconds: int = 30) -> None:
         self.db = db
         self.settings = settings
-        self.store = artifacts.ObjectStore(settings.artifact_dir)
+        self.store = artifacts.open_store(settings)
         self.worker_id = worker_id or f"{socket.gethostname()}-{new_id('w')}"
         self.lease_seconds = lease_seconds
         self.adapters: dict[str, DeliveryAdapter] = adapters or {

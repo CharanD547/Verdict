@@ -215,4 +215,5 @@ def describe(s: Settings) -> dict[str, Any]:
             "cors_origins": list(s.allowed_cors_origins), "trusted_hosts": list(s.effective_trusted_hosts),
             "model_router_origins": list(s.model_router_origins), "partner_origins": list(s.partner_origins), "csp_mode": s.csp_mode, "hsts": s.hsts,
             "static_demo_tokens": s.static_demo_tokens, "embed_worker": s.embed_worker, "serve_frontend": s.serve_frontend,
-            "database": "postgresql" if s.database_url.startswith("postgresql") else "sqlite"}
+            "database": "postgresql" if s.database_url.startswith("postgresql") else "sqlite",
+            "artifact_store": "s3" if (s.artifact_store or "").startswith("s3://") else "local", "metrics_endpoint": bool(s.metrics_token)}

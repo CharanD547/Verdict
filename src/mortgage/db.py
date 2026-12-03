@@ -56,6 +56,12 @@ class Settings:
     # Ed25519 public keys trusted to sign ClosingConfirmedExternalEvent: (key_id, issuer, base64 raw public key).
     # Demo mode also trusts a per-process synthetic settlement simulator key.
     settlement_issuer_keys: tuple[tuple[str, str, str], ...] = ()
+    # Artifact storage: None → local `artifact_dir`; "s3://bucket/prefix" → S3-compatible object storage.
+    artifact_store: str | None = None
+    s3_endpoint_url: str | None = None
+    s3_region: str | None = None
+    # Bearer token for the Prometheus scrape endpoint (/metrics). Unset → the endpoint returns 404.
+    metrics_token: str | None = None
     max_runs_per_tenant: int = 200
     max_artifacts_per_tenant: int = 200
     max_tasks_per_tenant: int = 500
@@ -130,6 +136,10 @@ class Settings:
             max_tasks_per_tenant=int(env("MAX_TASKS_PER_TENANT", "500")),
             # key_id:issuer:base64-public-key entries, comma separated.
             settlement_issuer_keys=tuple(tuple(x.split(":", 2)) for x in listed("SETTLEMENT_ISSUER_KEYS")),  # type: ignore[misc]
+            artifact_store=env("ARTIFACT_STORE", "").strip() or None,
+            s3_endpoint_url=env("S3_ENDPOINT_URL", "").strip() or None,
+            s3_region=env("S3_REGION", "").strip() or None,
+            metrics_token=env("METRICS_TOKEN", "").strip() or None,
         )
         validate(settings, secret_from_env=bool(secret))
         return settings

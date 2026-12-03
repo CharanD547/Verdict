@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-sqlite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv python install 3.13
+      - run: uv sync --locked --extra s3
+      - run: uv run pytest
+
+  python-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: mortgage_test
+          POSTGRES_USER: mortgage
+          POSTGRES_PASSWORD: ci-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U mortgage -d mortgage_test"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      # The test fixture accepts only a loopback database named mortgage_test; each test gets its own schema.
+      MORTGAGE_TEST_POSTGRES_URL: postgresql+psycopg://mortgage:ci-only@127.0.0.1:5432/mortgage_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv python install 3.13
+      - run: uv sync --locked --extra postgres --extra s3
+      - run: uv run pytest
+
+  javascript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Interop and spec-profile tests
+        run: |
+          set -e
+          for f in tests/js/*.mjs; do node --test "$f"; done
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: [python-sqlite]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t verdict:ci .
+      - name: Smoke test
+        run: |
+          set -e
+          docker run -d --name verdict -p 8000:8000 -e DEMO_MODE=true -e VIEW_URL_SECRET=ci-only-0123456789abcdef0123456789abcdef \
+            -e DATABASE_URL=sqlite:////app/var/ci.db verdict:ci
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/readyz && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8000/healthz
+          docker logs verdict | tail -5

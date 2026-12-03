@@ -199,7 +199,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
         redoc_url=None if settings.app_env == "production" else "/redoc",
     )
     state = State()
-    state.db, state.settings, state.store = db, settings, artifacts.ObjectStore(settings.artifact_dir)
+    state.db, state.settings, state.store = db, settings, artifacts.open_store(settings)
     app.state.cp = state
     if settings.allowed_cors_origins:
         from fastapi.middleware.cors import CORSMiddleware
@@ -329,6 +329,29 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
     def get_metrics(c: Ctx = Depends(ctx)) -> dict[str, Any]:
         authorize(c.principal, "audit.read")
         return metrics.snapshot()
+
+    @app.get("/metrics", include_in_schema=False)
+    def prometheus_metrics(authorization: str | None = Header(default=None)) -> Response:
+        """Prometheus scrape. Disabled (404) unless METRICS_TOKEN is set; requires `Authorization: Bearer <token>`.
+        Queue gauges come from the shared database, so they include the separate worker process's state."""
+        import hmac as _hmac
+        if not settings.metrics_token:
+            raise NotFound("not found")
+        supplied = (authorization or "").removeprefix("Bearer ").strip()
+        if not _hmac.compare_digest(supplied.encode(), settings.metrics_token.encode()):
+            raise Unauthenticated("metrics token required")
+        now = clock.now()
+        gauges: dict[str, float] = {}
+        with db.read() as conn:
+            for state, n in ((r["state"], r["n"]) for r in all_rows(conn, "SELECT state, COUNT(*) AS n FROM job GROUP BY state")):
+                gauges[f"jobs_{state.lower()}"] = n
+            for state, n in ((r["state"], r["n"]) for r in all_rows(conn, "SELECT state, COUNT(*) AS n FROM outbox GROUP BY state")):
+                gauges[f"outbox_{state.lower()}"] = n
+            beats = [r["beat_at"] for r in all_rows(conn, "SELECT beat_at FROM worker_heartbeat WHERE state = 'RUNNING'")]
+        gauges["workers_running"] = len(beats)
+        if beats:
+            gauges["worker_heartbeat_age_seconds"] = round((now - clock.parse(max(beats))).total_seconds(), 3)
+        return Response(metrics.prometheus(gauges), media_type="text/plain; version=0.0.4; charset=utf-8")
 
     # ------------------------------------------------------------------ loans
 
