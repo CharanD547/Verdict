@@ -448,7 +448,8 @@ def test_origin_normalization_and_frontend_home_open_redirect_protection(env):
     csp = c.get("/workspace/").headers["content-security-policy"]
     assert "http://localhost:8082" in csp and "http://localhost:8082/" not in csp
     home = c.get("/")
-    assert home.status_code == 307 and home.headers["location"] == "/v3-performance/"
+    assert home.status_code == 307 and home.headers["location"] == "/dossier/"
+    assert "The Closing Engine" in c.get("/dossier/").text
 
     for unsafe_home in ("//evil.example/path", "https://evil.example/path", "/\\evil.example", "javascript:alert(1)", "v3-performance/", "/ok\r\nx:1"):
         bad = dataclasses.replace(env.settings, frontend_home=unsafe_home)

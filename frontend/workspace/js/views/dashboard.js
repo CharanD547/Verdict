@@ -1,4 +1,4 @@
-import { h, mount, money, pill, section, table, titleCase, when, ago, who } from "../dom.js";
+import { h, mount, money, pill, section, table, titleCase, when, ago, who, field } from "../dom.js";
 import { Freshness, errorState, loading } from "../states.js";
 import { replayIntro } from "../app.js";
 
@@ -10,7 +10,7 @@ export async function render({ api, me, outlet, onCleanup }) {
   const body = h("div", { class: "stack dash" });
   const fresh = new Freshness({ maxAgeSec: 60, onRefresh: () => refresh(true) });
   onCleanup(() => fresh.destroy());
-  mount(outlet, h("div", { class: "page" }, head, body));
+  mount(outlet, h("div", { class: "page" }, head, intakeCard(), body));
   paintHead(null);
 
   let first = true;
@@ -47,7 +47,7 @@ export async function render({ api, me, outlet, onCleanup }) {
       if (!d.loan_count) { title = "No loans in scope"; lede = "This identity has no loan assignments, so nothing is held, waiting or owed."; }
       else if (held) { title = `${held} ${plural(held, "loan")} held`; mark = "block"; lede = `${waiting}Release to funding is never available in this system.`; }
       else if (pending) { title = `${pending} awaiting decision`; mark = "warn"; lede = `${waiting}Release to funding is never available in this system.`; }
-      else { title = "Nothing held"; lede = `${waiting}Every loan in scope has a clean evaluation or is collecting evidence. Release to funding is never available in this system.`; }
+      else { title = "Nothing held"; lede = `${waiting}Use the work queue to see which loans still need evidence or evaluation.`; }
       const next = items.find((i) => i.actionable_by_me);
       if (next) cta = h("a", { class: "btn btn-primary btn-lg", href: actLink(next), title: next.headline },
         `${ACTION_LABEL[next.next_action] || "Open"} · ${next.loan_ref} →`);
@@ -75,11 +75,8 @@ export async function render({ api, me, outlet, onCleanup }) {
         kpi("Held", d.held_count, "block", `${d.open_blocking_finding_count} blocking ${plural(d.open_blocking_finding_count, "finding")}`),
         kpi("Awaiting decision", d.pending_approvals.length, "warn",
           d.pending_approvals[0] ? `next expires ${until(d.pending_approvals[0].expires_at)}` : "no proposals"),
-        kpi("Evidence out", d.outstanding_tasks.length, "info",
-          d.outstanding_tasks.length ? `with ${[...new Set(d.outstanding_tasks.map((t) => who(t.assignee_principal_id)))].join(", ")}` : "no open requests"),
         kpi("Uncured tolerance", money(d.total_cure_shortfall_minor), d.total_cure_shortfall_minor ? "block" : null,
-          `${d.required_cures.length} ${plural(d.required_cures.length, "loan")} · TRID`, !d.total_cure_shortfall_minor)),
-      pipeline(d.by_readiness, d.loan_count));
+          `${d.required_cures.length} ${plural(d.required_cures.length, "loan")} · TRID`, !d.total_cure_shortfall_minor)));
 
     const queue = h("section", { class: "dash-queue", "aria-labelledby": "q-title" },
       h("div", { class: "section-head" },
@@ -95,7 +92,7 @@ export async function render({ api, me, outlet, onCleanup }) {
           { label: "Action", render: (r) => h("a", { class: `btn btn-sm${r.actionable_by_me ? " btn-brass" : ""}`, href: actLink(r),
             title: r.unavailable?.message || null }, r.actionable_by_me ? ACTION_LABEL[r.next_action] || "Open" : "View") },
         ], rows: items }))
-        : h("p", { class: "empty-inline" }, "Nothing is waiting. Every loan in scope is ready for external review."));
+        : h("p", { class: "empty-inline" }, "The work queue is clear."));
 
     const cures = section("Tolerance cures",
       d.required_cures.length ? h("div", { class: "ledger-list" }, d.required_cures.map((c) => {
@@ -143,7 +140,41 @@ export async function render({ api, me, outlet, onCleanup }) {
         { label: "Steps", num: true, render: (r) => `${r.steps_used}/${r.max_steps}` },
       ], rows: d.agent_runs, empty: me.role === "closer" ? "No agent runs yet. Start one from a loan's Agents tab." : "No agent runs yet." }));
 
-    mount(body, band, queue, h("div", { class: "dash-grid" }, cures, approvals, evidence, activity, runs));
+    const previous = body.querySelector("details")?.open;
+    const details = h("details", { class: "dash-detail panel" },
+      h("summary", {}, "Portfolio details and audit activity"),
+      pipeline(d.by_readiness, d.loan_count),
+      h("div", { class: "dash-grid" }, cures, approvals, evidence, activity, runs));
+    details.open = previous ?? false;
+    mount(body, band, queue, details);
+  }
+
+  function intakeCard() {
+    if (!me.actions.includes("artifact.upload")) return null;
+    const select = h("select", { class: "select", required: true, disabled: true }, h("option", { value: "" }, "Loading loans…"));
+    const action = h("button", { class: "btn btn-primary", type: "submit", disabled: true }, "Open upload");
+    const feedback = h("p", { class: "hint", role: "status" });
+    api.portfolio().then(({ items }) => {
+      const eligible = items.filter((loan) => loan.allowed_actions.includes("UPLOAD_ARTIFACT"));
+      mount(select, h("option", { value: "" }, eligible.length ? "Select a loan" : "No eligible loans"),
+        eligible.map((loan) => h("option", { value: loan.loan_id }, loan.external_ref || loan.loan_id)));
+      select.disabled = !eligible.length;
+    }).catch(() => { feedback.textContent = "Loan picker unavailable. Open the portfolio to try again."; });
+    select.addEventListener("change", () => { action.disabled = !select.value; });
+    return h("section", { class: "intake-card panel", "aria-labelledby": "intake-title" },
+      h("div", {}, h("h2", { id: "intake-title" }, "Import a closing disclosure"),
+        h("p", {}, "Choose a loan with a Loan Estimate, then upload a synthetic JSON file or a supported text PDF."),
+        feedback),
+      h("form", { class: "intake-select", onsubmit: (event) => {
+        event.preventDefault();
+        if (select.value) location.hash = `#/loans/${encodeURIComponent(select.value)}/evidence`;
+      } }, field({ label: "Loan to review", id: "intake-loan", input: select }), action),
+      h("details", {}, h("summary", {}, "Try the guided walkthrough"),
+        h("ol", {},
+          h("li", {}, "Select SYN-A-0001 and open the upload."),
+          h("li", {}, "Choose either Scenario A sample and upload it. Each format represents the same disclosure."),
+          h("li", {}, "Review extracted fields, the $615 tolerance cure, and the separate $495 finance-charge understatement."),
+          h("li", {}, "Open Compliance for all findings and the independent approval workflow."))));
   }
 }
 

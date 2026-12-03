@@ -1,6 +1,6 @@
 """Check where the cinematic introduction plays, in real Chrome with motion enabled.
 
-  * The public homepage (/) opens the film.
+  * The preserved V3 film is reachable at /v3-performance/.
   * Workspace routes, loan deep links and approval links open immediately: the film page is never
     requested, and refreshing an operational page does not replay it.
   * "Replay intro" in the workspace header plays the film and, when it is skipped or ends, returns to
@@ -51,16 +51,16 @@ class IntroFlow(Flow):
         self.shot("01-deep-link-opens-immediately")
         return opened
 
-    def homepage(self, motion: bool) -> dict:
-        self.page.goto(f"{LENDER}/")
+    def legacy_film(self, motion: bool) -> dict:
+        self.page.goto(f"{LENDER}{FILM_PAGE}")
         self.page.wait_for_url(f"**{FILM_PAGE}**", timeout=15000)
         state = self.page.wait_for_function(
             "() => ['playing', 'settled'].includes(document.documentElement.dataset.state) && document.documentElement.dataset.state",
             timeout=15000).json_value()
         film_fetched = any("/media/film-" in r["url"] for r in self.requests)
         if motion:
-            assert film_fetched, "the homepage did not start the film"
-        self.shot("02-homepage-film" if motion else "02-homepage-still")
+            assert film_fetched, "the V3 page did not start the film"
+        self.shot("02-v3-film" if motion else "02-v3-still")
         return {"redirected_to": self.where(), "state": state, "film_requested": film_fetched}
 
     def replay(self, start: str, motion: bool) -> dict:
@@ -112,7 +112,7 @@ def run_profile(browser, out: Path, name: str, width: int, height: int, motion: 
         assert urlsplit(flow.page.url).path == "/workspace/" and not flow.film_requests(), ("the workspace entry played the film", flow.page.url)
         flow.start()
         report = {"viewport": [width, height], "reduced_motion": not motion, "deep_links": flow.deep_links(),
-                  "replay": flow.replay("#/loans/loan-demo-002/evidence", motion), "homepage": flow.homepage(motion)}
+                  "replay": flow.replay("#/loans/loan-demo-002/evidence", motion), "legacy_film": flow.legacy_film(motion)}
         flow.assert_no_csp_violations()
     except Exception:
         page.screenshot(path=out / f"{label}-intro-FAILED.png", full_page=True)

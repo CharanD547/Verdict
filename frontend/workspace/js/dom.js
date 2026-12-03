@@ -115,9 +115,11 @@ export function announce(message) {
 export function toast(message, tone = "info") {
   const host = document.getElementById("toasts");
   if (!host) return;
-  const el = h("div", { class: `toast toast-${tone}`, role: "status" }, message);
+  const el = h("div", { class: `toast toast-${tone}` }, message);
   host.append(el);
   while (host.children.length > 3) host.firstElementChild.remove();
+  host.scrollTop = host.scrollHeight;
+  // Use the persistent live region; a second role=status would repeat the announcement.
   announce(message);
   const ttl = tone === "block" ? 9000 : 4800;
   setTimeout(() => el.classList.add("out"), ttl - 600);

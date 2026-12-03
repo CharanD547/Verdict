@@ -17,7 +17,8 @@ export async function render({ api, outlet, go, query, refreshMe, onCleanup }) {
       session.start(created);
       await refreshMe();
       toast("Sandbox ready: four synthetic loans, seven role identities.", "ok");
-      go("#/dashboard");
+      const next = query.get("next");
+      go(next?.startsWith("#/") && !next.startsWith("#/start") ? next : "#/dashboard");
     } catch (err) {
       btn.disabled = false;
       btn.textContent = "Start an isolated session";

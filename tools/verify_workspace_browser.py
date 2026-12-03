@@ -90,6 +90,7 @@ class Flow:
         self.page.get_by_role("button", name="Start an isolated session").click()
         self.expect_text("main h1", "Closing dashboard")
         self.toast("Sandbox ready")
+        self.expect_text(".dash-queue", "Needs attention")
         self.no_overflow("dashboard")
         self.shot("01-dashboard")
 
@@ -381,6 +382,40 @@ class Flow:
         self.expect_text("main", "Start an isolated session")
         return {"permission_denied": True, "disconnected_banner": True, "session_cleared_to_start": True}
 
+    def upload_disclosure(self, extension: str) -> dict:
+        from playwright.sync_api import expect
+
+        self.start()
+        self.page.get_by_text("Try the guided walkthrough", exact=True).click()
+        expect(self.page.get_by_text("Select SYN-A-0001 and open the upload.", exact=True)).to_be_visible()
+        self.page.get_by_label("Loan to review").select_option("loan-demo-001")
+        self.page.get_by_role("button", name="Open upload").click()
+        file = Path(__file__).resolve().parent.parent / "fixtures" / "synthetic" / "scenario_a" / f"closing_disclosure.{extension}"
+        self.page.get_by_label("Or a local JSON or PDF file").set_input_files(file)
+        self.page.get_by_role("button", name="Upload to quarantine").click()
+        self.expect_text(".intake-result", "Disclosure results", timeout=30000)
+        self.expect_text(".intake-result", "$615.00")
+        expect(self.page.locator(".intake-result dt").filter(has_text="Separate finance-charge understatement")
+               .locator("+ dd")).to_have_text("$495.00")
+        self.expect_text(".intake-result", "$120.00")
+        self.expect_text(".viewer", "/closing_disclosure/disclosed/apr_pct")
+        if extension == "pdf":
+            self.expect_text(".viewer", "PDF page 1")
+        self.no_overflow(f"{extension} disclosure results")
+        self.shot(f"guided-{extension}-results")
+        summary = f"{self.profile}-guided-{extension}-summary.png"
+        self.page.locator(".intake-result").screenshot(path=self.out / summary)
+        self.shots.append(summary)
+        self.page.get_by_role("link", name="Review in Compliance").click()
+        self.expect_text(".figures", "$615.00")
+        self.goto("#/loans/loan-demo-002/evidence")
+        self.page.get_by_label("Or a local JSON or PDF file").set_input_files(file)
+        self.page.get_by_role("button", name="Upload to quarantine").click()
+        self.expect_text(".intake-result", "artifact refers to a different loan", timeout=30000)
+        self.expect_text(".case-status", "Version 1")
+        return {"format": extension, "cure_minor": 61500, "finance_charge_understatement_minor": 49500,
+                "pdf_page_provenance": extension == "pdf", "wrong_loan_rejected": True}
+
 
 def run_profile(browser, base: str, out: Path, name: str, width: int, height: int) -> dict:
     ctx = browser.new_context(viewport={"width": width, "height": height}, reduced_motion="reduce",
@@ -399,6 +434,7 @@ def run_profile(browser, base: str, out: Path, name: str, width: int, height: in
         if name == "desktop":
             report["agents_mcp"] = flow.agents_mcp()
         report["states"] = flow.states()
+        report["guided_intake"] = flow.upload_disclosure("json" if name == "desktop" else "pdf")
     except Exception:
         page.screenshot(path=out / f"{name}-FAILED.png", full_page=True)
         print("console:", errors)

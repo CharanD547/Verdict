@@ -765,6 +765,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
 
     SAMPLES = {
         "scenario-a-closing-disclosure": ("closing_disclosure", ROOT / "fixtures" / "synthetic" / "scenario_a" / "closing_disclosure.json"),
+        "scenario-a-closing-disclosure-pdf": ("closing_disclosure", ROOT / "fixtures" / "synthetic" / "scenario_a" / "closing_disclosure.pdf"),
         "scenario-c-title-notice": ("title_notice", ROOT / "fixtures" / "synthetic" / "scenario_c" / "title_notice.json"),
     }
 
@@ -782,7 +783,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
 
         @app.get("/v1/demo/samples", tags=["demo"])
         def list_samples(c: Ctx = Depends(ctx)) -> dict[str, Any]:
-            return {"items": [{"sample_id": k, "kind": v[0], "filename": v[1].name, "mime": "application/json", "synthetic": True}
+            return {"items": [{"sample_id": k, "kind": v[0], "filename": v[1].name, "mime": "application/pdf" if v[1].suffix == ".pdf" else "application/json", "synthetic": True}
                               for k, v in SAMPLES.items()]}
 
         @app.get("/v1/demo/samples/{sample_id}", tags=["demo"])
@@ -790,7 +791,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
             if sample_id not in SAMPLES:
                 raise NotFound("sample not found")
             kind, path = SAMPLES[sample_id]
-            return {"sample_id": sample_id, "kind": kind, "filename": path.name, "mime": "application/json",
+            return {"sample_id": sample_id, "kind": kind, "filename": path.name, "mime": "application/pdf" if path.suffix == ".pdf" else "application/json",
                     "content_base64": base64.b64encode(path.read_bytes()).decode(), "synthetic": True}
 
     def demo_run(body: DemoRunRequest, c: Ctx = Depends(ctx)) -> JSONResponse:
