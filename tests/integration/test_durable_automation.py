@@ -20,7 +20,7 @@ from mortgage.api.app import create_app
 from mortgage.automation import engine as engine_mod
 from mortgage.automation import resume_waiting
 from mortgage.automation.lease import LeaseLost, acquire
-from mortgage.db import Database, clock, one
+from mortgage.db import Database, all_rows, clock, execute, one
 from mortgage.services import agents, sessions
 from mortgage.services.loans import Ctx
 from mortgage.worker.main import Worker
@@ -221,8 +221,7 @@ def test_concurrent_workers_advance_a_run_once(env):
     advanced = [r for r in results if "status" in r]
     assert len(advanced) == 1 and advanced[0]["status"] == "NEEDS_CONFIRMATION", results
     with env.db.read() as conn:
-        seqs = [r["seq"] for r in conn.exec_driver_sql("SELECT seq FROM automation_decision WHERE run_id = ? ORDER BY seq",
-                                                        (run["run_id"],)).mappings()]
+        seqs = [r["seq"] for r in all_rows(conn, "SELECT seq FROM automation_decision WHERE run_id = :r ORDER BY seq", r=run["run_id"])]
     assert seqs == list(range(1, len(seqs) + 1)), "no duplicate or skipped decision numbers"
     assert state(env, run)["worker_resumes"] == 1
 
@@ -266,7 +265,7 @@ def test_automatic_resumes_are_bounded(env):
     run = waiting_for_binder(env)
     submit_binder(env, run)
     with env.db.tx() as conn:
-        conn.exec_driver_sql("UPDATE automation_state SET resumes = ? WHERE run_id = ?", (engine_mod.MAX_WORKER_RESUMES, run["run_id"]))
+        execute(conn, "UPDATE automation_state SET resumes = :n WHERE run_id = :r", n=engine_mod.MAX_WORKER_RESUMES, r=run["run_id"])
     used = run_view(env, run)["steps_used"]
     assert env.worker.wake_automation() == 1
     env.worker.run_until_idle()

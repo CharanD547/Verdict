@@ -18,7 +18,7 @@ import pytest
 
 from mortgage import gateway
 from mortgage.automation import INFERENCE_LABEL, MODE
-from mortgage.db import one
+from mortgage.db import execute, one
 from mortgage.policy.firewall import Principal
 from mortgage.services import agents
 from mortgage.services.loans import (
@@ -293,7 +293,7 @@ def test_expired_task_is_reissued(env):
     run = offline_run(env, "loan-demo-002")
     task = _binder_task(env, run)
     with env.db.tx() as conn:
-        conn.exec_driver_sql("UPDATE task SET expires_at = '2000-01-01T00:00:00Z' WHERE task_id = ?", (task,))
+        execute(conn, "UPDATE task SET expires_at = '2000-01-01T00:00:00Z' WHERE task_id = :t", t=task)
     out = advance(env, run)
     assert out["pending"]["rule"] == "TASK.REISSUE" and "expired" in out["pending"]["rationale"]
 
