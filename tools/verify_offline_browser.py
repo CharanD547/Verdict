@@ -132,8 +132,8 @@ class OfflineFlow(Flow):
         self.shot("02-demo-a-waiting-for-disclosure")
 
         self.goto(f"#/loans/{loan}/evidence")
-        self.page.get_by_label("Synthetic sample").select_option("scenario-a-closing-disclosure")
-        self.page.get_by_role("button", name="Upload to quarantine").click()
+        self.page.get_by_label("Or use a sample document").select_option("scenario-a-closing-disclosure")
+        self.page.get_by_role("button", name="Upload", exact=True).click()
         self.page.locator(".case-status").filter(has_text="Version 2").wait_for(timeout=30000)
         before = self.api(f"/v1/loans/{loan}")
         self.open_agents(loan)
@@ -210,8 +210,8 @@ class OfflineFlow(Flow):
         loan = "loan-demo-003"
         self.act(ANA)
         self.goto(f"#/loans/{loan}/evidence")
-        self.page.get_by_label("Synthetic sample").select_option("scenario-c-title-notice")
-        self.page.get_by_role("button", name="Upload to quarantine").click()
+        self.page.get_by_label("Or use a sample document").select_option("scenario-c-title-notice")
+        self.page.get_by_role("button", name="Upload", exact=True).click()
         self.expect_text(".viewer", "Extracted fields", timeout=30000)
         run_id = self.authorize_offline(loan)
         text = self.engine_dialog("Propose external-review readiness?", "Don't submit")

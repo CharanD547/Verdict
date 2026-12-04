@@ -212,41 +212,41 @@ export function deriveReviewWorkflowSteps(loan, { evaluation = null, proposals =
     : (!hasCd && loan?.readiness_reason === "DISCLOSURE_HOLD") ? "blocked"
       : openTasks > 0 ? "active"
         : (hasCd || artifacts.length > 0) ? "done" : "pending";
-  const step1Detail = quarantined > 0 ? `${quarantined} quarantined · validating`
-    : !hasCd && loan?.readiness_reason === "DISCLOSURE_HOLD" ? "Waiting for Closing Disclosure"
-      : openTasks > 0 ? `${openTasks} open counterparty request(s)`
-        : `${artifacts.length} artifact(s) on v${loan?.version ?? "?"}`;
+  const step1Detail = quarantined > 0 ? `Checking ${quarantined} new document(s)`
+    : !hasCd && loan?.readiness_reason === "DISCLOSURE_HOLD" ? "Waiting for the closing disclosure"
+      : openTasks > 0 ? `Waiting on ${openTasks} request(s) to title or insurer`
+        : artifacts.length ? `${artifacts.length} document(s) received` : "Upload the closing disclosure";
 
   const step2State = !hasEval ? (hasCd ? "active" : "pending")
     : blockerCount > 0 ? "blocked" : "done";
-  const step2Detail = !hasEval ? "Arbiter not yet run on current version"
-    : blockerCount > 0 ? `${blockerCount} blocking finding(s)` : "All blocking findings cleared";
+  const step2Detail = !hasEval ? "Not run yet on the newest version"
+    : blockerCount > 0 ? `${blockerCount} problem(s) found` : "All checks pass";
 
   const step3State = pendingProps.length > 0 ? "done"
     : (readyFinal || (reviewReady && approvedProps.length > 0)) ? "done"
       : (loan?.allowed_actions?.includes("PROPOSE_CORRECTION") || loan?.allowed_actions?.includes("PROPOSE_READY_FOR_EXTERNAL_REVIEW")) ? "active"
         : staleProps.length > 0 ? "blocked" : "pending";
-  const step3Detail = pendingProps.length > 0 ? `${pendingProps.length} proposal(s) awaiting decision`
-    : loan?.allowed_actions?.includes("PROPOSE_CORRECTION") ? "Ready to propose arbiter correction"
-      : loan?.allowed_actions?.includes("PROPOSE_READY_FOR_EXTERNAL_REVIEW") ? "Ready to propose external review"
-        : approvedProps.length > 0 ? `${approvedProps.length} committed proposal(s)` : "No proposal prepared";
+  const step3Detail = pendingProps.length > 0 ? `${pendingProps.length} waiting for approval`
+    : loan?.allowed_actions?.includes("PROPOSE_CORRECTION") ? "Verdict has a fix ready to propose"
+      : loan?.allowed_actions?.includes("PROPOSE_READY_FOR_EXTERNAL_REVIEW") ? "Ready to ask for external review"
+        : approvedProps.length > 0 ? `${approvedProps.length} approved` : "Nothing proposed yet";
 
   const step4State = pendingProps.length > 0 ? "active"
     : approvedProps.length > 0 ? "done" : "pending";
-  const step4Detail = pendingProps.length > 0 ? "Separate human approver required"
-    : approvedProps.length > 0 ? `${approvedProps.length} approved · version committed` : "Awaiting proposal";
+  const step4Detail = pendingProps.length > 0 ? "A different person must approve"
+    : approvedProps.length > 0 ? `${approvedProps.length} approved and saved` : "Nothing to approve yet";
 
   const step5State = readyFinal ? "done" : reviewReady ? "active" : "locked";
-  const step5Detail = readyFinal ? "Ready for external review · funding never available"
-    : reviewReady ? "Eligible for final readiness sign-off · no funding"
-      : "Blocked until findings & approvals clear · no funding";
+  const step5Detail = readyFinal ? "Ready for external review · funding never available here"
+    : reviewReady ? "Can be marked ready once an approver agrees"
+      : "After the problems are fixed and approved";
 
   return [
-    { id: "evidence", number: 1, label: "Evidence", state: step1State, detail: step1Detail, href: loanId ? `#/loans/${loanId}/evidence` : null },
-    { id: "compliance", number: 2, label: "Compliance", state: step2State, detail: step2Detail, href: loanId ? `#/loans/${loanId}/compliance` : null },
-    { id: "proposal", number: 3, label: "Proposal", state: step3State, detail: step3Detail, href: loanId ? `#/loans/${loanId}/proposals` : null },
-    { id: "approval", number: 4, label: "Independent approval", state: step4State, detail: step4Detail, href: pendingProps.length ? "#/approvals" : (loanId ? `#/loans/${loanId}/proposals` : null) },
-    { id: "readiness", number: 5, label: "External review", state: step5State, detail: step5Detail, href: loanId ? `#/ledger/${loanId}` : null },
+    { id: "evidence", number: 1, label: "Documents", state: step1State, detail: step1Detail, href: loanId ? `#/loans/${loanId}/evidence` : null },
+    { id: "compliance", number: 2, label: "Checks", state: step2State, detail: step2Detail, href: loanId ? `#/loans/${loanId}/compliance` : null },
+    { id: "proposal", number: 3, label: "Fix proposed", state: step3State, detail: step3Detail, href: loanId ? `#/loans/${loanId}/proposals` : null },
+    { id: "approval", number: 4, label: "Approved by someone else", state: step4State, detail: step4Detail, href: pendingProps.length ? "#/approvals" : (loanId ? `#/loans/${loanId}/proposals` : null) },
+    { id: "readiness", number: 5, label: "Ready for review", state: step5State, detail: step5Detail, href: loanId ? `#/ledger/${loanId}` : null },
   ];
 }
 

@@ -1,9 +1,12 @@
 // Proposal card + human decision flow shared by the case Proposals tab, Approval inbox, and Calibrated Ledger.
 
-import { h, pill, titleCase, when, who, mono, shortHash, toast, dialog, field, kv } from "../dom.js";
+import { h, pill, titleCase, when, who, mono, shortHash, toast, dialog, field, kv, tech } from "../dom.js";
 import { changesTable } from "./case/compliance.js";
 import { evaluateDecisionEligibility } from "./ledger-model.js";
 import { newKey } from "../api.js";
+
+const ACTION_PLAIN = { CORRECTION: "Fix proposed", READY_FOR_EXTERNAL_REVIEW: "Request: mark ready for external review",
+  CHANGE_PAYMENT_DESTINATION: "Request: change where money is sent" };
 
 const REASONS = {
   APPROVE: [["VERIFIED_CORRECTION", "Verified correction"], ["READY_CONFIRMED", "Ready for external review confirmed"], ["OTHER", "Other"]],
@@ -38,20 +41,19 @@ export function proposalCard(api, me, p, { currentVersion, fresh, canDecide, onD
   return h("article", { class: `proposal proposal-${p.status.toLowerCase()}`, id: `p-${p.proposal_id}` },
     h("header", { class: "proposal-head" },
       h("div", {},
-        h("h3", {}, titleCase(p.action_type)),
+        h("h3", {}, ACTION_PLAIN[p.action_type] || titleCase(p.action_type)),
         h("p", { class: "hint" },
-          mono(p.proposal_id), " · loan ",
+          tech(mono(p.proposal_id)), " loan ",
           h("a", { href: `#/loans/${p.loan_id}/proposals` }, p.external_ref ? `${p.external_ref} (${p.loan_id})` : p.loan_id),
-          " · ",
-          h("a", { href: `#/ledger/${encodeURIComponent(p.loan_id)}` }, "Open in Calibrated Ledger"))),
-      h("div", { class: "proposal-status" }, pill(p.status), isPending ? (isFresh ? pill("PASS", "Fresh") : pill("STALE", "Stale")) : null)),
+          tech(h("span", {}, " · ", h("a", { href: `#/ledger/${encodeURIComponent(p.loan_id)}` }, "Open in Calibrated Ledger"))))),
+      h("div", { class: "proposal-status" }, pill(p.status), isPending ? (isFresh ? tech(pill("PASS", "Fresh")) : pill("STALE", "Out of date")) : null)),
     authorityStrip,
     kv([
       ["Proposed by", h("span", {}, proposer, isAgentCreated ? [" ", h("span", { class: "pill pill-info" }, "Agent")] : null)],
-      ["Bound to", `version ${p.expected_version} · evaluation ${p.evaluation_id || "—"}`],
-      ["Intent hash", mono(shortHash(p.intent_hash, 16), p.intent_hash)],
-      ["Risk", titleCase(p.intent?.risk || "")],
-      ["Required role", titleCase(p.intent?.required_role || "approver")],
+      ["Bound to", `version ${p.expected_version} · evaluation ${p.evaluation_id || "—"}`, { tech: true }],
+      ["Intent hash", mono(shortHash(p.intent_hash, 16), p.intent_hash), { tech: true }],
+      ["Risk", titleCase(p.intent?.risk || ""), { tech: true }],
+      ["Who can approve", "A different person with the approver role"],
       ["Expires", when(p.expires_at)],
       ["Reason", p.intent?.reason || "—"],
       p.decision ? ["Decision", `${titleCase(p.decision.disposition || p.status)} by ${who(p.decision.actor_principal_id)} · ${titleCase(p.status_reason || "")} · ${when(p.decision.created_at)}`
@@ -61,7 +63,7 @@ export function proposalCard(api, me, p, { currentVersion, fresh, canDecide, onD
     p.action_type === "READY_FOR_EXTERNAL_REVIEW"
       ? h("p", {}, "Marks the loan Ready for external review. It does not release funds, deliver disclosures or close the loan.")
       : changesTable(p.preview?.changes || []),
-    h("p", { class: "hint" }, "Release allowed: ", h("strong", { class: "t-block" }, "No"), " — approving commits a new loan version only."),
+    h("p", { class: "hint" }, "Approving saves a new version of the loan. It never releases money."),
     decideRow || (why ? h("p", { class: "notice notice-info" }, why) : null));
 
   async function decide(decision) {
@@ -76,15 +78,15 @@ export function proposalCard(api, me, p, { currentVersion, fresh, canDecide, onD
       title: `${decision === "APPROVE" ? "Approve" : "Reject"} ${titleCase(p.action_type).toLowerCase()}`,
       wide: true,
       body: h("div", {},
-        h("p", {}, "You are deciding the exact intent below. The server re-checks the version, the intent hash, expiry and segregation of duties before anything is committed."),
+        h("p", {}, "Check the before and after values below. Before saving, Verdict re-checks that the loan hasn't changed, the request hasn't expired, and that you didn't propose it yourself."),
         kv([
-          ["Intent hash", mono(p.intent_hash)],
-          ["Expected version", String(p.expected_version)],
+          ["Intent hash", mono(p.intent_hash), { tech: true }],
+          ["Expected version", String(p.expected_version), { tech: true }],
           ["Proposed by", proposer],
           ["Deciding as", viewer],
         ]),
         summaryBlock,
-        field({ label: "Reason code", id: "dec-reason", input: reason }),
+        tech(field({ label: "Reason code", id: "dec-reason", input: reason })),
         h("label", { class: "check" }, confirmBox, decision === "APPROVE"
           ? " I reviewed the before and after values. This commits a new loan version; it does not release funds."
           : " I reviewed this proposal. Rejecting leaves committed values unchanged.")),

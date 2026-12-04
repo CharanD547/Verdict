@@ -1,10 +1,79 @@
-import { h, mount, money, pct, pill, titleCase, announce, mono, shortHash } from "../dom.js";
+import { h, mount, money, pct, pill, titleCase, announce, mono, shortHash, tech } from "../dom.js";
 import { Freshness, errorState, loading } from "../states.js";
 
+// Plain tab names; the URL keys stay the same so links and bookmarks keep working.
 const TABS = [
-  ["overview", "Overview"], ["evidence", "Evidence"], ["compliance", "Compliance"], ["proposals", "Proposals"],
-  ["tasks", "Counterparties"], ["audit", "Audit"], ["agents", "Agents"],
+  ["overview", "Summary"], ["evidence", "Documents"], ["compliance", "Checks"], ["proposals", "Fixes & approvals"],
+  ["tasks", "Requests"], ["audit", "History"], ["agents", "AI agents", "tech"],
 ];
+
+// "What happens next", worked out in the browser from data the server already returns
+// (the loan, its latest check results and the work queue). No extra backend endpoint is needed.
+const STATUS_TEXT = {
+  COLLECTING: "Collecting documents. Upload the closing disclosure, then run the checks.",
+  EVALUATING: "Running the checks.",
+  HELD: "On hold. Something must be fixed before this loan can move forward.",
+  REVIEW_READY: "All checks pass. It can be sent for external review once an approver agrees.",
+  READY_FOR_EXTERNAL_REVIEW: "Ready for external review. This is the furthest a loan goes here; funding happens elsewhere.",
+};
+const PROBLEM_TEXT = {
+  TRID_ZERO: "A fee that was not allowed to change went up.",
+  TRID_TEN: "Fees in the 10% group went up by more than 10% in total.",
+  TRID_CURE: "The borrower is owed a refund (a \"cure\") for fees that went up too much.",
+  FINANCE_CHARGE: "The finance charge on the disclosure is understated by more than the $100 allowed.",
+  APR_REGULAR: "The APR on the disclosure is off by more than 1/8 of a percentage point.",
+  HAZARD_INSURANCE: "Homeowner's insurance is not verified yet.",
+  DISCLOSURE_HOLD: "The newest closing disclosure is still being checked.",
+  REQUIRED_DISCLOSURE_UNRESOLVED: "The newest closing disclosure is still being checked.",
+  NO_EVALUATION_FOR_CURRENT_VERSION: "The checks have not been run on the newest version of the loan yet.",
+};
+// Most useful step first. Uploading leads only while documents are still missing.
+const STEPS = [
+  ["DECIDE_PROPOSAL", "proposals", "Review and decide", "Approve or reject the pending fix"],
+  ["PROPOSE_CORRECTION", "compliance", "Propose the fix", "Propose the fix Verdict calculated (someone else must approve it)"],
+  ["REQUEST_EVIDENCE", "tasks", "Request a document", "Ask the title company or insurer for a missing document"],
+  ["RUN_EVALUATION", "compliance", "Run the checks", "Run the checks on the newest version"],
+  ["PROPOSE_READY_FOR_EXTERNAL_REVIEW", "proposals", "Ask to mark ready", "Ask to mark the loan ready for external review"],
+  ["UPLOAD_ARTIFACT", "evidence", "Upload a document", "Upload a closing disclosure (PDF or JSON)"],
+];
+
+function problemText(b, amounts) {
+  const key = b.rule_id || b.code;
+  if (key === "TRID_CURE" && amounts.trid_cure_shortfall_minor) {
+    return `The borrower is owed a refund (a "cure") of ${money(amounts.trid_cure_shortfall_minor)} for fees that went up too much.`;
+  }
+  if (key === "FINANCE_CHARGE" && amounts.finance_charge_understatement_minor) {
+    return `The finance charge on the disclosure is understated by ${money(amounts.finance_charge_understatement_minor)} (more than the $100 allowed).`;
+  }
+  return PROBLEM_TEXT[key] || b.message;
+}
+
+function nextStepsBanner(api, loan) {
+  const box = h("section", { class: "next-banner", "aria-labelledby": "next-title", "aria-live": "polite" });
+  const loanId = loan.loan_id;
+  Promise.all([
+    loan.latest_evaluation_id ? api.evaluation(loan.latest_evaluation_id).catch(() => null) : null,
+    api.queue().catch(() => ({ items: [] })),
+  ]).then(([ev, q]) => {
+    const amounts = ev?.amounts || {};
+    const problems = loan.blocking_reasons.map((b) => problemText(b, amounts));
+    const allowed = new Set(loan.allowed_actions);
+    const order = loan.readiness === "COLLECTING" && !loan.latest_evaluation_id
+      ? [STEPS[5], ...STEPS.slice(0, 5)] : STEPS;
+    const step = order.find(([action]) => allowed.has(action));
+    const queued = (q.items || []).find((i) => i.loan_id === loanId);
+    const waiting = !step && queued && !queued.actionable_by_me
+      ? `Waiting on the ${queued.waiting_on.role.replace(/_/g, " ")}.` : null;
+    mount(box,
+      h("div", { class: "next-text" },
+        h("p", { class: "kicker" }, h("span", { "aria-hidden": "true" }), "What happens next"),
+        h("h2", { id: "next-title" }, STATUS_TEXT[loan.readiness] || titleCase(loan.readiness)),
+        problems.length ? h("ul", { class: "next-problems" }, problems.map((p) => h("li", {}, p))) : null,
+        h("p", { class: "hint" }, step ? `Your next step: ${step[3]}.` : waiting || "Nothing for you to do on this loan right now.")),
+      step ? h("a", { class: "btn btn-primary btn-lg", href: `#/loans/${loanId}/${step[1]}` }, `${step[2]} →`) : null);
+  }).catch(() => box.remove());
+  return box;
+}
 const TAB_MODULES = {
   overview: () => import("./case/overview.js"), evidence: () => import("./case/evidence.js"), compliance: () => import("./case/compliance.js"),
   proposals: () => import("./case/proposals.js"), tasks: () => import("./case/tasks.js"), audit: () => import("./case/audit.js"),
@@ -29,8 +98,9 @@ export async function render(ctx) {
   onCleanup(() => fresh.destroy());
 
   const tablist = h("div", { class: "tabs", role: "tablist", "aria-label": "Case sections", onkeydown: onTabKey },
-    TABS.map(([k, label]) => h("a", { role: "tab", id: `tab-${k}`, href: `#/loans/${loanId}/${k}`, "aria-selected": String(k === tab),
-      "aria-controls": "tabpanel", tabindex: k === tab ? "0" : "-1", class: "tab" }, label)));
+    TABS.map(([k, label, kind]) => h("a", { role: "tab", id: `tab-${k}`, href: `#/loans/${loanId}/${k}`, "aria-selected": String(k === tab),
+      "aria-controls": "tabpanel", tabindex: k === tab ? "0" : "-1", class: `tab${kind === "tech" ? " tech" : ""}` }, label)));
+  const banner = h("div", { class: "next-slot" });
 
   function onTabKey(e) {
     const tabs = [...tablist.querySelectorAll('[role="tab"]')];
@@ -45,8 +115,10 @@ export async function render(ctx) {
   }
 
   mount(outlet, h("div", { class: "page" }, h("nav", { class: "crumbs", "aria-label": "Breadcrumb" },
-    h("a", { href: "#/portfolio" }, "Portfolio"), h("span", { "aria-hidden": "true" }, " / "), h("span", { "aria-current": "page" }, loan.external_ref)),
-  head, staleBar, tablist, panel));
+    h("a", { href: "#/portfolio" }, "Loans"), h("span", { "aria-hidden": "true" }, " / "), h("span", { "aria-current": "page" }, loan.external_ref)),
+  head, banner, staleBar, tablist, panel));
+  function paintBanner() { mount(banner, nextStepsBanner(api, state.loan)); }
+  paintBanner();
 
   function paintHead() {
     const l = state.loan;
@@ -54,19 +126,19 @@ export async function render(ctx) {
     mount(head,
       h("div", { class: "case-title" },
         h("div", {}, h("p", { class: "eyebrow" }, titleCase(l.product_type), " · closes ", l.closing_date),
-          h("h1", {}, l.external_ref, h("span", { class: "sub" }, l.loan_id))),
+          h("h1", {}, l.external_ref, tech(h("span", { class: "sub" }, l.loan_id)))),
         h("div", { class: "case-status" },
           pill(l.readiness),
-          h("span", { class: "version", title: `Snapshot ${l.snapshot_hash}` }, `Version ${l.version}`),
-          h("a", { class: "btn btn-ghost btn-sm", href: `#/ledger/${encodeURIComponent(l.loan_id)}` }, "Calibrated Ledger"),
+          h("span", { class: "version", title: "Every approved change creates a new version; old versions are kept." }, `Version ${l.version}`),
+          tech(h("a", { class: "btn btn-ghost btn-sm", href: `#/ledger/${encodeURIComponent(l.loan_id)}` }, "Calibrated Ledger")),
           fresh.el)),
       h("ul", { class: "facts" },
         h("li", {}, h("span", {}, "Principal"), h("strong", {}, money(terms.principal_minor))),
         h("li", {}, h("span", {}, "Note rate"), h("strong", {}, pct(terms.note_rate_pct))),
         h("li", {}, h("span", {}, "Term"), h("strong", {}, `${terms.term_months} months`)),
         h("li", {}, h("span", {}, "Payment"), h("strong", {}, money(terms.payment_minor))),
-        h("li", {}, h("span", {}, "Cure credit"), h("strong", {}, money(l.snapshot?.cure_credit_minor))),
-        h("li", {}, h("span", {}, "Snapshot"), mono(shortHash(l.snapshot_hash, 12), l.snapshot_hash)),
+        h("li", { title: "Refund credited to the borrower for fees that went up too much" }, h("span", {}, "Refund credited"), h("strong", {}, money(l.snapshot?.cure_credit_minor))),
+        tech(h("li", {}, h("span", {}, "Snapshot"), mono(shortHash(l.snapshot_hash, 12), l.snapshot_hash))),
         h("li", { class: "release" }, h("span", {}, "Release to funding"), h("strong", { class: "t-block" }, "Not available"))));
   }
   paintHead();
@@ -78,6 +150,7 @@ export async function render(ctx) {
       staleBar.hidden = true;
       fresh.touch();
       paintHead();
+      paintBanner();
       await paintTab();
       if (!quiet) announce("Case refreshed.");
     } catch (err) {

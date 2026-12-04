@@ -84,8 +84,18 @@ export function pill(state, label) {
   return h("span", { class: `pill pill-${TONE[state] || "muted"}` }, label || titleCase(state));
 }
 
+/** Rows are [label, value] or [label, value, { tech: true }]; technical rows hide in plain mode. */
 export function kv(rows) {
-  return h("dl", { class: "kv" }, rows.filter(Boolean).map(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
+  return h("dl", { class: "kv" }, rows.filter(Boolean).map(([k, v, o]) => {
+    const cls = o?.tech ? "tech" : null;
+    return [h("dt", { class: cls }, k), h("dd", { class: cls }, v)];
+  }));
+}
+
+/** Mark a node as a technical detail: hidden unless "Show technical details" is on. */
+export function tech(node) {
+  if (node instanceof Element) node.classList.add("tech");
+  return node;
 }
 
 export function mono(text, title) { return h("code", { class: "mono", title: title || null }, text); }
@@ -99,9 +109,13 @@ export function table({ caption, columns, rows, empty = "Nothing to show.", rowA
   if (!rows.length) return h("p", { class: "empty-inline" }, empty);
   return h("div", { class: "table-wrap" }, h("table", { class: "data" },
     caption ? h("caption", { class: "sr-only" }, caption) : null,
-    h("thead", {}, h("tr", {}, columns.map((c) => h("th", { scope: "col", class: c.num ? "num" : null }, c.label)))),
+    h("thead", {}, h("tr", {}, columns.map((c) => h("th", { scope: "col", class: colClass(c) }, c.label)))),
     h("tbody", {}, rows.map((r, i) => h("tr", rowAttrs ? rowAttrs(r, i) : {},
-      columns.map((c) => h("td", { "data-label": c.label, class: c.num ? "num" : null }, c.render(r))))))));
+      columns.map((c) => h("td", { "data-label": c.label, class: colClass(c) }, c.render(r))))))));
+}
+
+function colClass(c) {
+  return [c.num ? "num" : "", c.tech ? "tech" : ""].filter(Boolean).join(" ") || null;
 }
 
 let liveEl;

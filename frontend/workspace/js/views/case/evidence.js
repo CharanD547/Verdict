@@ -1,4 +1,4 @@
-import { h, mount, money, pill, section, table, titleCase, when, who, mono, shortHash, toast, dialog, field, kv } from "../../dom.js";
+import { h, mount, money, pill, section, table, titleCase, when, who, mono, shortHash, toast, dialog, field, kv, tech } from "../../dom.js";
 import { errorState, loading } from "../../states.js";
 import { newKey } from "../../api.js";
 
@@ -9,9 +9,9 @@ export async function render({ api, me, loan, panel, loanId, reload, onCleanup, 
   const viewer = h("div", { class: "viewer", "aria-live": "polite" });
   const canUpload = loan.allowed_actions.includes("UPLOAD_ARTIFACT");
   mount(panel,
-    canUpload ? section("Add evidence", uploadForm()) : null,
-    section("Evidence artifacts",
-      h("p", { class: "hint" }, "Uploaded documents are quarantined, hashed and parsed by the worker. Extracted fields are untrusted data: they are never executed as instructions and never rendered as HTML."),
+    canUpload ? section("Upload a document", uploadForm()) : null,
+    section("Documents on this loan",
+      h("p", { class: "hint" }, "Each upload is held aside and checked before anything in it is used. Nothing written inside a document is ever followed as an instruction."),
       list),
     viewer);
 
@@ -31,15 +31,15 @@ export async function render({ api, me, loan, panel, loanId, reload, onCleanup, 
       const activeId = openedByLoan.get(loanId) || openId;
       const pending = items.some((a) => a.state === "QUARANTINED" || a.state === "RECEIVED");
       mount(list,
-        pending ? h("p", { class: "notice notice-info", role: "status" }, "Worker is validating quarantined evidence… this table refreshes automatically.") : null,
+        pending ? h("p", { class: "notice notice-info", role: "status" }, "Checking the new document… this list updates by itself.") : null,
         table({ caption: "Artifacts", columns: [
-          { label: "Artifact", render: (a) => h("button", { type: "button", class: "linkish", "aria-pressed": String(a.artifact_id === activeId), onclick: () => open(a.artifact_id, a.applied_to_version) }, titleCase(a.kind), h("span", { class: "sub" }, a.artifact_id)) },
+          { label: "Document", render: (a) => h("button", { type: "button", class: "linkish", "aria-pressed": String(a.artifact_id === activeId), onclick: () => open(a.artifact_id, a.applied_to_version) }, titleCase(a.kind), tech(h("span", { class: "sub" }, a.artifact_id))) },
           { label: "State", render: (a) => pill(a.state) },
-          { label: "Fields", num: true, render: (a) => String(a.field_count) },
-          { label: "Applied to", render: (a) => a.applied_to_version ? `v${a.applied_to_version}` : "Evidence only" },
-          { label: "SHA-256", render: (a) => mono(shortHash(a.sha256, 12), a.sha256) },
+          { label: "Fields", num: true, tech: true, render: (a) => String(a.field_count) },
+          { label: "Used for", render: (a) => a.applied_to_version ? `Loan version ${a.applied_to_version}` : "Kept as evidence only" },
+          { label: "SHA-256", tech: true, render: (a) => mono(shortHash(a.sha256, 12), a.sha256) },
           { label: "Received", render: (a) => `${when(a.received_at)} · ${who(a.received_by)}` },
-        ], rows: items, rowAttrs: (a) => (a.artifact_id === activeId ? { class: "is-selected" } : {}), empty: "No evidence uploaded yet." }));
+        ], rows: items, rowAttrs: (a) => (a.artifact_id === activeId ? { class: "is-selected" } : {}), empty: "No documents uploaded yet." }));
       if (pending && attempt < 24) {
         poll = setTimeout(() => refresh(openId, attempt + 1), 1200);
       } else if (pending) {
@@ -56,10 +56,10 @@ export async function render({ api, me, loan, panel, loanId, reload, onCleanup, 
 
   function uploadForm() {
     const kind = h("select", { class: "select" }, h("option", { value: "closing_disclosure" }, "Closing Disclosure"), h("option", { value: "title_notice" }, "Title notice"));
-    const sample = h("select", { class: "select" }, h("option", { value: "" }, "Choose a synthetic sample…"));
+    const sample = h("select", { class: "select" }, h("option", { value: "" }, "Choose a sample document…"));
     const file = h("input", { type: "file", accept: "application/json,application/pdf,.json,.pdf", class: "input" });
     const out = h("div", { "aria-live": "polite" });
-    const btn = h("button", { class: "btn btn-primary", type: "submit" }, "Upload to quarantine");
+    const btn = h("button", { class: "btn btn-primary", type: "submit" }, "Upload");
     const download = h("button", { type: "button", class: "btn btn-sm", disabled: true, onclick: saveSample }, "Download selected sample");
     api.samples().then(({ items }) => items.forEach((s) => sample.append(h("option", { value: s.sample_id, "data-kind": s.kind }, `${titleCase(s.kind)} · ${s.filename}`)))).catch(() => {});
     sample.addEventListener("change", () => {
@@ -67,7 +67,14 @@ export async function render({ api, me, loan, panel, loanId, reload, onCleanup, 
       if (k) { kind.value = k; file.value = ""; }
       download.disabled = !sample.value;
     });
-    file.addEventListener("change", () => { if (file.files.length) { sample.value = ""; download.disabled = true; } });
+    // Work out the document type from the file so a newcomer never has to pick it.
+    file.addEventListener("change", async () => {
+      if (!file.files.length) return;
+      sample.value = ""; download.disabled = true;
+      const f = file.files[0];
+      if (/\.pdf$/i.test(f.name)) { kind.value = "closing_disclosure"; return; }
+      try { const k = JSON.parse(await f.text()).artifact_kind; if (k === "closing_disclosure" || k === "title_notice") kind.value = k; } catch { /* validated on upload */ }
+    });
     async function saveSample() {
       try {
         const s = await api.sample(sample.value);
@@ -98,17 +105,17 @@ export async function render({ api, me, loan, panel, loanId, reload, onCleanup, 
         }
         const r = await api.upload(loanId, body);
         openedByLoan.set(loanId, r.artifact_id);
-        toast(r.duplicate ? "This exact document was already received." : "Uploaded. The worker is validating it now.", r.duplicate ? "warn" : "ok");
+        toast(r.duplicate ? "This exact document was already received." : "Uploaded. Verdict is checking it now.", r.duplicate ? "warn" : "ok");
         file.value = "";
         await refresh(r.artifact_id);
       } catch (err) {
         mount(out, err.kind === "invalid" && !err.status ? h("p", { class: "t-block" }, err.message) : errorState(err, () => refresh()));
       } finally { btn.disabled = false; }
     } },
-    field({ label: "Synthetic sample", id: "ev-sample", input: sample }),
-    field({ label: "Or a local JSON or PDF file", id: "ev-file", input: file,
-      hint: `Up to 1 MB. Use synthetic data. Match the loan reference ${loan.external_ref || loanId}.` }),
-    field({ label: "Document kind", id: "ev-kind", input: kind }),
+    field({ label: "Choose a file from your computer (PDF or JSON)", id: "ev-file", input: file,
+      hint: `Up to 1 MB, made-up data only, for loan ${loan.external_ref || loanId}. The document type is detected for you.` }),
+    field({ label: "Or use a sample document", id: "ev-sample", input: sample }),
+    tech(field({ label: "Document kind", id: "ev-kind", input: kind })),
     h("div", { class: "form-actions" }, btn, download), out,
     h("details", { class: "upload-guide" }, h("summary", {}, "Which files can I use?"),
       h("p", {}, "Start from the downloadable Scenario A JSON or text PDF. The PDF begins with VERDICT SYNTHETIC CLOSING DISCLOSURE 1 and uses labeled terms and fee rows."),

@@ -1,4 +1,4 @@
-import { h, mount, money, signedMoney, pill, section, table, titleCase, when, who, mono, shortHash, dialog, kv } from "../../dom.js";
+import { h, mount, money, signedMoney, pill, section, table, titleCase, when, who, mono, shortHash, dialog, kv, tech } from "../../dom.js";
 import { errorState } from "../../states.js";
 import { buildFeeComparisonRows, deriveReviewWorkflowSteps } from "../ledger-model.js";
 
@@ -11,7 +11,7 @@ const ACTION_LINK = {
 
 export function reviewStepper(steps) {
   return h("nav", { class: "panel review-stepper", "aria-label": "Case review progression" },
-    h("h2", { class: "panel-title" }, "Review progression"),
+    h("h2", { class: "panel-title" }, "Progress"),
     h("ol", { class: "review-steps" }, steps.map((s) => {
       const inner = [
         h("span", { class: "review-step-num", "aria-hidden": "true" }, String(s.number)),
@@ -42,30 +42,32 @@ export async function render({ api, loan, panel, loanId }) {
     reviewStepper(steps),
     h("div", { class: "grid-2" },
       section("Readiness",
-        h("p", { class: "readiness-line" }, pill(loan.readiness), " ", h("span", {}, titleCase(loan.readiness_reason || ""))),
+        h("p", { class: "readiness-line" }, pill(loan.readiness), " ", tech(h("span", {}, titleCase(loan.readiness_reason || "")))),
         blockers.length
-          ? h("ul", { class: "blockers" }, blockers.map((b) => h("li", {}, h("span", { class: "code" }, b.rule_id || b.code), h("span", {}, b.message))))
+          ? h("ul", { class: "blockers" }, blockers.map((b) => h("li", {}, tech(h("span", { class: "code" }, b.rule_id || b.code)), h("span", {}, b.message))))
           : h("p", { class: "t-ok" }, "No blocking reasons on the current version."),
         h("p", { class: "hint" }, "Release to funding is never available in this system. The furthest state is Ready for external review, which requires a separate human approval.")),
-      section("Next actions for you",
+      tech(section("Next actions for you",
         loan.allowed_actions.length
           ? h("ul", { class: "actions-list" }, loan.allowed_actions.map((a) => {
             const [t, label] = ACTION_LINK[a] || ["overview", titleCase(a)];
             return h("li", {}, h("a", { class: "btn btn-block", href: `#/loans/${loanId}/${t}` }, label));
           }))
-          : h("p", { class: "empty-inline" }, "Your role has no actions on this loan right now. The server decides which actions are allowed."))),
-    section("Fees: Loan Estimate vs Closing Disclosure", feeTable(loan)),
+          : h("p", { class: "empty-inline" }, "Your role has no actions on this loan right now. The server decides which actions are allowed.")))),
+    section("Fees: first estimate vs final closing disclosure", feeTable(loan)),
     section("Version history",
-      h("p", { class: "hint" }, "Every committed change creates a new immutable version. Earlier versions are retained."),
+      h("p", { class: "hint" }, "Every approved change creates a new version. Earlier versions are kept and can't be edited."),
       table({ caption: "Loan versions", columns: [
         { label: "Version", render: (v) => h("strong", {}, `v${v.version}`) },
         { label: "Cause", render: (v) => describeCause(v.cause) },
         { label: "By", render: (v) => who(v.created_by) },
         { label: "At", render: (v) => when(v.created_at) },
-        { label: "Snapshot", render: (v) => mono(shortHash(v.snapshot_hash, 12), v.snapshot_hash) },
-        { label: "", render: (v) => h("button", { type: "button", class: "btn btn-ghost btn-sm", onclick: () => showVersion(api, loanId, v.version) }, "Inspect") },
+        { label: "Snapshot", tech: true, render: (v) => mono(shortHash(v.snapshot_hash, 12), v.snapshot_hash) },
+        { label: "", tech: true, render: (v) => h("button", { type: "button", class: "btn btn-ghost btn-sm", onclick: () => showVersion(api, loanId, v.version) }, "Inspect") },
       ], rows: [...loan.versions].reverse() })));
 }
+
+const TOLERANCE_PLAIN = { ZERO: "No", TEN_PERCENT: "Up to 10% as a group", UNLIMITED: "Yes" };
 
 function describeCause(cause) {
   if (!cause) return "—";
@@ -80,10 +82,10 @@ export function feeTable(loan) {
   if (!hasCd) return h("p", { class: "empty-inline" }, "No Closing Disclosure has been applied to this loan yet. Upload one in Evidence.");
   return table({ caption: "Fee comparison", columns: [
     { label: "Fee", render: (r) => r.label },
-    { label: "Section", render: (r) => r.section },
-    { label: "Tolerance", render: (r) => titleCase(r.toleranceCategory) },
-    { label: "Loan Estimate", num: true, render: (r) => r.leMinor === null ? h("span", { class: "t-warn" }, "not disclosed") : money(r.leMinor) },
-    { label: "Closing Disclosure", num: true, render: (r) => r.cdMinor === null ? "—" : money(r.cdMinor) },
+    { label: "Section", tech: true, render: (r) => r.section },
+    { label: "May it go up?", render: (r) => TOLERANCE_PLAIN[r.toleranceCategory] || titleCase(r.toleranceCategory) },
+    { label: "First estimate", num: true, render: (r) => r.leMinor === null ? h("span", { class: "t-warn" }, "not disclosed") : money(r.leMinor) },
+    { label: "Final", num: true, render: (r) => r.cdMinor === null ? "—" : money(r.cdMinor) },
     { label: "Change", num: true, render: (r) => {
       if (r.deltaMinor === null) return h("span", { class: "t-muted" }, "—");
       return h("span", { class: r.deltaMinor > 0 ? "t-block" : r.deltaMinor < 0 ? "t-ok" : "" }, r.deltaMinor === 0 ? "—" : signedMoney(r.deltaMinor));

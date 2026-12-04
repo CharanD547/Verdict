@@ -17,15 +17,33 @@ const VIEWS = {
   agents: () => import("./views/agents.js"),
 };
 
+// Plain names first. Items marked "tech" (the Calibrated Ledger, agent runs) appear only with technical details on.
 const NAV = {
-  closer: [["dashboard", "Dashboard"], ["portfolio", "Portfolio"], ["ledger", "Calibrated Ledger"], ["approvals", "Approvals"], ["agents", "Agent runs"], ["audit", "Audit"]],
-  approver: [["dashboard", "Dashboard"], ["portfolio", "Portfolio"], ["ledger", "Calibrated Ledger"], ["approvals", "Approval inbox"], ["audit", "Audit"]],
-  auditor: [["dashboard", "Dashboard"], ["portfolio", "Portfolio"], ["ledger", "Calibrated Ledger"], ["audit", "Audit explorer"], ["agents", "Agent runs"]],
-  title_peer: [["counterparty", "Task inbox"], ["agents", "Agent runs"]],
-  insurance_peer: [["counterparty", "Task inbox"], ["agents", "Agent runs"]],
+  closer: [["dashboard", "Home"], ["portfolio", "Loans"], ["approvals", "Approvals"], ["audit", "History"],
+    ["ledger", "Calibrated Ledger", "tech"], ["agents", "AI agent runs", "tech"]],
+  approver: [["dashboard", "Home"], ["portfolio", "Loans"], ["approvals", "To approve"], ["audit", "History"], ["ledger", "Calibrated Ledger", "tech"]],
+  auditor: [["dashboard", "Home"], ["portfolio", "Loans"], ["audit", "History"], ["ledger", "Calibrated Ledger", "tech"], ["agents", "AI agent runs", "tech"]],
+  title_peer: [["counterparty", "Requests for you"], ["agents", "AI agent runs", "tech"]],
+  insurance_peer: [["counterparty", "Requests for you"], ["agents", "AI agent runs", "tech"]],
 };
 
-const NAV_GROUP = { dashboard: "Operate", portfolio: "Operate", approvals: "Operate", counterparty: "Operate", ledger: "Verify", audit: "Verify", agents: "Verify" };
+const NAV_GROUP = { dashboard: "Work", portfolio: "Work", approvals: "Work", counterparty: "Work", audit: "Work", ledger: "Advanced", agents: "Advanced" };
+
+// One line per role, shown under the role picker so a first-time user knows what each person does.
+const ROLE_HELP = {
+  closer: "Uploads documents, runs the checks and proposes fixes. Can't approve their own fixes.",
+  approver: "Reviews fixes proposed by someone else and approves or rejects them.",
+  auditor: "Reads everything and verifies the history. Can't change anything.",
+  title_peer: "Simulated title company: answers document requests from the lender.",
+  insurance_peer: "Simulated insurer: answers insurance requests from the lender.",
+};
+
+const TECH_KEY = "verdict.showTechnical";
+export function showTechnical() { return localStorage.getItem(TECH_KEY) === "1"; }
+function applyTechnical(on) {
+  document.body.classList.toggle("simple", !on);
+  try { localStorage.setItem(TECH_KEY, on ? "1" : "0"); } catch { /* private mode */ }
+}
 
 export const api = new Api({ token: () => session.token(), onAuthLost: () => app.authLost() });
 
@@ -58,6 +76,7 @@ const app = {
 
   async init() {
     this.dropIntroMarker();
+    applyTechnical(showTechnical());
     session.restore();
     this.shell();
     window.addEventListener("hashchange", () => this.route());
@@ -130,26 +149,34 @@ const app = {
           h("optgroup", { label: ROLE_LABEL[role] || role }, list.map((i) =>
             h("option", { value: i.principal_id, selected: i.principal_id === s.active }, i.display_name)))));
       ident = h("div", { class: "identity" },
-        h("label", { for: "identity", class: "identity-label" }, "Acting as"), sel,
+        h("div", { class: "identity-pick" },
+          h("label", { for: "identity", class: "identity-label" }, "Acting as"), sel,
+          h("p", { class: "role-help", id: "role-help" }, ROLE_HELP[active.role] || "")),
         h("button", { class: "btn btn-ghost btn-sm", onclick: () => { if (confirm("End this sandbox session? Its data stays on the server until it expires, but this tab forgets the tokens.")) { session.end(); go("#/start"); } } }, "End session"));
+      sel.setAttribute("aria-describedby", "role-help");
     }
+    const techBox = h("input", { type: "checkbox", id: "show-tech", checked: showTechnical(),
+      onchange: (e) => { applyTechnical(e.target.checked); this.paintNav(parse().name === "loan" ? "portfolio" : parse().name); } });
+    const techToggle = h("label", { class: "tech-toggle", for: "show-tech",
+      title: "Show hashes, IDs, rule codes and advanced screens" }, techBox, h("span", {}, "Technical details"));
     const replay = h("a", { class: "btn btn-ghost btn-sm replay-intro", id: "replay-intro", href: "/v3-performance/",
       title: "Play the Closing Engine film, then return to this page", onclick: replayIntro }, "Replay intro");
-    mount(this.header, brand, env, h("div", { class: "spacer" }), replay, ident);
+    mount(this.header, brand, env, h("div", { class: "spacer" }), techToggle, replay, ident);
   },
 
   paintNav(current) {
     const role = this.me?.role;
     const items = NAV[role] || [];
     const groups = {};
-    for (const item of items) (groups[NAV_GROUP[item[0]] || "Operate"] ||= []).push(item);
+    for (const item of items) (groups[NAV_GROUP[item[0]] || "Work"] ||= []).push(item);
     this.badges = {};
-    const link = ([name, label]) => {
+    const link = ([name, label, kind]) => {
       const badge = h("span", { class: "nav-badge", hidden: true });
       this.badges[name] = badge;
-      return h("li", {}, h("a", { href: `#/${name}`, class: "navlink", "aria-current": current === name ? "page" : null }, h("span", {}, label), badge));
+      return h("li", { class: kind === "tech" ? "tech" : null },
+        h("a", { href: `#/${name}`, class: "navlink", "aria-current": current === name ? "page" : null }, h("span", {}, label), badge));
     };
-    mount(this.nav, Object.entries(groups).map(([group, list]) => h("div", { class: "navgroup" },
+    mount(this.nav, Object.entries(groups).map(([group, list]) => h("div", { class: `navgroup${list.every((i) => i[2] === "tech") ? " tech" : ""}` },
       h("p", { class: "navgroup-label" }, group), h("ul", {}, list.map(link)))),
     this.me ? h("div", { class: "navfoot" },
       h("p", {}, h("strong", {}, ROLE_LABEL[this.me.role] || this.me.role)),

@@ -97,21 +97,21 @@ class Flow:
     def scenario_a(self) -> dict:
         loan = "loan-demo-001"
         self.goto(f"#/loans/{loan}/evidence")
-        self.page.get_by_label("Synthetic sample").select_option("scenario-a-closing-disclosure")
-        self.page.get_by_role("button", name="Upload to quarantine").click()
+        self.page.get_by_label("Or use a sample document").select_option("scenario-a-closing-disclosure")
+        self.page.get_by_role("button", name="Upload", exact=True).click()
         self.expect_text(".case-status", "Version 2", timeout=30000)
         self.expect_text(".case-status", "Held")
         self.expect_text(".viewer", "Extracted fields")
-        self.tab("Compliance")
+        self.tab("Checks")
         self.expect_text(".figures", "$615.00")
-        self.expect_text(".figures", "$495.00 zero-tolerance + $120.00 ten-percent excess")
+        self.expect_text(".figures", "$495.00 from fees that couldn't change + $120.00 over the 10% allowance")
         self.expect_text(".figure-block >> nth=1", "$495.00")
         self.expect_text(".figures", "7.1163% → 7.1288%")
         self.no_overflow("compliance")
         self.shot("02-scenario-a-compliance")
 
         def propose():
-            self.page.get_by_role("button", name="Prepare correction proposal").click()
+            self.page.get_by_role("button", name="Propose the fix").click()
             self.expect_text("dialog[open]", "+$615.00")
             self.dialog_button("Submit for approval")
             self.toast("pending")
@@ -119,7 +119,7 @@ class Flow:
         propose()
         self.shot("03-scenario-a-proposal-dialog-submitted")
         self.act(BEN)
-        self.tab("Proposals")
+        self.tab("Fixes & approvals")
         self.page.locator("article.proposal").first.get_by_role("button", name="Reject").click()
         self.confirm_and("Reject")
         self.toast("Committed values are unchanged")
@@ -128,10 +128,10 @@ class Flow:
         assert rejected["version"] == 2 and rejected["snapshot"]["cure_credit_minor"] == 0
 
         self.act(ANA)
-        self.tab("Compliance")
+        self.tab("Checks")
         propose()
         # Segregation of duties: the proposer sees no decision buttons.
-        self.tab("Proposals")
+        self.tab("Fixes & approvals")
         assert self.page.locator("article.proposal-pending_review").get_by_role("button", name="Approve").count() == 0
 
         self.act(CY)
@@ -146,10 +146,10 @@ class Flow:
         self.act(ANA)
         self.goto(f"#/loans/{loan}/compliance")
         self.expect_text(".case-status", "Version 3")
-        self.page.get_by_role("button", name="Re-evaluate version 3").click()
+        self.page.get_by_role("button", name="Run the checks again (version 3)").click()
         self.toast(re.compile("evaluat", re.I))
         self.goto(f"#/loans/{loan}/proposals")
-        self.page.get_by_role("button", name="Propose ready for external review").click()
+        self.page.get_by_role("button", name="Ask to mark ready for external review").click()
         self.dialog_button("Submit for approval")
         self.toast("Ready-for-review proposal submitted")
 
@@ -180,20 +180,20 @@ class Flow:
         loan = "loan-demo-002"
         self.act(ANA)
         self.goto(f"#/loans/{loan}/compliance")
-        self.page.get_by_role("button", name="Evaluate version 1").click()
+        self.page.get_by_role("button", name="Run the checks (version 1)").click()
         self.expect_text(".findings", "HAZARD_INSURANCE", timeout=30000)
         dti = self.page.locator(".finding", has_text="DTI_SENSITIVITY")
         dti.locator("summary").click()
         self.expect_text(".finding:has-text('DTI_SENSITIVITY')", "40.00")
         self.expect_text(".finding:has-text('DTI_SENSITIVITY')", "43.43")
         self.shot("07-scenario-b-findings")
-        self.tab("Counterparties")
+        self.tab("Requests")
         self.page.get_by_label("Evidence needed").select_option("INSURANCE_BINDER")
         self.page.get_by_role("button", name="Send scoped request").click()
         self.toast("simulated inbox")
 
         self.act(IVY)
-        self.expect_text("main h1", "Task inbox")
+        self.expect_text("main h1", "Requests for you")
         assert self.page.evaluate("document.body.innerText.includes('loan-demo-002')") is False
         self.page.get_by_role("link", name=re.compile("Insurance Binder", re.I)).first.click()
         self.page.get_by_label(re.compile("^Binder Status")).select_option("BOUND")
@@ -223,15 +223,15 @@ class Flow:
         loan = "loan-demo-003"
         self.act(ANA)
         self.goto(f"#/loans/{loan}/evidence")
-        self.page.get_by_label("Synthetic sample").select_option("scenario-c-title-notice")
-        self.page.get_by_role("button", name="Upload to quarantine").click()
+        self.page.get_by_label("Or use a sample document").select_option("scenario-c-title-notice")
+        self.page.get_by_role("button", name="Upload", exact=True).click()
         self.expect_text(".viewer", "Extracted fields", timeout=30000)
         self.expect_text(".viewer", "&lt;script&gt;")
         assert self.page.evaluate("document.querySelectorAll('main script, main iframe, main img[src]').length") == 0
-        self.tab("Compliance")
-        self.page.get_by_role("button", name="Evaluate version 1").click()
+        self.tab("Checks")
+        self.page.get_by_role("button", name="Run the checks (version 1)").click()
         self.expect_text(".findings", "TRID_CURE", timeout=30000)
-        self.tab("Evidence")
+        self.tab("Documents")
         self.expect_text(".viewer", "Extracted fields")
         self.page.get_by_role("button", name="Request payment destination change").click()
         self.dialog_button("Submit for policy check")
@@ -391,8 +391,8 @@ class Flow:
         self.page.get_by_label("Loan to review").select_option("loan-demo-001")
         self.page.get_by_role("button", name="Open upload").click()
         file = Path(__file__).resolve().parent.parent / "fixtures" / "synthetic" / "scenario_a" / f"closing_disclosure.{extension}"
-        self.page.get_by_label("Or a local JSON or PDF file").set_input_files(file)
-        self.page.get_by_role("button", name="Upload to quarantine").click()
+        self.page.get_by_label("Choose a file from your computer (PDF or JSON)").set_input_files(file)
+        self.page.get_by_role("button", name="Upload", exact=True).click()
         self.expect_text(".intake-result", "Disclosure results", timeout=30000)
         self.expect_text(".intake-result", "$615.00")
         expect(self.page.locator(".intake-result dt").filter(has_text="Separate finance-charge understatement")
@@ -409,8 +409,8 @@ class Flow:
         self.page.get_by_role("link", name="Review in Compliance").click()
         self.expect_text(".figures", "$615.00")
         self.goto("#/loans/loan-demo-002/evidence")
-        self.page.get_by_label("Or a local JSON or PDF file").set_input_files(file)
-        self.page.get_by_role("button", name="Upload to quarantine").click()
+        self.page.get_by_label("Choose a file from your computer (PDF or JSON)").set_input_files(file)
+        self.page.get_by_role("button", name="Upload", exact=True).click()
         self.expect_text(".intake-result", "artifact refers to a different loan", timeout=30000)
         self.expect_text(".case-status", "Version 1")
         return {"format": extension, "cure_minor": 61500, "finance_charge_understatement_minor": 49500,

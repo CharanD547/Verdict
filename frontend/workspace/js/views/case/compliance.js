@@ -1,11 +1,11 @@
-import { h, mount, money, signedMoney, pill, section, table, titleCase, when, mono, shortHash, toast, dialog, field, kv } from "../../dom.js";
+import { h, mount, money, signedMoney, pill, section, table, titleCase, when, mono, shortHash, toast, dialog, field, kv, tech } from "../../dom.js";
 import { errorState, loading } from "../../states.js";
 import { newKey } from "../../api.js";
 import { classifyFinding, explainFeeDiscrepancies } from "../ledger-model.js";
 
 const PATH_LABEL = {
-  cure_credit_minor: "Tolerance cure credit", "disclosures.cd.disclosed.apr_pct": "Disclosed APR",
-  "disclosures.cd.disclosed.finance_charge_minor": "Disclosed finance charge", "disclosures.cd.disclosed.amount_financed_minor": "Disclosed amount financed",
+  cure_credit_minor: "Refund credited to the borrower", "disclosures.cd.disclosed.apr_pct": "APR shown on the disclosure",
+  "disclosures.cd.disclosed.finance_charge_minor": "Finance charge shown on the disclosure", "disclosures.cd.disclosed.amount_financed_minor": "Amount financed shown on the disclosure",
 };
 export function changeLabel(path) {
   if (PATH_LABEL[path]) return PATH_LABEL[path];
@@ -50,9 +50,9 @@ export async function render({ api, me, loan, panel, loanId, reload, setBusy, go
   if (!loan.latest_evaluation_id) {
     const canRun = loan.allowed_actions.includes("RUN_EVALUATION");
     mount(panel, h("div", { class: "state state-empty" },
-      h("h2", {}, loan.readiness_reason === "DISCLOSURE_HOLD" ? "Waiting for the latest disclosure" : "No evaluation for the current version"),
+      h("h2", {}, loan.readiness_reason === "DISCLOSURE_HOLD" ? "Waiting for the latest disclosure" : "The checks haven't been run on this version yet"),
       h("p", {}, loan.blocking_reasons[0]?.message || "The deterministic arbiter has not evaluated this version yet."),
-      canRun ? h("button", { type: "button", class: "btn btn-primary", onclick: runEval }, `Evaluate version ${loan.version}`) : null));
+      canRun ? h("button", { type: "button", class: "btn btn-primary", onclick: runEval }, `Run the checks (version ${loan.version})`) : null));
     return;
   }
   mount(panel, loading("Loading evaluation"));
@@ -70,30 +70,30 @@ export async function render({ api, me, loan, panel, loanId, reload, setBusy, go
   mount(panel,
     h("div", { class: "eval-head" },
       h("div", {}, pill(ev.status), " ", h("span", {}, `Evaluation of version ${ev.loan_version}`), ev.is_current ? null : h("span", { class: "pill pill-warn" }, "Not current")),
-      h("div", { class: "hint" }, `Rule pack ${ev.rule_pack_id} · ${ev.engine_version} · as of ${ev.as_of} · result `, mono(shortHash(ev.result_hash, 12), ev.result_hash))),
+      tech(h("div", { class: "hint" }, `Rule pack ${ev.rule_pack_id} · ${ev.engine_version} · as of ${ev.as_of} · result `, mono(shortHash(ev.result_hash, 12), ev.result_hash)))),
     h("div", { class: "figures" },
-      figure("Required tolerance cure", money(ev.amounts.trid_cure_minor),
-        `${money(cure.zero_tolerance_minor)} zero-tolerance + ${money(cure.ten_percent_excess_minor)} ten-percent excess`,
-        cure.shortfall_minor ? "block" : "ok", cure.shortfall_minor ? `Shortfall ${money(cure.shortfall_minor)}` : "Fully credited"),
-      figure("Finance-charge understatement", money(ev.amounts.finance_charge_understatement_minor),
-        "A separate disclosure accuracy issue. It is not part of the tolerance cure.",
-        fc?.status === "FAIL" ? "block" : "ok", fc ? titleCase(fc.status) : "—"),
+      figure("Refund owed to the borrower (cure)", money(ev.amounts.trid_cure_minor),
+        `${money(cure.zero_tolerance_minor)} from fees that couldn't change + ${money(cure.ten_percent_excess_minor)} over the 10% allowance`,
+        cure.shortfall_minor ? "block" : "ok", cure.shortfall_minor ? `Still owed ${money(cure.shortfall_minor)}` : "Fully credited"),
+      figure("Finance charge understated by", money(ev.amounts.finance_charge_understatement_minor),
+        "The disclosure shows less borrowing cost than the real amount. Up to $100 is allowed. Separate from the refund.",
+        fc?.status === "FAIL" ? "block" : "ok", fc ? (fc.status === "FAIL" ? "Must be corrected" : fc.status === "PASS" ? "Within the allowed amount" : titleCase(fc.status)) : "—"),
       figure("APR", `${apr.original_pct ?? "—"}% → ${apr.computed_pct ?? "—"}%`,
-        `Disclosed vs recomputed · Δ ${apr.delta_pp ?? "—"} pp`, apr.regular_check === "PASS" ? "ok" : "block",
-        apr.regular_check ? `Tolerance check ${titleCase(apr.regular_check)}` : "")),
+        `Shown on the disclosure → recalculated · changed by ${apr.delta_pp ?? "—"} points (1/8 point allowed)`, apr.regular_check === "PASS" ? "ok" : "block",
+        apr.regular_check ? (apr.regular_check === "PASS" ? "Within the allowed range" : "Outside the allowed range") : "")),
     discrepancyBreakdown(loan, ev),
     h("div", { class: "action-row" },
-      canPropose ? h("button", { type: "button", class: "btn btn-primary", onclick: proposeCorrection }, "Prepare correction proposal") : null,
-      me.actions.includes("evaluation.run") ? h("button", { type: "button", class: "btn", onclick: runEval }, `Re-evaluate version ${loan.version}`) : null,
-      h("p", { class: "hint" }, "All figures come from the deterministic arbiter. Agents and humans can propose corrections; nothing changes until a separate approver approves.")),
-    section("Findings", h("div", { class: "findings" }, ev.findings.map(findingCard))),
-    section("Evaluation history", table({ caption: "Evaluations", columns: [
+      canPropose ? h("button", { type: "button", class: "btn btn-primary", onclick: proposeCorrection }, "Propose the fix") : null,
+      me.actions.includes("evaluation.run") ? h("button", { type: "button", class: "btn", onclick: runEval }, `Run the checks again (version ${loan.version})`) : null,
+      h("p", { class: "hint" }, "Every number here is calculated by fixed rules, not AI. Proposing the fix changes nothing until a different person approves it.")),
+    tech(section("Rule-by-rule results", h("div", { class: "findings" }, ev.findings.map(findingCard)))),
+    tech(section("Evaluation history", table({ caption: "Evaluations", columns: [
       { label: "Evaluation", render: (e) => mono(e.evaluation_id) },
       { label: "Version", render: (e) => `v${e.loan_version}` },
       { label: "Status", render: (e) => pill(e.status) },
       { label: "Result hash", render: (e) => mono(shortHash(e.result_hash, 12), e.result_hash) },
       { label: "At", render: (e) => when(e.created_at) },
-    ], rows: history.items })));
+    ], rows: history.items }))));
 
   async function runEval() {
     try {
@@ -108,10 +108,11 @@ export async function render({ api, me, loan, panel, loanId, reload, setBusy, go
     let preview;
     try { preview = await api.correctionPreview(loanId); } catch (err) { setBusy(false); toast(err.message, "block"); return; }
     if (!preview.suggested_ops.length) { setBusy(false); toast("The arbiter has no correction to propose for this version.", "info"); return; }
-    const reason = h("textarea", { class: "input", rows: "2", maxlength: "300" }, "Apply arbiter-computed cure and corrected disclosed terms.");
+    const reason = h("textarea", { class: "input", rows: "2", maxlength: "300" }, "Credit the borrower the refund Verdict calculated and correct the disclosed terms.");
     const pp = preview.policy_preview;
-    const choice = await dialog({ title: "Correction proposal", wide: true, body: h("div", {},
-      h("p", {}, `Bound to version ${preview.expected_version} and evaluation `, mono(preview.evaluation_id), ". It will wait for a separate human approver."),
+    const choice = await dialog({ title: "Propose the fix", wide: true, body: h("div", {},
+      h("p", {}, "These are the exact changes Verdict calculated. Nothing changes until a different person approves them."),
+      tech(h("p", { class: "hint" }, `Bound to version ${preview.expected_version} and evaluation `, mono(preview.evaluation_id), ".")),
       changesTable(pp?.changes || []),
       pp && !pp.allowed ? h("div", { class: "notice notice-warn" }, "Policy preview: ", (pp.reasons || []).join(", ")) : null,
       field({ label: "Reason", id: "prop-reason", input: reason })),
@@ -121,7 +122,7 @@ export async function render({ api, me, loan, panel, loanId, reload, setBusy, go
     try {
       const p = await api.propose(loanId, { action_type: "CORRECTION", expected_version: preview.expected_version, evaluation_id: preview.evaluation_id,
         ops: preview.suggested_ops, reason: reason.value }, newKey("prop"));
-      toast(`Proposal ${p.proposal_id} is pending review.`, "ok");
+      toast("Fix proposed. It now waits for a different person to approve it.", "ok");
       go(`#/loans/${loanId}/proposals`);
     } catch (err) {
       if (err.code === "POLICY_DENIED") toast(`Blocked by policy: ${(err.details.reasons || []).join(", ")}`, "block");

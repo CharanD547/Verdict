@@ -483,6 +483,24 @@ dialog.dialog::backdrop { background: rgba(4, 6, 9, 0.72); backdrop-filter: blur
 .step-n { color: var(--brass); font-size: 0.8rem; }
 .step-featured { border-color: rgba(201, 164, 107, 0.45); }
 
+/* ---- plain mode: technical details hidden until "Technical details" is on ---- */
+body.simple .tech { display: none !important; }
+.tech-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; border-radius: 8px;
+  color: var(--muted); font-size: 0.82rem; cursor: pointer; white-space: nowrap; }
+.tech-toggle:hover { color: var(--ink); background: var(--surface-2); }
+.tech-toggle input { width: 16px; height: 16px; accent-color: var(--brass); margin: 0; }
+.identity-pick { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px; }
+.role-help { grid-column: 1 / -1; margin: 2px 0 0; max-width: 360px; color: var(--muted); font-size: 0.74rem; line-height: 1.35; }
+
+/* "What happens next" banner on every loan */
+.next-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px;
+  border: 1px solid rgba(201, 164, 107, 0.4); border-radius: var(--radius); background: var(--surface); padding: 20px 22px; }
+.next-banner:empty { display: none; }
+.next-text { display: grid; gap: 8px; max-width: 760px; }
+.next-text h2 { font-size: 1.15rem; line-height: 1.35; }
+.next-problems { margin: 0; padding-left: 1.1em; color: var(--ink-2); display: grid; gap: 4px; }
+.next-problems li::marker { color: var(--crimson); }
+
 /* ---- responsive --------------------------------------------------------- */
 @media (max-width: 1100px) {
   .figures { grid-template-columns: 1fr; }

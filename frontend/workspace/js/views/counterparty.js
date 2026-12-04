@@ -10,7 +10,7 @@ export async function render({ api, me, outlet, params, onCleanup, go }) {
   onCleanup(() => fresh.destroy());
   mount(outlet, h("div", { class: "page" },
     h("div", { class: "page-head" },
-      h("div", {}, h("p", { class: "eyebrow" }, "Counterparty portal · simulated organization"), h("h1", {}, params[0] ? "Evidence request" : "Task inbox"),
+      h("div", {}, h("p", { class: "eyebrow" }, "Counterparty portal · simulated organization"), h("h1", {}, params[0] ? "Document request" : "Requests for you"),
         h("p", { class: "lede-sm" }, `You act for ${me.organization_id}. You see only requests assigned to your organization and only the fields they permit. You cannot see or change the lender's loan file.`)),
       fresh.el),
     body));
@@ -74,7 +74,7 @@ export async function render({ api, me, outlet, params, onCleanup, go }) {
     form.append(h("div", { class: "form-actions" }, btn), out);
 
     mount(body,
-      h("nav", { class: "crumbs", "aria-label": "Breadcrumb" }, h("a", { href: "#/counterparty" }, "Task inbox"), " / ", titleCase(t.kind)),
+      h("nav", { class: "crumbs", "aria-label": "Breadcrumb" }, h("a", { href: "#/counterparty" }, "Requests for you"), " / ", titleCase(t.kind)),
       section(titleCase(t.kind), kv([["Task", mono(t.task_id)], ["State", pill(t.state)], ["Loan reference", t.loan_ref], ["Expires", when(t.expires_at)],
         ["Instructions", t.instructions || "—"], ["Permitted fields", t.permitted_fields.join(", ")]]),
       h("p", { class: "notice notice-info" }, "Your submission is recorded as untrusted counterparty evidence. The lender's deterministic arbiter re-evaluates the loan; you cannot change committed values.")),
