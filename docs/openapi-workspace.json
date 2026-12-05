@@ -683,6 +683,60 @@
             "title": "Actionable By Me",
             "type": "boolean"
           },
+          "available_operations": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Available Operations",
+            "type": "array"
+          },
+          "blockers": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
+          "disclosure_of_record_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disclosure Of Record State"
+          },
+          "disclosure_reasons": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Disclosure Reasons",
+            "type": "array"
+          },
+          "disclosure_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disclosure State"
+          },
+          "missing_information": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Information",
+            "type": "array"
+          },
           "next_action": {
             "anyOf": [
               {
@@ -693,6 +747,50 @@
               }
             ],
             "title": "Next Action"
+          },
+          "next_action_for_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Action For Role"
+          },
+          "required_evaluation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Evaluation Id"
+          },
+          "required_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Version"
+          },
+          "responsible_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsible Role"
           },
           "stage": {
             "title": "Stage",
@@ -1376,9 +1474,40 @@
       "Finding": {
         "additionalProperties": true,
         "properties": {
+          "amount_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Minor"
+          },
+          "applicability": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applicability"
+          },
           "blocking": {
             "title": "Blocking",
             "type": "boolean"
+          },
+          "evidence_refs": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence Refs",
+            "type": "array"
           },
           "finding_id": {
             "anyOf": [
@@ -1391,9 +1520,43 @@
             ],
             "title": "Finding Id"
           },
+          "inputs": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Inputs",
+            "type": "object"
+          },
+          "intermediates": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Intermediates",
+            "type": "object"
+          },
           "rule_id": {
             "title": "Rule Id",
             "type": "string"
+          },
+          "rule_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Version"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Severity"
           },
           "state": {
             "anyOf": [
@@ -2071,6 +2234,17 @@
           "demo_mode": {
             "title": "Demo Mode",
             "type": "boolean"
+          },
+          "event_cursor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Cursor"
           },
           "external_ref": {
             "title": "External Ref",
@@ -2971,6 +3145,86 @@
         "title": "StaffInvite",
         "type": "object"
       },
+      "SubmissionReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "applied_to_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied To Version"
+          },
+          "fields": {
+            "additionalProperties": true,
+            "title": "Fields",
+            "type": "object"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "receipt_source": {
+            "const": "SERVER_RECORD",
+            "title": "Receipt Source",
+            "type": "string"
+          },
+          "received_at": {
+            "title": "Received At",
+            "type": "string"
+          },
+          "simulated_counterparty": {
+            "title": "Simulated Counterparty",
+            "type": "boolean"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "submission_id": {
+            "title": "Submission Id",
+            "type": "string"
+          },
+          "submitted_by": {
+            "title": "Submitted By",
+            "type": "string"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          },
+          "task_state": {
+            "title": "Task State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "submission_id",
+          "task_id",
+          "kind",
+          "state",
+          "reasons",
+          "submitted_by",
+          "received_at",
+          "fields",
+          "task_state",
+          "receipt_source",
+          "simulated_counterparty"
+        ],
+        "title": "SubmissionReceipt",
+        "type": "object"
+      },
       "SubmissionRequest": {
         "additionalProperties": false,
         "properties": {
@@ -2984,6 +3238,113 @@
           "fields"
         ],
         "title": "SubmissionRequest",
+        "type": "object"
+      },
+      "TaskAccessRevocation": {
+        "additionalProperties": false,
+        "properties": {
+          "access_revoked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Revoked At"
+          },
+          "already_revoked": {
+            "title": "Already Revoked",
+            "type": "boolean"
+          },
+          "audit_receipt": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audit Receipt"
+          },
+          "invitations_revoked": {
+            "title": "Invitations Revoked",
+            "type": "integer"
+          },
+          "membership_deactivated": {
+            "default": false,
+            "title": "Membership Deactivated",
+            "type": "boolean"
+          },
+          "principal_id": {
+            "title": "Principal Id",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "revoked": {
+            "title": "Revoked",
+            "type": "boolean"
+          },
+          "sessions_revoked": {
+            "title": "Sessions Revoked",
+            "type": "integer"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "submissions_preserved": {
+            "title": "Submissions Preserved",
+            "type": "integer"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "principal_id",
+          "state",
+          "revoked",
+          "already_revoked",
+          "sessions_revoked",
+          "invitations_revoked",
+          "submissions_preserved"
+        ],
+        "title": "TaskAccessRevocation",
+        "type": "object"
+      },
+      "TaskAccessRevoke": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "title": "TaskAccessRevoke",
         "type": "object"
       },
       "TaskRequest": {
@@ -4759,7 +5120,7 @@
         ]
       },
       "post": {
-        "description": "Create a persistent synthetic fixed-rate purchase loan in a workspace organization.",
+        "description": "Create a persistent synthetic fixed-rate purchase loan in a workspace organization or an isolated demo session.",
         "operationId": "create_loan_v1_loans_post",
         "parameters": [
           {
@@ -7836,6 +8197,84 @@
         ]
       }
     },
+    "/v1/tasks/{task_id}/access/revoke": {
+      "post": {
+        "description": "End the counterparty's access to this request. Records, submissions and audit stay intact.",
+        "operationId": "revoke_task_access_v1_tasks__task_id__access_revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/TaskAccessRevoke"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskAccessRevocation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
+          }
+        },
+        "security": [
+          {
+            "VerdictBearer": []
+          },
+          {
+            "VerdictWorkspaceCookie": []
+          }
+        ],
+        "summary": "Revoke Task Access",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
     "/v1/tasks/{task_id}/submissions": {
       "post": {
         "operationId": "submit_task_v1_tasks__task_id__submissions_post",
@@ -7915,6 +8354,75 @@
           }
         ],
         "summary": "Submit Task",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/v1/tasks/{task_id}/submissions/{submission_id}": {
+      "get": {
+        "operationId": "read_submission_receipt_v1_tasks__task_id__submissions__submission_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionReceipt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
+          }
+        },
+        "security": [
+          {
+            "VerdictBearer": []
+          },
+          {
+            "VerdictWorkspaceCookie": []
+          }
+        ],
+        "summary": "Read Submission Receipt",
         "tags": [
           "tasks"
         ]

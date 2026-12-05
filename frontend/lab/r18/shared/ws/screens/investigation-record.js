@@ -2,11 +2,19 @@
  * corrections and audit history. The screen owns state and event wiring; these
  * tabs receive their data and the already-derived workflow actions. */
 import {
-  badge, can, comp, dateTime, esc, isStale, plainMoney, percent, plural,
-  proposalChanges, shortDate, titleCase, toneFor,
+  api, badge, busy, can, comp, dateTime, errorNotice, esc, isStale, me, notice,
+  plainMoney, percent, plural, proposalChanges, readinessLabel, sheet, shortDate,
+  titleCase, toast, toneFor,
 } from "../core.js";
-import { taskFields } from "../../../../r7/core/contracts.js";
+import { taskFields } from "../../../lib/contracts.js";
 import { actionLabel, receiptMarkup, taskName } from "../presentation.js";
+import { disclosureGate } from "../guidance.js";
+
+/* The screen owns routing; a record action that changes the case asks it to
+ * re-read rather than maintaining a second copy of the case here. */
+let caseReload = null;
+export function setCaseReload(fn) { caseReload = fn; }
+const reloadCase = (tab) => caseReload?.(tab);
 
 function documentPanel(doc, kind, loan) {
   if (!doc) {
@@ -48,6 +56,7 @@ export function documents(data) {
   const docs = data.loan.snapshot?.disclosures || {};
   const canUpload = can("artifact.upload") && !data.loan.workflow?.peer;
   return `<div class="docs${comp === "ledger" ? " docs--l" : ""}">
+    ${intakePanel(data)}
     <div class="docs__pair">
       ${documentPanel(docs.le, "Loan Estimate", data.loan)}
       ${documentPanel(docs.cd, "Closing Disclosure", data.loan)}
@@ -74,10 +83,91 @@ export function documents(data) {
   </div>`;
 }
 
+/* ── disclosure authority ───────────────────────────────────────────────── */
+
+const INTAKE = {
+  APPLIED: ["Applied", "ok", "This upload governs the loan and changed its version."],
+  EVIDENCE_ONLY: ["Evidence only", "warn", "Recorded on the case, but it did not govern the loan."],
+  REJECTED: ["Refused", "bad", "The server refused this upload."],
+  QUARANTINED: ["Processing", "info", "Accepted and waiting on the server's intake worker."],
+  PENDING: ["Queued", "info", "Accepted and not processed yet."],
+  FAILED: ["Failed", "bad", "Intake did not complete for this file."],
+};
+
+const intakeLabel = (state) => INTAKE[String(state || "").toUpperCase()] || [titleCase(String(state || "received")), "mute", "Reported by the server."];
+const intakeBadge = (state) => {
+  const [label, tone] = intakeLabel(state);
+  return badge(label, tone);
+};
+
+/* What was uploaded is not the same as what is on the record. Three server
+ * reads stay distinct here: the newest attempt, the document that governs, and
+ * whether the case is actually held. */
+function intakePanel(data) {
+  const workflow = data.loan.workflow || {};
+  const gate = disclosureGate(data.loan);
+  const artifacts = data.artifacts || [];
+  const reasons = workflow.disclosure_reasons || [];
+  const record = gate.record || null;
+  const attempt = gate.attempt || null;
+  const held = gate.held;
+
+  let line;
+  if (held && !record) {
+    line = "No accepted document governs this case. The attempts below are the server's own record of why the case is held.";
+  } else if (held && record) {
+    line = `The case is held while the document of record (${readinessSafe(record)}) is unresolved. A newer upload has not replaced it.`;
+  } else if (gate.refused && record === "APPLIED") {
+    line = "The latest upload was refused. The closing disclosure already on record remains in force, so the refusal does not hold the case.";
+  } else if (record === "APPLIED") {
+    line = "The closing disclosure on record is applied. The case is not held on intake.";
+  } else if (!artifacts.length) {
+    line = "No disclosure upload has been received for this case yet.";
+  } else {
+    line = "The server has not applied a disclosure of record for this case.";
+  }
+
+  return `<section class="intake" aria-label="Disclosure authority">
+    <header class="intake__head">
+      <div><p class="kicker">Disclosure authority</p>
+        <h2>${esc(held ? "Held on intake" : gate.refused ? "Latest attempt refused" : "The document of record")}</h2></div>
+      <dl class="intake__states">
+        <div><dt>Case</dt><dd>${esc(readinessLabel(data.loan.readiness))}</dd></div>
+        <div><dt>Latest attempt</dt><dd>${attempt ? intakeBadge(attempt) : `<span class="fine">none</span>`}</dd></div>
+        <div><dt>Document of record</dt><dd>${record ? intakeBadge(record) : `<span class="fine">none</span>`}</dd></div>
+      </dl>
+    </header>
+    <p class="intake__line">${esc(line)}</p>
+    ${reasons.length ? `<ul class="intake__reasons">${reasons.map((reason) => `<li>${esc(reason)}</li>`).join("")}</ul>` : ""}
+    ${artifacts.length ? `<div class="intake__register">
+      <table class="dt dt--intake">
+        <caption class="sr-only">Disclosure uploads and their server-reported intake state</caption>
+        <thead><tr><th>Received</th><th>File</th><th>Intake state</th><th class="num">Applied to</th><th>Server reason</th></tr></thead>
+        <tbody>${artifacts.map((artifact) => `<tr>
+          <td data-label="Received">${esc(dateTime(artifact.received_at))}</td>
+          <td data-label="File"><span class="mono">${esc(artifact.artifact_id)}</span><span class="fine">${esc(artifact.kind || "")} · ${esc(artifact.mime || "")} · ${esc(artifact.field_count ?? 0)} fields</span></td>
+          <td data-label="Intake state">${intakeBadge(artifact.state)}</td>
+          <td data-label="Applied to" class="num">${artifact.applied_to_version != null ? `v${esc(artifact.applied_to_version)}` : "—"}</td>
+          <td data-label="Server reason" class="fine">${esc(artifact.reason || intakeLabel(artifact.state)[2])}</td>
+        </tr>`).join("")}</tbody>
+      </table>
+    </div>` : ""}
+    <p class="fine">The newest upload is not always the document that governs. Only a document the server did not refuse may govern the loan; only an applied one may be superseded.</p>
+  </section>`;
+}
+
+const readinessSafe = (value) => titleCase(String(value || "").replace(/_/g, " "));
+
 /* ── requests ───────────────────────────────────────────────────────────── */
 
 function submissionReceipt(task) {
-  return receiptMarkup(task.submissions, { empty: "No submission has been received for this request." });
+  const submissions = task.submissions || [];
+  if (!submissions.length) return `<p class="fine">No submission has been received for this request.</p>`;
+  return `${receiptMarkup(submissions, { empty: "No submission has been received for this request." })}
+    <div class="receipt__actions">${submissions.map((submission) => `<button class="btn btn--quiet" type="button"
+      data-receipt="${esc(submission.receipt_url || "")}" data-task="${esc(task.task_id)}"
+      data-submission="${esc(submission.submission_id || "")}">Read receipt · ${esc(submission.submission_id || "submission")}</button>`).join("")}</div>
+    <p class="fine">Receipts are read from the server's own route, so any authorised session can reopen them.</p>`;
 }
 
 export function requests(data, actions) {
@@ -87,17 +177,19 @@ export function requests(data, actions) {
         <p>A counterparty receives one request and the fields the server permits. The code is shown once and is never delivered by Verdict.</p></div>
       ${actions.request ? `<button class="btn btn--primary" type="button" data-action="request">${esc(actionLabel("REQUEST_EVIDENCE"))}</button>` : ""}
     </header>
-    ${data.tasks.length ? data.tasks.map((task) => `<article class="req">
+    ${data.tasks.length ? data.tasks.map((task) => `<article class="req${task.access_revoked ? " req--revoked" : ""}">
       <div class="req__head">
         <div><h3>${esc(taskName(task))}</h3><p class="fine">${esc(task.task_id)} · assigned to ${esc(task.assignee_principal_id || "—")}</p></div>
-        <div class="req__state">${badge(titleCase(task.state), toneFor(task.state))}<span class="fine">expires ${esc(shortDate(task.expires_at))}</span></div>
+        <div class="req__state">${task.access_revoked ? badge("Access revoked", "bad") : badge(titleCase(task.state), toneFor(task.state))}<span class="fine">${task.access_revoked ? `revoked ${esc(shortDate(task.access_revoked_at))}` : `expires ${esc(shortDate(task.expires_at))}`}</span></div>
       </div>
+      ${task.access_revoked ? `<p class="req__revoked">The closing team ended this counterparty's access. Every submission below is preserved on the case and remains readable here.</p>` : ""}
       <div class="req__fields">
         <p class="panel__k">Permitted fields</p>
         <p class="mono fine">${esc((task.permitted_fields || Object.keys(taskFields(task.kind))).join(" · "))}</p>
         <p class="fine">Finding: ${esc(task.finding_id || "not linked to one finding")} · expected version ${esc(task.expected_version ?? "—")}</p>
       </div>
       ${submissionReceipt(task)}
+      ${revokeControl(task, data.loan)}
     </article>`).join("")
       : `<div class="quiet quiet--box"><p>No evidence requested on this case.</p>
         <p class="fine">Use a request when a finding needs independent confirmation. It does not change the lender's figures; that needs a separate correction and approval.</p></div>`}
@@ -126,7 +218,8 @@ export function correction(data, actions) {
           <p>${pending.length ? "The figures below are proposals, not applied values. A different account must decide." : settled ? "No further action is assigned. The record may move to external review; Verdict does not release funds." : evidenceOnly ? "The server's correction preview changes nothing: the recorded cure credit already equals the required cure. Request the missing evidence instead of proposing a no-op." : noCure ? "The recorded cure credit already equals the required cure. A readiness proposal is the next step; there is no fee operation to propose." : "The server computes the operations. You provide the reason; the approver sees both versions."}</p></div>
         ${(ready || canPrepare || actions.request) && !pending.length ? `<div class="corr__buttons">
           ${ready ? `<button class="btn" type="button" data-action="ready">${esc(actionLabel("PROPOSE_READY_FOR_EXTERNAL_REVIEW"))}</button>` : ""}
-          ${actions.request ? `<button class="btn btn--primary" type="button" data-action="request">${esc(actionLabel("REQUEST_EVIDENCE"))}</button>` : noCure ? "" : `<button class="btn btn--primary" type="button" data-action="prepare">${esc(actionLabel("PROPOSE_CORRECTION"))}</button>`}
+          ${actions.request ? `<button class="btn" type="button" data-action="request">${esc(actionLabel("REQUEST_EVIDENCE"))}</button>` : ""}
+          ${canPrepare && !noCure ? `<button class="btn btn--primary" type="button" data-action="prepare">${esc(actionLabel("PROPOSE_CORRECTION"))}</button>` : ""}
         </div>` : pending.length ? `<p class="fine">A second proposal cannot be prepared against this version while an independent decision is pending.</p>` : ""}
       </header>
       <div class="corr__brief" aria-label="Current financial picture">
@@ -238,3 +331,101 @@ export function history(data) {
   </div>`;
 }
 
+
+/* ── counterparty access revocation ─────────────────────────────────────── */
+
+/* Offered only to an account the server reports as holding `task.revoke_access`
+ * (closing role, human only). This is not the authorization itself: the write
+ * is authorized again by the server, which is the boundary. */
+function revokeControl(task, loan) {
+  if (!can("task.revoke_access")) return "";
+  if (task.access_revoked || task.state === "EXPIRED") return "";
+  const count = (task.submissions || []).length;
+  return `<div class="req__foot">
+    <p class="fine">Ending access keeps the request's record, its submissions and its audit receipts.</p>
+    <button class="linkish linkish--danger" type="button" data-revoke="${esc(task.task_id)}"
+      data-kind="${esc(task.kind)}" data-case="${esc(loan.external_ref || "")}"
+      data-assignee="${esc(task.assignee_principal_id || "")}" data-submissions="${esc(count)}"
+      data-state="${esc(task.state)}">Revoke access</button>
+  </div>`;
+}
+
+function revokeSheet(button) {
+  const data = button.dataset;
+  const name = taskName({ kind: data.kind, state: data.state });
+  const count = Number(data.submissions || 0);
+  sheet({
+    title: "Revoke access to this request?",
+    width: "620px",
+    body: `<dl class="corr__figs">
+        <div><dt>Request</dt><dd class="mono">${esc(data.revoke)}</dd></div>
+        <div><dt>Case</dt><dd>${esc(data.case || "—")}</dd></div>
+        <div><dt>Counterparty</dt><dd class="mono">${esc(data.assignee || "—")}</dd></div>
+        <div><dt>Submissions preserved</dt><dd class="num">${esc(count)}</dd></div>
+      </dl>
+      <p><b>${esc(name)}</b> can no longer be read or submitted to by that account. The request ends as <span class="mono">EXPIRED</span> and is reported as revoked, not merely lapsed.</p>
+      <p>What stays: the ${esc(plural(count, "submission"))} already received, the loan and its version history, and every audit receipt. Lender staff keep reading all of it.</p>
+      <p class="fine">If the account exists only for this request, the server also deactivates it and revokes its sessions. An organisation-level counterparty keeps its other requests and stays signed in.</p>
+      <label class="field"><span>Reason (optional, recorded in the audit receipt)</span>
+        <input name="reason" maxlength="200" placeholder="Request withdrawn by the closing team"></label>`,
+    confirm: "Revoke access",
+    tone: "danger",
+    onConfirm: async ({ dialog }) => {
+      const reason = dialog.querySelector('[name="reason"]')?.value.trim() || null;
+      const result = await api.revokeTaskAccess(data.revoke, { reason });
+      if (result.already_revoked) {
+        toast("This request had already been revoked", "warn");
+      } else {
+        toast("Access revoked on the server", "warn");
+      }
+      sheet({
+        title: result.already_revoked ? "Access was already revoked" : "Access revoked",
+        body: `<p>${result.already_revoked
+          ? "The server reports this request was already revoked, so nothing further was written. Its record is unchanged."
+          : "The server ended this counterparty's access and appended a receipt to the audit chain. No financial figure changed."}</p>
+          <dl class="corr__figs">
+            <div><dt>Request</dt><dd class="mono">${esc(result.task_id || data.revoke)}</dd></div>
+            <div><dt>State</dt><dd>${badge(titleCase(result.state || "EXPIRED"), "mute")}</dd></div>
+            <div><dt>Submissions preserved</dt><dd class="num">${esc(result.submissions_preserved ?? count)}</dd></div>
+            <div><dt>Membership deactivated</dt><dd>${result.membership_deactivated ? "Yes — the account existed for this request" : "No — the account keeps its other work"}</dd></div>
+            <div><dt>Sessions revoked</dt><dd class="num">${esc(result.sessions_revoked ?? 0)}</dd></div>
+            <div><dt>Invitations withdrawn</dt><dd class="num">${esc(result.invitations_revoked ?? 0)}</dd></div>
+          </dl>
+          <p class="fine">${result.access_revoked_at ? `Revoked ${esc(dateTime(result.access_revoked_at))}. ` : ""}The counterparty cannot read or submit to this request; unrelated tasks are untouched.</p>
+          ${result.audit_receipt ? `<details class="tech"><summary>Audit receipt</summary><pre>${esc(JSON.stringify(result.audit_receipt, null, 2))}</pre></details>` : ""}`,
+        cancel: "Close",
+        closeOnly: true,
+      });
+      await reloadCase("requests");
+    },
+  });
+}
+
+/* ── record controls ────────────────────────────────────────────────────── */
+
+export function wireRecord() {
+  document.querySelectorAll("[data-receipt]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const url = button.dataset.receipt || `/v1/tasks/${encodeURIComponent(button.dataset.task)}/submissions/${encodeURIComponent(button.dataset.submission)}`;
+      await busy(button, async () => {
+        try {
+          const receipt = await api.receipt(url);
+          sheet({
+            title: "Server receipt",
+            width: "680px",
+            body: `<p class="fine">Read from the server's receipt route for request <span class="mono">${esc(button.dataset.task)}</span>. It is not a copy kept by this browser, so a fresh session can reopen it.</p>
+              ${receiptMarkup([receipt])}`,
+            cancel: "Close",
+            closeOnly: true,
+          });
+        } catch (error) {
+          sheet({ title: "Receipt not available", body: errorNotice(error), cancel: "Close", closeOnly: true });
+        }
+      });
+    });
+  });
+
+  document.querySelectorAll("[data-revoke]").forEach((button) => {
+    button.addEventListener("click", () => revokeSheet(button));
+  });
+}

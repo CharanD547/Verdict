@@ -141,11 +141,11 @@ def test_pages_carry_a_strict_policy_and_only_the_bridge_may_be_framed(env):
     assert page.headers["referrer-policy"] == "no-referrer" and "payment=()" in page.headers["permissions-policy"]
     bridge = c.get("/workspace/bridge/action-bridge.html").headers["content-security-policy"]
     assert f"frame-ancestors 'self' {INSURER_O} http://*:8083" in bridge
-    # The film's one inline script is allowed by its hash, not by 'unsafe-inline'.
-    html = (ROOT / "frontend" / "v3-performance" / "index.html").read_text(encoding="utf-8")
+    # An inline script is allowed by its hash, not by 'unsafe-inline' (the film page is legacy and not shipped).
+    html = (ROOT / "frontend" / "signin.html").read_text(encoding="utf-8")
     body = re.search(r"<script>(.*?)</script>", html, re.DOTALL).group(1)
     digest = base64.b64encode(hashlib.sha256(body.encode()).digest()).decode()
-    assert f"'sha256-{digest}'" in c.get("/v3-performance/").headers["content-security-policy"]
+    assert f"'sha256-{digest}'" in c.get("/signin.html").headers["content-security-policy"]
     # JSON responses get the transport headers but no page policy; the sandbox worker keeps its own.
     api = c.get("/healthz")
     assert "content-security-policy" not in api.headers and api.headers["referrer-policy"] == "no-referrer"

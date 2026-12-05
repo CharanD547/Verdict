@@ -27,6 +27,9 @@ export class Api {
     this.base = base;
     this.token = token;
     this.onAuthLost = onAuthLost;
+    // Served by the API itself: the workspace session is an HttpOnly cookie, and the API rejects a browser
+    // write without `X-Verdict-Request: 1`. A peer site or the lab loads us cross-origin and must never send it.
+    this.cookies = base === "";
   }
 
   async request(method, path, { body, headers = {}, signal, auth = true, bearer = null } = {}) {
@@ -34,11 +37,12 @@ export class Api {
     const tok = bearer || (auth ? this.token() : null);
     if (tok) h.Authorization = `Bearer ${tok}`;
     if (body !== undefined) h["Content-Type"] = "application/json";
+    if (this.cookies && method !== "GET" && method !== "HEAD") h["X-Verdict-Request"] = "1";
     let res;
     try {
-      // Bearer tokens only: no cookie (the agent runtime keeps BYOK setups in a loopback cookie) ever goes to the API.
+      // Bearer tokens only for demo sessions; the loopback workspace cookie never reaches a peer origin.
       res = await fetch(this.base + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), signal,
-        cache: "no-store", credentials: "omit" });
+        cache: "no-store", credentials: this.cookies ? "same-origin" : "omit" });
     } catch (e) {
       if (e.name === "AbortError") throw e;
       throw new ApiError({ kind: "network", message: "The control plane API is unreachable." });
@@ -64,6 +68,23 @@ export class Api {
   // ---- typed endpoints -------------------------------------------------------
   health() { return this.request("GET", "/healthz", { auth: false }); }
   createSession() { return this.request("POST", "/v1/demo/sessions", { auth: false }); }
+  /** Demo mode serves no /v1/demo/samples route in a workspace; 404 is the mode signal, 401 means demo + signed out. */
+  demoMode() {
+    return this.request("GET", "/v1/demo/samples", { auth: false }).then(() => true)
+      .catch((err) => err.status !== 404);
+  }
+  /** Restore a cookie session without firing the auth-lost path. */
+  sessionMe() { return this.request("GET", "/v1/me", { auth: false }); }
+  login(body) { return this.request("POST", "/v1/session/login", { auth: false, body }); }
+  logout() { return this.request("POST", "/v1/session/logout", { auth: false }); }
+  acceptInvitation(body) { return this.request("POST", "/v1/invitations/accept", { auth: false, body }); }
+  organization() { return this.get("/v1/organization"); }
+  members() { return this.get("/v1/organization/members"); }
+  inviteStaff(body) { return this.post("/v1/organization/invitations", body); }
+  createLoan(body, key) { return this.post("/v1/loans", body, { headers: idem(key) }); }
+  saveLoanEstimate(id, body, key) { return this.request("PATCH", "/v1/loans/" + enc(id), { body, headers: idem(key) }); }
+  updateLoanDraft(id, body, key) { return this.request("PATCH", `/v1/loans/${enc(id)}`, { body, headers: idem(key) }); }
+  receipt(taskId, submissionId) { return this.get(`/v1/tasks/${enc(taskId)}/submissions/${enc(submissionId)}`); }
   me() { return this.get("/v1/me"); }
   dashboard() { return this.get("/v1/dashboard"); }
   portfolio() { return this.get("/v1/portfolio"); }
@@ -84,6 +105,8 @@ export class Api {
   approvals(status) { return this.get(`/v1/approvals${status ? `?status=${enc(status)}` : ""}`); }
   loanTasks(id) { return this.get(`/v1/loans/${enc(id)}/tasks`); }
   createTask(id, body) { return this.post(`/v1/loans/${enc(id)}/tasks`, body); }
+  /** Workspace counterparties are invited per task: one task, one code, one scoped session. */
+  inviteCounterparty(id, body, key) { return this.post(`/v1/loans/${enc(id)}/counterparty-invitations`, body, { headers: idem(key) }); }
   assignedTasks() { return this.get("/v1/assigned-tasks"); }
   task(taskId) { return this.get(`/v1/tasks/${enc(taskId)}`); }
   taskKind(kind) { return this.get(`/v1/task-kinds/${enc(kind)}`); }
@@ -115,11 +138,15 @@ export class Api {
 
   /** Server-sent events over fetch (EventSource cannot send Authorization). Calls onEvent per event; resolves when closed. */
   async stream(loanId, { cursor = null, onEvent, signal }) {
-    const tok = this.token();
     const qs = new URLSearchParams({ wait: "55" });
     if (cursor !== null) qs.set("cursor", String(cursor));
+    // A workspace session is cookie-only: any Authorization header makes the API ignore the cookie and answer 401.
+    const headers = { Accept: "text/event-stream" };
+    const tok = this.token();
+    if (tok) headers.Authorization = `Bearer ${tok}`;
     const res = await fetch(`${this.base}/v1/loans/${enc(loanId)}/events?${qs}`, {
-      headers: { Accept: "text/event-stream", Authorization: `Bearer ${tok}` }, signal, cache: "no-store", credentials: "omit" });
+      headers, signal, cache: "no-store",
+      credentials: this.cookies ? "same-origin" : "omit" });
     if (!res.ok || !res.body) throw new ApiError({ kind: KIND_BY_STATUS[res.status] || "server", status: res.status });
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let buf = "";

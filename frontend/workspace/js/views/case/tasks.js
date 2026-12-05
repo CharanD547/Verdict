@@ -2,6 +2,9 @@ import { h, mount, money, pill, section, titleCase, when, who, mono, toast, dial
 import { errorState, loading } from "../../states.js";
 import { changesTable } from "./compliance.js";
 import { newKey } from "../../api.js";
+import { receiptButton } from "../../receipts.js";
+import { showCode } from "../team.js";
+import { session } from "../../session.js";
 
 const KIND_ROLE = { INSURANCE_BINDER: "insurance_peer", TITLE_FEE_REVISION: "title_peer" };
 
@@ -16,12 +19,46 @@ export async function render({ api, me, loan, panel, loanId, reload, setBusy, go
   } catch (err) { mount(panel, errorState(err, () => reload())); return; }
 
   const canCreate = loan.allowed_actions.includes("CREATE_TASK");
+  const workspace = session.data?.mode === "workspace";
   mount(panel,
-    canCreate ? section("Request evidence from a counterparty", createForm()) : null,
+    canCreate ? section("Request evidence from a counterparty", workspace ? inviteForm() : createForm()) : null,
     section("Counterparty tasks",
       h("p", { class: "hint" }, "Counterparties are simulated organizations. They see only the task and its permitted fields, never the loan file. Delivery is an in-app inbox; no email or message is sent."),
       tasks.items.length ? h("div", { class: "stack" }, [...tasks.items].reverse().map(taskCard))
         : h("p", { class: "empty-inline" }, "No counterparty tasks on this loan.")));
+
+  /** Workspace: the request and the counterparty's one-use access code are created together. */
+  function inviteForm() {
+    const kind = h("select", { class: "select" }, Object.keys(KIND_ROLE).map((k) => h("option", { value: k }, titleCase(k))));
+    const name = h("input", { class: "input", required: true, maxlength: "100", placeholder: "Northwind Title (simulated)" });
+    const feeKey = h("input", { class: "input", value: "title_settlement_fee", maxlength: "100" });
+    const feeField = field({ label: "Fee key", id: "t-fee-key", input: feeKey, hint: "The fee exactly as it appears on the current closing disclosure." });
+    const btn = h("button", { class: "btn btn-primary", type: "submit" }, "Create request and access code");
+    const sync = () => { feeField.hidden = kind.value !== "TITLE_FEE_REVISION"; };
+    kind.addEventListener("change", sync);
+    sync();
+    return h("form", { class: "form-grid", onsubmit: async (e) => {
+      e.preventDefault();
+      btn.disabled = true;
+      try {
+        const r = await api.inviteCounterparty(loanId, {
+          kind: kind.value, display_name: name.value.trim(), expires_in_seconds: 259200,
+          fee_key: kind.value === "TITLE_FEE_REVISION" ? feeKey.value.trim() : null,
+        }, newKey("cp"));
+        await showCode({ invitation_code: r.invitation_code, expires_at: r.expires_at, login_subject: r.login_subject });
+        toast("Request created. Send the code to the counterparty; it opens only this request.", "ok");
+        name.value = "";
+        reload({ quiet: true });
+      } catch (err) {
+        toast(err.code === "INVALID_TASK_FEE" ? "A title fee revision needs the fee key it corrects." : err.message, "block");
+      } finally { btn.disabled = false; }
+    } },
+    field({ label: "Evidence needed", id: "t-kind", input: kind }),
+    field({ label: "Counterparty name", id: "t-peer", input: name, hint: "A separate organization. They see this request and its permitted fields only." }),
+    feeField,
+    h("p", { class: "hint" }, "The code is shown once and expires with the request. The counterparty sets their own passphrase when they redeem it."),
+    h("div", { class: "form-actions" }, btn));
+  }
 
   function createForm() {
     const kind = h("select", { class: "select" }, Object.keys(KIND_ROLE).map((k) => h("option", { value: k }, titleCase(k))));
@@ -68,7 +105,8 @@ export async function render({ api, me, loan, panel, loanId, reload, setBusy, go
         h("p", {}, pill(s.state), " ", mono(s.submission_id), " · ", when(s.created_at), " · by ", who(s.submitted_by),
           s.applied_version ? ` · evidence applied at v${s.applied_version}` : "", s.reasons?.length ? ` · ${s.reasons.join(", ")}` : ""),
         h("pre", { class: "json" }, JSON.stringify(s.fields, null, 2)),
-        h("p", { class: "hint" }, "Recorded as untrusted counterparty evidence. It did not change committed loan values.")))) : null,
+        h("p", { class: "hint" }, "Recorded as untrusted counterparty evidence. It did not change committed loan values."),
+        h("div", { class: "form-actions" }, receiptButton(api, t.task_id, s.submission_id, "Server receipt"))))) : null,
       validatedFee && me.actions.includes("proposal.create") ? h("button", { class: "btn", onclick: () => proposeFee() }, "Propose CD fee correction from this evidence") : null);
   }
 

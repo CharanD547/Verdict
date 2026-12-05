@@ -17,7 +17,7 @@ from ..db import clock, dumps, execute, insert, loads, new_id, one
 from ..errors import Conflict, Invalid, NotFound
 from ..policy.firewall import TASK_KIND_ROLE, authorize, authorize_loan
 from . import audit, events, idempotency, quotas
-from .loans import Ctx, get_version, lock_loan, new_version
+from .loans import Ctx, get_version, lock_loan, new_version, page_rows
 
 PERMITTED_FIELDS: dict[str, dict[str, type | tuple[type, ...]]] = {
     "INSURANCE_BINDER": {
@@ -94,17 +94,18 @@ def create_request(conn, ctx: Ctx, loan_id: str, body: dict[str, Any], *, invite
     return _view(conn, ctx.tenant_id, task_id, peer=False)
 
 
-def _view(conn, tenant_id: str, task_id: str, *, peer: bool, restricted: bool = False) -> dict[str, Any]:
-    t = one(conn, "SELECT * FROM task WHERE tenant_id = :t AND task_id = :k", t=tenant_id, k=task_id)
-    loan = None if restricted else one(conn, "SELECT external_ref FROM loan WHERE tenant_id = :t AND loan_id = :l", t=tenant_id, l=t["loan_id"])
+def format_task(t: dict[str, Any], *, loan_ref: str | None, peer: bool, restricted: bool) -> dict[str, Any]:
+    """One projection for a counterparty task, shared by the single-task read and every list read model."""
     state = "EXPIRED" if t["state"] in ("CREATED", "INVITED") and clock.iso() > t["expires_at"] else t["state"]
     view = {
         "task_id": t["task_id"], "kind": t["kind"], "state": state, "permitted_fields": loads(t["permitted_fields_json"]),
+        # "access_revoked" separates a lender's administrative termination from an ordinary lapse.
+        "access_revoked": t.get("access_revoked_at") is not None, "access_revoked_at": t.get("access_revoked_at"),
         "instructions": t["instructions"], "expires_at": t["expires_at"],
         "simulated_counterparty": True,
     }
-    if loan is not None:
-        view["loan_ref"] = loan["external_ref"]
+    if loan_ref is not None:
+        view["loan_ref"] = loan_ref
     if restricted and t["invited_fee_key"] is not None:
         view["requested_fee_key"] = t["invited_fee_key"]
     if not peer:
@@ -112,20 +113,170 @@ def _view(conn, tenant_id: str, task_id: str, *, peer: bool, restricted: bool = 
     return view
 
 
+def submission_views(conn, tenant_id: str, task_ids: list[str], *, peer: bool) -> dict[str, list[dict[str, Any]]]:
+    """One submission projection for every task read, so a counterparty discovers its receipts from the task it
+    can already see: a fresh browser holds no submission ids or receipt URLs, and a receipt is useless if it can
+    only be reached by one. `peer` withholds the evidence fields the lender recorded."""
+    if not task_ids:
+        return {}
+    views: dict[str, list[dict[str, Any]]] = {}
+    rows = page_rows(conn, "SELECT * FROM task_submission WHERE tenant_id = :t AND task_id IN :ids ORDER BY created_at, submission_id",
+                     tenant_id, task_ids)
+    for s in rows:
+        views.setdefault(s["task_id"], []).append({
+            "submission_id": s["submission_id"], "state": s["state"], "reasons": loads(s["reasons_json"]),
+            "submitted_by": s["submitted_by"], "applied_version": s["applied_version"], "created_at": s["created_at"],
+            "receipt_url": f"/v1/tasks/{s['task_id']}/submissions/{s['submission_id']}",
+            **({} if peer else {"fields": loads(s["fields_json"])}),
+        })
+    return views
+
+
+def _view(conn, tenant_id: str, task_id: str, *, peer: bool, restricted: bool = False) -> dict[str, Any]:
+    t = one(conn, "SELECT * FROM task WHERE tenant_id = :t AND task_id = :k", t=tenant_id, k=task_id)
+    loan_ref = None
+    if not restricted:
+        loan = one(conn, "SELECT external_ref FROM loan WHERE tenant_id = :t AND loan_id = :l", t=tenant_id, l=t["loan_id"])
+        loan_ref = loan["external_ref"] if loan else None
+    view = format_task(t, loan_ref=loan_ref, peer=peer, restricted=restricted)
+    view["submissions"] = submission_views(conn, tenant_id, [task_id], peer=peer).get(task_id, [])
+    return view
+
+
 PEER_ROLES = ("title_peer", "insurance_peer")
 
 
 def peer_may_access(conn, principal, assignee_principal_id: str, *, task_id: str | None = None) -> bool:
-    """A counterparty task belongs to the assignee's organization: its people and its agents, same peer role only."""
+    """A counterparty task belongs to the assignee's organization: its people and its agents, same peer role only.
+
+    Two independent gates, both here so every peer read and write passes through them. A task whose access a
+    lender revoked is closed to the counterparty whatever credential is presented, and every other task the same
+    organization holds stays open. A credential bound to one task (`task_scope_id`) additionally has to belong to
+    an active task-scoped membership; an organization-level counterparty membership is never deactivated by a
+    revocation, because it may hold other requests.
+    """
     if principal.role not in PEER_ROLES:
         return False
+    if task_id is not None:
+        task = one(conn, "SELECT access_revoked_at FROM task WHERE tenant_id = :t AND task_id = :k",
+                   t=principal.tenant_id, k=task_id)
+        if task is None or task["access_revoked_at"] is not None:
+            return False
     if principal.task_scope_id is not None:
+        member = one(conn, "SELECT active, task_scope_id FROM membership WHERE tenant_id = :t AND principal_id = :p",
+                     t=principal.tenant_id, p=principal.principal_id)
+        if member is None or not member["active"] or member["task_scope_id"] != principal.task_scope_id:
+            return False
         return task_id == principal.task_scope_id and assignee_principal_id == principal.principal_id
     if assignee_principal_id == principal.principal_id:
         return True
     m = one(conn, "SELECT role, organization_id FROM membership WHERE tenant_id = :t AND principal_id = :p AND active = 1",
             t=principal.tenant_id, p=assignee_principal_id)
     return m is not None and m["role"] == principal.role and m["organization_id"] == principal.organization_id
+
+
+def submission_receipt(conn, ctx: Ctx, task_id: str, submission_id: str) -> dict[str, Any]:
+    """The server's record of one submission: what was accepted, when, and in what state.
+
+    Retrievable by the counterparty that submitted it from any fresh session, and by lender staff who can
+    read the loan. A different counterparty, or a submission under another task id, is indistinguishable
+    from one that does not exist. An expired task does not make its receipts unreadable.
+    """
+    t = one(conn, "SELECT loan_id, kind, state, expires_at FROM task WHERE tenant_id = :t AND task_id = :k",
+            t=ctx.tenant_id, k=task_id)
+    submission = one(conn, "SELECT * FROM task_submission WHERE tenant_id = :t AND task_id = :k AND submission_id = :s",
+                     t=ctx.tenant_id, k=task_id, s=submission_id)
+    if t is None or submission is None:
+        raise NotFound("submission not found")
+    peer = ctx.principal.role in PEER_ROLES
+    if peer:
+        # A task-bound credential is authorized for exactly one request: its scope must name this task. Role
+        # membership alone is not task authorization, so both checks are made before anything is returned.
+        if ctx.principal.task_scope_id is not None and ctx.principal.task_scope_id != task_id:
+            raise NotFound("submission not found")
+        if submission["submitted_by"] != ctx.principal.principal_id:
+            raise NotFound("submission not found")
+        if not peer_may_access(conn, ctx.principal, submission["submitted_by"], task_id=task_id):
+            raise NotFound("submission not found")
+        authorize(ctx.principal, "task.read_assigned")
+    else:
+        authorize_loan(ctx.principal, "task.read_any", t["loan_id"])
+    receipt = {
+        "submission_id": submission["submission_id"], "task_id": task_id, "kind": t["kind"],
+        "state": submission["state"], "reasons": loads(submission["reasons_json"]),
+        "submitted_by": submission["submitted_by"], "received_at": submission["created_at"],
+        "fields": loads(submission["fields_json"]), "applied_to_version": submission["applied_version"],
+        "task_state": "EXPIRED" if t["state"] in ("CREATED", "INVITED") and clock.iso() > t["expires_at"] else t["state"],
+        "receipt_source": "SERVER_RECORD", "simulated_counterparty": True,
+    }
+    if peer and ctx.principal.task_scope_id is not None:
+        receipt.pop("applied_to_version")
+    return receipt
+
+
+def revoke_access(ctx: Ctx, task_id: str, reason: str | None = None) -> dict[str, Any]:
+    """Administratively end a counterparty's access to one evidence request, keeping every record.
+
+    The permission is `task.revoke_access`, held by the closing role that issues these requests and by no
+    service principal. Only access to *this* task ends: the task becomes terminal (EXPIRED, plus
+    `access_revoked_at` so "revoked" is distinct from "lapsed") and `peer_may_access` refuses it from then on.
+    A membership that exists for other work, an organization-level counterparty assigned several requests,
+    stays active with its sessions intact, so unrelated authorized work continues; only a membership created for
+    this request alone (`task_scope_id` = this task) is deactivated, with its sessions and unaccepted invitation,
+    because it exists for nothing else. Submissions, the loan and the audit trail are untouched and stay
+    readable to lender staff. The same locks `submit` takes are taken in the same order (loan, then task, then
+    the membership), so a submission and a revocation cannot interleave into a half state: whichever runs second
+    sees the other's committed result. Repeating the call is safe and reports `already_revoked` instead of
+    writing a second audit entry.
+    """
+    with ctx.db.tx() as conn:
+        head = one(conn, "SELECT loan_id FROM task WHERE tenant_id = :t AND task_id = :k", t=ctx.tenant_id, k=task_id)
+        if head is None:
+            raise NotFound("task not found")
+        loan = lock_loan(conn, ctx.db, ctx.tenant_id, head["loan_id"])
+        authorize_loan(ctx.principal, "task.revoke_access", head["loan_id"])
+        t = one(conn, "SELECT * FROM task WHERE tenant_id = :t AND task_id = :k" + ctx.db.for_update(),
+                t=ctx.tenant_id, k=task_id)
+        peer = t["assignee_principal_id"]
+        member = one(conn, "SELECT active, task_scope_id FROM membership WHERE tenant_id = :t AND principal_id = :p"
+                     + ctx.db.for_update(), t=ctx.tenant_id, p=peer)
+        submissions = one(conn, "SELECT COUNT(*) AS n FROM task_submission WHERE tenant_id = :t AND task_id = :k",
+                          t=ctx.tenant_id, k=task_id)["n"]
+        now = clock.iso()
+        already = t["access_revoked_at"] is not None
+        dedicated = member is not None and member["task_scope_id"] == task_id
+        sessions_revoked = invitations_revoked = 0
+        envelope = None
+        if not already:
+            execute(conn, "UPDATE task SET state = 'EXPIRED', access_revoked_at = :n, updated_at = :n "
+                          "WHERE tenant_id = :t AND task_id = :k", n=now, t=ctx.tenant_id, k=task_id)
+            if dedicated:
+                execute(conn, "UPDATE membership SET active = 0 WHERE tenant_id = :t AND principal_id = :p",
+                        t=ctx.tenant_id, p=peer)
+                sessions_revoked = execute(conn, """UPDATE credential SET revoked = 1 WHERE tenant_id = :t AND principal_id = :p
+                                                    AND kind = 'session' AND revoked = 0""", t=ctx.tenant_id, p=peer)
+                invitations_revoked = execute(conn, """UPDATE workspace_invitation SET revoked_at = :n WHERE tenant_id = :t
+                                                        AND principal_id = :p AND accepted_at IS NULL AND revoked_at IS NULL""",
+                                               n=now, t=ctx.tenant_id, p=peer)
+            envelope = audit.append(conn, ctx.db, tenant_id=ctx.tenant_id, loan_id=t["loan_id"],
+                                    event_type="task.access_revoked", actor_ref=ctx.principal.ref(),
+                                    correlation_id=ctx.correlation_id,
+                                    details={"task_id": task_id, "principal_id": peer, "prior_state": t["state"],
+                                             "reason": reason, "membership_deactivated": dedicated,
+                                             "sessions_revoked": sessions_revoked,
+                                             "invitations_revoked": invitations_revoked, "submissions_preserved": submissions})
+            events.emit(conn, ctx.db, tenant_id=ctx.tenant_id, loan_id=t["loan_id"], event_type="task.access_revoked",
+                        loan_version=loan["current_version"], actor_ref=ctx.principal.ref(),
+                        correlation_id=ctx.correlation_id, causation_id=envelope["event_id"],
+                        payload={"task_id": task_id, "principal_id": peer})
+        return {
+            "task_id": task_id, "principal_id": peer, "state": "EXPIRED",
+            "access_revoked_at": t["access_revoked_at"] or (None if already else now),
+            "revoked": True, "already_revoked": already, "membership_deactivated": dedicated,
+            "sessions_revoked": sessions_revoked, "invitations_revoked": invitations_revoked,
+            "submissions_preserved": submissions, "reason": reason,
+            "audit_receipt": audit.receipt(envelope) if envelope else None,
+        }
 
 
 def get_task(ctx: Ctx, task_id: str) -> dict[str, Any]:
@@ -193,6 +344,10 @@ def submit(ctx: Ctx, task_id: str, body: dict[str, Any], idem_key: str | None) -
             raise NotFound("task not found")
         loan = lock_loan(conn, ctx.db, ctx.tenant_id, head["loan_id"])
         t = one(conn, "SELECT * FROM task WHERE tenant_id = :t AND task_id = :k" + ctx.db.for_update(), t=ctx.tenant_id, k=task_id)
+        # Re-read under the row lock: a revocation committed between the access check above and this lock must
+        # not let one more submission through.
+        if t["access_revoked_at"] is not None:
+            raise NotFound("task not found")
         if t["state"] != "INVITED":
             raise Conflict(f"task is {t['state']}; duplicate or late submission ignored", code="TASK_NOT_OPEN", details={"state": t["state"]})
         fields = _schema_check(t["kind"], body.get("fields"))
@@ -239,7 +394,8 @@ def submit(ctx: Ctx, task_id: str, body: dict[str, Any], idem_key: str | None) -
                             actor_ref=ctx.principal.ref(), correlation_id=ctx.correlation_id, causation_id=env["event_id"],
                             payload={"task_id": task_id, "submission_id": sub_id})
             response = {"submission_id": sub_id, "task_id": task_id, "state": state, "reasons": reasons,
-                        "evidence_applied_to_version": applied_version, "committed_state_changed": False}
+                        "evidence_applied_to_version": applied_version, "committed_state_changed": False,
+                        "receipt_url": f"/v1/tasks/{task_id}/submissions/{sub_id}"}
             if ctx.principal.task_scope_id is not None:
                 response.pop("evidence_applied_to_version")
             if idem_key:

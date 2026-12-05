@@ -13,12 +13,16 @@ from ..errors import NotFound
 from ..policy.firewall import TASK_KIND_ROLE, Principal, authorize, authorize_loan, role_allows
 from . import audit
 from .evaluations import get_evaluation
-from .loans import (DECIDE_BLOCKER_MESSAGES, DISCLOSURE_HOLD, LATEST_DISCLOSURE_STATE, closing_workflow, decide_blocker, decode_loan_cursor,
+from .loans import (DECIDE_BLOCKER_MESSAGES, DEMO_DRAFT_RUN, DISCLOSURE_HELD, DISCLOSURE_HOLD, closing_workflow, decide_blocker, decode_loan_cursor,
                     get_loan_row, loan_filters, loan_page_data, loan_view, next_loan_cursor, page_rows, query_loan_page, run_loan_query)
-from .proposals import proposal_view
-from .tasks import PEER_ROLES, _view as task_view, peer_may_access
+from .proposals import proposal_views
+from .tasks import PEER_ROLES, _view as task_view, format_task, submission_views
 
 MAX_PORTFOLIO = 500
+# Read-model windows. Scope and status predicates are applied in SQL ahead of these bounds, so a
+# window can never hide a row the caller is authorized to see.
+APPROVALS_WINDOW = 300
+ASSIGNED_TASKS_WINDOW = 200
 
 
 def scoped_loans(conn: Connection, p: Principal, *, limit: int = MAX_PORTFOLIO,
@@ -32,9 +36,8 @@ def portfolio_totals(conn: Connection, p: Principal) -> dict[str, Any]:
     where, params = loan_filters(p)
     shortfall = ("json_extract(e.result_json, '$.amounts.trid_cure_shortfall_minor')" if conn.dialect.name == "sqlite"
                  else "(CAST(e.result_json AS JSON) #>> '{amounts,trid_cure_shortfall_minor}')")
-    rows = run_loan_query(conn, f"""WITH scoped AS (
-            SELECT l.loan_id, l.current_version, l.latest_evaluation_id,
-                   CASE WHEN COALESCE({LATEST_DISCLOSURE_STATE}, 'APPLIED') <> 'APPLIED' THEN 1 ELSE 0 END AS held,
+    rows = run_loan_query(conn, f"""        WITH scoped AS (
+            SELECT l.loan_id, l.current_version, l.latest_evaluation_id, {DISCLOSURE_HELD} AS held,
                    l.readiness FROM loan l WHERE {where}
         )
         SELECT CASE WHEN s.held = 1 THEN 'HELD' ELSE s.readiness END AS effective_readiness,
@@ -58,7 +61,7 @@ def portfolio_items(conn: Connection, p: Principal, rows: list[dict], now: str):
              FROM task WHERE tenant_id = :t AND loan_id IN :ids AND state IN ('CREATED', 'INVITED')""",
                           p.tenant_id, [row["loan_id"] for row in rows]):
         tasks.setdefault(task["loan_id"], []).append(task)
-    for row, (view, ev, snap, pending) in zip(rows, loan_page_data(conn, p, rows, snapshots=True), strict=True):
+    for row, (view, ev, snap, pending, gate) in zip(rows, loan_page_data(conn, p, rows, snapshots=True), strict=True):
         loan_tasks = tasks.get(row["loan_id"], [])
         open_tasks = [task for task in loan_tasks if task["expires_at"] > now]
         terms, amounts = snap.get("loan", {}), ev.get("amounts", {})
@@ -78,12 +81,13 @@ def portfolio_items(conn: Connection, p: Principal, rows: list[dict], now: str):
             "assigned_counterparties": sorted({task["assignee_principal_id"] for task in open_tasks}),
             "pending_proposal_count": sum(1 for proposal in pending if proposal["expires_at"] > now),
         }
-        if not p.demo_mode and snap:
+        if snap and (not p.demo_mode or row["run_id"] == DEMO_DRAFT_RUN):
             active_proposal = role_allows(p, "proposal.read") and any(
                 proposal["expires_at"] >= now and proposal["expected_version"] == item["version"]
                 and proposal["evaluation_id"] == item["latest_evaluation_id"] for proposal in pending
             )
-            item["workflow"] = closing_workflow(item, p, snap, pending=active_proposal)
+            item["workflow"] = closing_workflow(item, p, snap, pending=active_proposal, disclosure_state=gate["state"],
+                                                disclosure_of_record_state=gate["of_record_state"])
         yield row, item, ev, loan_tasks, pending
 
 
@@ -119,8 +123,9 @@ def dashboard(conn: Connection, p: Principal) -> dict[str, Any]:
     events = [dict(e, payload=loads(e.pop("payload_json"))) for e in page_rows(conn,
                 """SELECT event_id, loan_id, seq, event_type, loan_version, occurred_at, actor_ref, correlation_id, payload_json
                    FROM domain_event WHERE tenant_id = :t AND loan_id IN :ids ORDER BY occurred_at DESC LIMIT 25""", p.tenant_id, ids)]
-    run_query = text("""SELECT run_id, loan_id, agent_kind, network_name, state, steps_used, max_steps, created_at, updated_at
-                      FROM agent_run WHERE tenant_id = :t AND (loan_id IN :ids OR loan_id IS NULL)
+    scope_all = "*" in p.loan_scope
+    run_query = text(f"""SELECT run_id, loan_id, agent_kind, network_name, state, steps_used, max_steps, created_at, updated_at
+                      FROM agent_run WHERE tenant_id = :t AND (loan_id IN :ids{' OR loan_id IS NULL' if scope_all else ''})
                       ORDER BY created_at DESC LIMIT 10""").bindparams(bindparam("ids", expanding=True))
     runs = [dict(row) for row in conn.execute(run_query, {"t": p.tenant_id, "ids": ids}).mappings()]
     cures = [{"loan_id": i["loan_id"], "external_ref": i["external_ref"], "required_cure_minor": i["required_cure_minor"],
@@ -159,23 +164,35 @@ def loan_artifacts(conn: Connection, p: Principal, loan_id: str) -> dict[str, An
 def loan_tasks(conn: Connection, p: Principal, loan_id: str) -> dict[str, Any]:
     authorize_loan(p, "task.read_any", loan_id)
     get_loan_row(conn, p.tenant_id, loan_id)
-    ids = all_rows(conn, "SELECT task_id FROM task WHERE tenant_id = :t AND loan_id = :l ORDER BY created_at DESC", t=p.tenant_id, l=loan_id)
-    return {"items": [_task_with_submissions(conn, p.tenant_id, r["task_id"], peer=False) for r in ids]}
+    ids = all_rows(conn, """SELECT task_id FROM task WHERE tenant_id = :t AND loan_id = :l
+                             ORDER BY created_at DESC, task_id""", t=p.tenant_id, l=loan_id)
+    return {"items": _task_views(conn, p.tenant_id, [r["task_id"] for r in ids], peer=False)}
 
 
-def _task_with_submissions(conn: Connection, tenant_id: str, task_id: str, *, peer: bool) -> dict[str, Any]:
-    view = task_view(conn, tenant_id, task_id, peer=peer)
-    row = one(conn, "SELECT created_at, expected_version, created_by FROM task WHERE tenant_id = :t AND task_id = :k", t=tenant_id, k=task_id)
-    view["created_at"] = row["created_at"]
-    view["expected_version"] = row["expected_version"]
-    if not peer:
-        view["created_by"] = row["created_by"]
-    view["submissions"] = [
-        {"submission_id": s["submission_id"], "state": s["state"], "reasons": loads(s["reasons_json"]), "submitted_by": s["submitted_by"],
-         "applied_version": s["applied_version"], "created_at": s["created_at"], **({} if peer else {"fields": loads(s["fields_json"])})}
-        for s in all_rows(conn, "SELECT * FROM task_submission WHERE tenant_id = :t AND task_id = :k ORDER BY created_at", t=tenant_id, k=task_id)
-    ]
-    return view
+def _task_views(conn: Connection, tenant_id: str, task_ids: list[str], *, peer: bool) -> list[dict[str, Any]]:
+    """Task list projection: three statements for the whole list instead of about four per task.
+
+    Uses the same formatter as the single-task read, so a list entry and the task resource cannot diverge.
+    """
+    if not task_ids:
+        return []
+    rows = {row["task_id"]: row for row in page_rows(conn, """SELECT t.*, l.external_ref FROM task t
+            LEFT JOIN loan l ON l.tenant_id = t.tenant_id AND l.loan_id = t.loan_id
+            WHERE t.tenant_id = :t AND t.task_id IN :ids""", tenant_id, task_ids)}
+    submissions = submission_views(conn, tenant_id, task_ids, peer=peer)
+    items = []
+    for task_id in task_ids:
+        row = rows.get(task_id)
+        if row is None:
+            continue
+        view = format_task(row, loan_ref=row["external_ref"], peer=peer, restricted=False)
+        view["created_at"] = row["created_at"]
+        view["expected_version"] = row["expected_version"]
+        if not peer:
+            view["created_by"] = row["created_by"]
+        view["submissions"] = submissions.get(task_id, [])
+        items.append(view)
+    return items
 
 
 # ----------------------------------------------------------------------------- work queue
@@ -224,8 +241,12 @@ def _loan_step(item: dict[str, Any], ev: dict[str, Any]) -> dict[str, Any] | Non
         return _item("LOAN_NEXT_STEP", item["loan_id"], headline=headline, severity="warn",
                      waiting_role="closer", next_action=action, actionable=workflow["actionable_by_me"], **common)
     if item["readiness_reason"] == DISCLOSURE_HOLD:
-        return _item("LOAN_BLOCKER", item["loan_id"], headline="Closing disclosure not yet accepted", detail=first, severity="block",
-                     waiting_role="system", next_action=None, actionable=False, **common)
+        # Same authority as the case view: who must act (the worker, or the closer re-uploading) comes from the
+        # workflow projection, never from this read model's own guess.
+        return _item("LOAN_BLOCKER", item["loan_id"], headline="Closing disclosure not yet accepted", detail=first,
+                     severity="block", waiting_role=workflow.get("responsible_role") or "system",
+                     next_action=workflow.get("next_action_for_role"), actionable=bool(workflow.get("actionable_by_me")),
+                     **common)
     if not item["latest_evaluation_id"]:
         return _item("LOAN_NEXT_STEP", item["loan_id"], headline=f"Version {item['version']} has not been evaluated",
                      severity="warn", waiting_role="closer", next_action="RUN_EVALUATION", actionable="RUN_EVALUATION" in mine, **common)
@@ -336,12 +357,20 @@ def assigned_tasks(conn: Connection, p: Principal) -> dict[str, Any]:
         row = one(conn, """SELECT task_id FROM task WHERE tenant_id = :t AND task_id = :k
                             AND assignee_principal_id = :p""", t=p.tenant_id, k=p.task_scope_id, p=p.principal_id)
         return {"items": [task_view(conn, p.tenant_id, p.task_scope_id, peer=True, restricted=True)] if row else []}
-    rows = all_rows(conn, "SELECT task_id, assignee_principal_id, kind FROM task WHERE tenant_id = :t ORDER BY created_at DESC LIMIT 200", t=p.tenant_id)
-    items = []
-    from ..policy.firewall import TASK_KIND_ROLE
-    for r in rows:
-        if TASK_KIND_ROLE.get(r["kind"]) == p.role and peer_may_access(conn, p, r["assignee_principal_id"]):
-            items.append(_task_with_submissions(conn, p.tenant_id, r["task_id"], peer=True))
+    # The assignee's role and organization are part of the predicate, not a post-filter, so an older
+    # task still surfaces when newer tasks for other peer organizations exist in the same tenant.
+    kinds = [kind for kind, role in TASK_KIND_ROLE.items() if role == p.role]
+    items: list[dict[str, Any]] = []
+    if kinds:
+        query = text("""SELECT t.task_id FROM task t
+                        JOIN membership m ON m.tenant_id = t.tenant_id AND m.principal_id = t.assignee_principal_id
+                        WHERE t.tenant_id = :t AND t.kind IN :kinds
+                          AND (t.assignee_principal_id = :p OR (m.active = 1 AND m.role = :role AND m.organization_id = :org))
+                        ORDER BY t.created_at DESC, t.task_id LIMIT :n""").bindparams(bindparam("kinds", expanding=True))
+        ids = [row["task_id"] for row in conn.execute(query, {"t": p.tenant_id, "kinds": kinds, "p": p.principal_id,
+                                                              "role": p.role, "org": p.organization_id,
+                                                              "n": ASSIGNED_TASKS_WINDOW}).mappings()]
+        items = _task_views(conn, p.tenant_id, ids, peer=True)
     return {"items": items, "organization_id": p.organization_id, "note": "Counterparties see only tasks assigned to their organization."}
 
 
@@ -370,20 +399,39 @@ def task_requirements(kind: str) -> dict[str, Any]:
 
 def approvals(conn: Connection, p: Principal, status: str | None = None) -> dict[str, Any]:
     authorize(p, "proposal.read")
-    rows = all_rows(conn, "SELECT proposal_id, loan_id, status FROM proposal WHERE tenant_id = :t ORDER BY created_at DESC LIMIT 300", t=p.tenant_id)
+    where, params = "tenant_id = :t", {"t": p.tenant_id}
+    if "*" not in p.loan_scope:
+        where += " AND loan_id IN :scope"
+        params["scope"] = p.loan_scope
+    if status:
+        where += " AND status = :status"
+        params["status"] = status
+    rows = [dict(row) for row in run_loan_query(
+        conn, f"SELECT proposal_id, loan_id, status FROM proposal WHERE {where} ORDER BY created_at DESC, proposal_id LIMIT :n",
+        {**params, "n": APPROVALS_WINDOW})]
+    now = clock.iso()
+    # One batched loan read for the page instead of a lookup per proposal.
+    loans = {row["loan_id"]: row for row in page_rows(conn, f"""SELECT l.loan_id, l.external_ref, l.current_version,
+            l.latest_evaluation_id, {DISCLOSURE_HELD} AS disclosure_held
+            FROM loan l WHERE l.tenant_id = :t AND l.loan_id IN :ids""", p.tenant_id, [r["loan_id"] for r in rows])}
+    views = proposal_views(conn, p.tenant_id, [r["proposal_id"] for r in rows])
     out = []
     for r in rows:
         if not p.can_see_loan(r["loan_id"]):
             continue
-        view = proposal_view(conn, p.tenant_id, r["proposal_id"])
-        if status and view["status"] != status:
-            continue
-        loan = one(conn, "SELECT external_ref, current_version FROM loan WHERE tenant_id = :t AND loan_id = :l", t=p.tenant_id, l=r["loan_id"])
+        view = views[r["proposal_id"]]
+        loan = loans[r["loan_id"]]
+        hold = bool(loan["disclosure_held"])
+        # One decision gate: the same predicate the decision endpoint enforces.
+        blocker = decide_blocker(p, view, loan, disclosure_hold=hold, now=now)
         view["external_ref"] = loan["external_ref"]
         view["loan_current_version"] = loan["current_version"]
-        view["is_fresh"] = view["status"] == "PENDING_REVIEW" and loan["current_version"] == view["expected_version"]
-        view["can_decide"] = (view["status"] == "PENDING_REVIEW" and view["is_fresh"] and view["created_by"] != p.principal_id
-                              and "proposal.decide" in _actions(p))
+        view["is_fresh"] = (view["status"] == "PENDING_REVIEW" and not hold
+                            and loan["current_version"] == view["expected_version"]
+                            and loan["latest_evaluation_id"] == view["evaluation_id"])
+        view["decide_blocker"] = blocker
+        view["decide_blocker_message"] = DECIDE_BLOCKER_MESSAGES.get(blocker) if blocker else None
+        view["can_decide"] = view["status"] == "PENDING_REVIEW" and blocker is None
         out.append(view)
     return {"items": out}
 

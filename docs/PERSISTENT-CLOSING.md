@@ -51,6 +51,10 @@ The live HTTP schema is `/openapi.json`. Repository exports are `docs/openapi-wo
 
 Typical loan progression runs from `COLLECTING` through `HELD` and `REVIEW_READY` to `READY_FOR_EXTERNAL_REVIEW`. An updated version can reopen reconciliation. Artifacts begin `QUARANTINED` and finish `APPLIED`, `REJECTED`, or `EVIDENCE_ONLY`. Proposals begin `PENDING_REVIEW` and transition to a decision, expiry, or stale status. An independent authorized approver is required to apply a correction.
 
+The loan detail `workflow` object is authoritative: it reports the stage, the next operation, the role responsible for it, whether the caller may take it now, the current blockers and missing inputs, and the version and evaluation identifiers that operation requires. It only ever names an operation the API exposes. A disclosure still in intake reports `disclosure_state` `QUARANTINED` with no actionable step; a rejected one reports the `UPLOAD_ARTIFACT` recovery step. Re-sending the bytes of a disclosure whose intake job exhausted its retry budget re-queues that job and records `artifact.requeued`, so a held loan is never unrecoverable; a duplicate of a healthy artifact still deduplicates without changing state.
+
+`GET /v1/approvals` reports `decide_blocker` and its message using the same predicate the decision endpoint enforces, so a client is never offered a decision the server will refuse. The approval and assigned-task read models apply the caller's loan scope, role and organization in the query itself, before any window or cap.
+
 ## Connect a model client
 
 An authorized closer can create a loan-scoped run with `inference.mode=external_model`, explicit consent, and these five capabilities: `get_loan_summary`, `list_open_findings`, `get_evidence_field`, `preview_financial_correction`, and `create_correction_proposal`. With the issued run bearer, read `GET /v1/agent-runs/{run_id}/model-contract` for the permitted tool schemas, deadline, remaining steps, invocation URL, and stop conditions.

@@ -644,3 +644,35 @@ body.simple .tech { display: none !important; }
   .loan-case-checks .case-head { gap: 8px; }
   .loan-case-checks .facts li { padding: 6px 10px; }
 }
+
+/* ---- workspace sign-in, organization and disclosure authority (integration) ---- */
+.auth-form { display: grid; gap: 14px; max-width: 540px; }
+.auth-form .field { margin: 0; }
+.start-copy .panel { background: var(--surface); border: 1px solid var(--hair); border-radius: 14px; padding: 18px 20px; }
+.start-copy .panel + .panel, .start-copy .panel details { margin-top: 0; }
+.signed-in { margin: 0; font-size: 0.95rem; color: var(--ink); }
+.authority-states { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 4px 0 10px; }
+.authority-states .kicker { margin: 0 0 4px; }
+.authority-verdict { margin: 6px 0 8px; font-weight: 600; }
+.authority-why ul { margin: 4px 0 8px 18px; }
+.invite-code { width: 100%; font-size: 0.95rem; letter-spacing: 0.02em; }
+@media (max-width: 700px) {
+  .authority-states { grid-template-columns: 1fr; }
+  .auth-form { max-width: none; }
+}
+
+/* Signed-in workspace identity: keep the header on one row at laptop widths. */
+.identity.identity-signed-in { flex-wrap: nowrap; min-width: 0; }
+.identity.identity-signed-in .identity-pick { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.identity.identity-signed-in .signed-in { max-width: 230px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.identity.identity-signed-in .role-help { display: none; }
+@media (max-width: 900px) { .identity.identity-signed-in .identity-label { display: none; } }
+
+/* Narrow phones: a two-up finding tile cannot hold its label, badge and amount. */
+@media (max-width: 480px) {
+  .finding-options { grid-template-columns: 1fr; }
+}
+/* The tab strip scrolls on phones; the fade says there is more to the right. */
+@media (max-width: 640px) {
+  .tabs { mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+}

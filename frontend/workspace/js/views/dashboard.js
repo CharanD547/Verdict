@@ -50,7 +50,8 @@ export async function render({ api, me, outlet, onCleanup }) {
       if (pending) facts.push(`${pending} ${plural(pending, "proposal")}`);
       if (d.outstanding_tasks.length) facts.push(`${d.outstanding_tasks.length} evidence ${plural(d.outstanding_tasks.length, "request")}`);
       const waiting = facts.length ? `${joinList(facts)} ${facts.length > 1 || pending > 1 ? "are" : "is"} waiting. ` : "";
-      if (!d.loan_count) { title = "No loans in scope"; lede = "This identity has no loan assignments, so nothing is held, waiting or owed."; }
+      if (!d.loan_count && me.role === "org_admin") { title = "Your workspace is ready"; lede = "Invite a closer and a separate approver, then the first loan can be created."; }
+      else if (!d.loan_count) { title = "No loans in scope"; lede = "This identity has no loan assignments, so nothing is held, waiting or owed."; }
       else if (held) { title = `${held} ${plural(held, "loan")} held`; mark = "block"; lede = `${waiting}Release to funding is never available in this system.`; }
       else if (pending) { title = `${pending} awaiting decision`; mark = "warn"; lede = `${waiting}Release to funding is never available in this system.`; }
       else { title = "Nothing held"; lede = `${waiting}Use the work queue to see which loans still need evidence or evaluation.`; }
@@ -67,6 +68,8 @@ export async function render({ api, me, outlet, onCleanup }) {
           title === "Closing dashboard" ? null : h("span", { class: "sr-only" }, " · Closing dashboard")),
         h("p", { class: "lede" }, lede)),
       h("div", { class: "dash-actions" }, fresh.el, cta,
+        d && !d.loan_count && me.role === "org_admin" ? h("a", { class: "btn btn-primary", href: "#/team" }, "Invite your team") : null,
+        d && me.actions.includes("loan.create") && me.loan_scope.includes("*") ? h("a", { class: "btn btn-primary", href: "#/newloan" }, d.loan_count ? "New loan" : "Create the first loan") : null,
         intake ? h("button", { type: "button", class: "btn", onclick: () => {
           intake.scrollIntoView({ block: "start" });
           intake.querySelector("select:not(:disabled), summary")?.focus({ preventScroll: true });
@@ -219,6 +222,22 @@ export async function render({ api, me, outlet, onCleanup }) {
 
 function emptyState(d, me) {
   const focusIdentity = () => document.getElementById("identity")?.focus();
+  const admin = me.role === "org_admin";
+  const create = me.actions.includes("loan.create");
+  if (admin || create) {
+    return [
+      h("section", { class: "band band-quiet", "aria-label": "Status summary" },
+        h("p", { class: "quiet-line" }, ["0 held", "0 awaiting decision", "0 evidence requests out", "0 ready for review", "$0.00 uncured tolerance"].map((t) => h("span", {}, t)))),
+      h("section", { "aria-labelledby": "start-title", class: "stack" },
+        h("h2", { id: "start-title", class: "panel-title" }, "Get the first closing on the board"),
+        h("ol", { class: "steps" },
+          admin ? step("01", "Invite the people who do the work", "A closer prepares the file; a different approver decides each fix. Invitations carry the role and expire.",
+            h("a", { class: "btn btn-primary", href: "#/team" }, "Open team"), true) : null,
+          admin ? step("02", "Wait for the first loan", "A closer creates the loan, enters the Loan Estimate and uploads the closing disclosure.", null)
+            : step("01", "Create the first loan", "Guided: loan terms, then the Loan Estimate that the closing disclosure is measured against.",
+              h("a", { class: "btn btn-primary", href: "#/newloan" }, "Create a loan"), true),
+          step(admin ? "03" : "02", "Follow the checks", "The server recomputes APR, finance charge and tolerance cures; findings explain each figure in plain language.", null)))];
+  }
   return [
     h("section", { class: "band band-quiet", "aria-label": "Status summary" },
       h("p", { class: "quiet-line" }, ["0 held", "0 awaiting decision", "0 evidence requests out", "0 ready for review", "$0.00 uncured tolerance"].map((t) => h("span", {}, t)))),
@@ -256,6 +275,7 @@ function pipeline(by, total) {
 
 // Work-queue items come from /v1/queue; the server decides what is next and whether the viewer may act.
 const ACTION_LABEL = {
+  ENTER_LOAN_ESTIMATE: "Enter Loan Estimate", UPLOAD_CLOSING_DISCLOSURE: "Upload disclosure",
   RUN_EVALUATION: "Evaluate", PROPOSE_CORRECTION: "Propose correction", REQUEST_EVIDENCE: "Request evidence",
   PROPOSE_READY_FOR_EXTERNAL_REVIEW: "Propose review", DECIDE_PROPOSAL: "Decide", RECREATE_PROPOSAL: "Propose again",
   CREATE_TASK: "Send new request", SUBMIT_EVIDENCE: "Open task",
@@ -268,6 +288,8 @@ const SEVERITY_TONE = { block: "block", warn: "warn", info: "info" };
 const ROLE_LABEL = { closer: "Closer", approver: "Approver", insurance_peer: "Insurer", title_peer: "Title", system: "Validation" };
 
 function actLink(item) {
+  if (item.next_action === "ENTER_LOAN_ESTIMATE" && item.actionable_by_me) return "#/newloan/" + encodeURIComponent(item.loan_id);
+  if (item.next_action === "UPLOAD_CLOSING_DISCLOSURE") return "#/loans/" + encodeURIComponent(item.loan_id) + "/evidence";
   if (item.kind === "DECISION" || item.kind === "STALE_PROPOSAL") return `#/approvals?focus=${item.refs.proposal_id}`;
   if (item.kind === "COUNTERPARTY_TASK" || item.kind === "EXPIRED_TASK") return `#/loans/${item.loan_id}/tasks`;
   return `#/loans/${item.loan_id}/compliance`;

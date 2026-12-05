@@ -65,6 +65,8 @@ export class Freshness {
   }
   touch() { this.at = Date.now(); this.forced = null; this.paint(); }
   markStale(reason) { this.forced = reason; this.paint(); }
+  /** The stream closed cleanly: clear the transport warning but keep the real data age. */
+  markLive() { this.forced = null; this.paint(); }
   paint() {
     const age = Math.round((Date.now() - this.at) / 1000);
     const stale = this.forced || age > this.maxAgeSec;

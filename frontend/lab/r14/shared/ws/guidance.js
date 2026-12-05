@@ -16,10 +16,14 @@ const NEXT = {
   UPLOAD_ARTIFACT_RECOVERY: ["Upload the accepted disclosure again", "The server will identify the accepted record and restore its place in the case."],
 };
 
+/* `next_action` + `actionable_by_me` are the recommendation; an evaluation's
+ * `allowed_actions` is only the permission set, so it never names a next step. */
 export function nextActionView(workflow = {}) {
   const raw = workflow.next_action || workflow.next_action_for_role || "";
+  const role = String(workflow.responsible_role || "").trim().toLowerCase();
+  const owner = raw && role && !["none", "n/a", "unassigned", "system"].includes(role) ? role : "";
   const [label, hint] = NEXT[raw] || [
-    raw ? raw.replace(/_/g, " ").toLowerCase() : "No action is assigned",
+    raw ? raw.replace(/_/g, " ").toLowerCase() : "No further action is assigned",
     workflow.stage === "INDEPENDENT_APPROVAL"
       ? "The file is with an independent approver. The closer cannot decide it."
       : workflow.stage === "EXTERNAL_REVIEW_READY"
@@ -31,24 +35,42 @@ export function nextActionView(workflow = {}) {
     label,
     hint,
     actionable: Boolean(workflow.actionable_by_me && raw),
-    owner: workflow.responsible_role || "closer",
+    owner,
+    /* Nothing assigned means nothing to wait on; do not invent an owner. */
+    assigned: Boolean(raw || owner),
     stage: workflow.stage || "",
+  };
+}
+
+/* What is on the case is not what was last uploaded. A refused attempt
+ * (`disclosure_state`) blocks only when the server holds the case, or when
+ * `disclosure_of_record_state` reports no applied disclosure. */
+export function disclosureGate(loan = {}) {
+  const workflow = loan.workflow || {};
+  const attempt = workflow.disclosure_state || null;
+  const record = workflow.disclosure_of_record_state !== undefined
+    ? workflow.disclosure_of_record_state
+    : loan.snapshot?.disclosures?.cd ? "APPLIED" : null;
+  return {
+    attempt,
+    record,
+    held: loan.readiness === "HELD",
+    refused: Boolean(attempt && !["APPLIED", "PARSED"].includes(attempt)),
   };
 }
 
 export function journeySteps(loan = {}, evaluation = null, proposals = []) {
   const docs = loan.snapshot?.disclosures || {};
-  const disclosureState = loan.workflow?.disclosure_state || null;
-  const disclosureHold = ["QUARANTINED", "EVIDENCE_ONLY", "REJECTED"].includes(disclosureState)
-    && Boolean(loan.readiness_reason);
+  const gate = disclosureGate(loan);
+  const disclosureHold = gate.held;
   const hasEstimate = Boolean(docs.le);
-  const hasDisclosure = Boolean(docs.cd);
+  const hasDisclosure = Boolean(docs.cd) || gate.record === "APPLIED";
   const hasEvaluation = Boolean(evaluation?.evaluation_id || loan.latest_evaluation_id);
   const pending = proposals.filter((proposal) => String(proposal.status || "").startsWith("PENDING"));
   const ready = loan.readiness === "READY_FOR_EXTERNAL_REVIEW";
   const steps = [
     { id: "baseline", label: "Baseline", detail: hasEstimate ? "Loan Estimate recorded" : "Terms and estimate" },
-    { id: "disclosure", label: "Disclosure", detail: hasDisclosure ? (disclosureHold ? "Intake refused" : "Closing Disclosure on record") : "Lender disclosure" },
+    { id: "disclosure", label: "Disclosure", detail: hasDisclosure ? (disclosureHold ? "Disclosure unresolved" : gate.refused ? "Closing Disclosure on record · last upload refused" : "Closing Disclosure on record") : "Lender disclosure" },
     { id: "reconcile", label: "Reconcile", detail: hasEvaluation ? "Server findings recorded" : "Tolerance comparison" },
     { id: "authority", label: "Authorise", detail: ready ? "External review confirmed" : pending.length ? "Independent decision pending" : "Correction or readiness" },
   ];

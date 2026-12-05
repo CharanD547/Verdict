@@ -22,7 +22,7 @@ def router(context, *, workspace: bool):
         where, params = loan_filters(c.principal, readiness=readiness, search=q)
         with c.db.read() as conn:
             visible = query_loan_page(conn, where, params, after=after, limit=limit + 1)
-            items = [view for view, _, _, _ in loan_page_data(conn, c.principal, visible[:limit])]
+            items = [row[0] for row in loan_page_data(conn, c.principal, visible[:limit])]
             result = {"items": items, "next_cursor": next_loan_cursor(visible, limit)}
             if workspace:
                 result["total_matching"] = run_loan_query(conn, f"SELECT COUNT(*) AS n FROM loan l WHERE {where}", params).one()["n"]
@@ -34,13 +34,10 @@ def router(context, *, workspace: bool):
         with c.db.read() as conn:
             return loan_view(conn, c.principal, get_loan_row(conn, c.tenant_id, loan_id), detail=True)
 
-    if not workspace:
-        return routes
-
     @routes.post("", status_code=201, response_model=LoanDetail)
     def create_loan(body: LoanCreate, c: Ctx = Depends(context),
                     key: str = Header(alias="Idempotency-Key", min_length=1, max_length=200)) -> JSONResponse:
-        """Create a persistent synthetic fixed-rate purchase loan in a workspace organization."""
+        """Create a persistent synthetic fixed-rate purchase loan in a workspace organization or an isolated demo session."""
         status, result = drafts.create(c, body, key)
         return JSONResponse(result, status_code=status)
 

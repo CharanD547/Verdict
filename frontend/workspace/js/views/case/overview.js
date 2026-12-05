@@ -40,6 +40,7 @@ export async function render({ api, loan, panel, loanId }) {
 
   mount(panel,
     reviewStepper(steps),
+    disclosureAuthority(loan),
     h("div", { class: "grid-2" },
       section("Readiness",
         h("p", { class: "readiness-line" }, pill(loan.readiness), " ", tech(h("span", {}, titleCase(loan.readiness_reason || "")))),
@@ -65,6 +66,60 @@ export async function render({ api, loan, panel, loanId }) {
         { label: "Snapshot", tech: true, render: (v) => mono(shortHash(v.snapshot_hash, 12), v.snapshot_hash) },
         { label: "", tech: true, render: (v) => h("button", { type: "button", class: "btn btn-ghost btn-sm", onclick: () => showVersion(api, loanId, v.version) }, "Inspect") },
       ], rows: [...loan.versions].reverse() })));
+}
+
+// The server decides which upload governs the loan (`disclosure_of_record_state`); this panel only renders that
+// decision. A refused upload is not a disclosure, so a rejection on top of an accepted one does not block the case.
+const UPLOAD_PLAIN = {
+  QUARANTINED: "Still being processed by the worker",
+  EVIDENCE_ONLY: "Could not be applied automatically — a person must review it",
+  APPLIED: "Accepted and applied to the loan",
+  REJECTED: "Refused",
+};
+const ACTION_PLAIN = {
+  UPLOAD_ARTIFACT: "upload a closing disclosure (PDF or JSON)", RUN_EVALUATION: "run the checks again",
+  PROPOSE_CORRECTION: "prepare the correction", DECIDE_PROPOSAL: "decide the pending fix",
+  REQUEST_EVIDENCE: "request the missing document", CREATE_TASK: "create a counterparty request",
+  PROPOSE_READY_FOR_EXTERNAL_REVIEW: "ask to mark the loan ready",
+};
+
+export function disclosureAuthority(loan) {
+  const wf = loan.workflow;
+  if (!wf) return null;
+  const latest = wf.disclosure_state;
+  const record = wf.disclosure_of_record_state;
+  const verdict = authoritySentence(latest, record);
+  const role = wf.responsible_role;
+  const mine = wf.actionable_by_me && wf.next_action_for_role;
+  return h("section", { class: "panel authority", "aria-labelledby": "authority-title" },
+    h("h2", { id: "authority-title", class: "panel-title" }, "Closing disclosure"),
+    h("div", { class: "authority-states" },
+      h("div", {}, h("p", { class: "kicker" }, "Newest upload"),
+        latest ? pill(latest) : h("span", { class: "t-muted" }, "None yet"),
+        h("p", { class: "hint" }, UPLOAD_PLAIN[latest] || "—")),
+      h("div", {}, h("p", { class: "kicker" }, "Document of record"),
+        record ? pill(record) : latest === "REJECTED" ? h("span", { class: "t-block" }, "None — every upload was refused") : h("span", { class: "t-muted" }, "None yet"),
+        h("p", { class: "hint" }, record ? "The upload the loan is measured against." : "There is nothing accepted to measure against."))),
+    h("p", { class: verdict.tone === "block" ? "authority-verdict t-block" : "authority-verdict t-ok" }, verdict.text),
+    wf.disclosure_reasons?.length ? h("div", { class: "authority-why" },
+      h("p", { class: "kicker" }, latest === "REJECTED" ? "Why the newest upload was refused" : "Reported reasons"),
+      h("ul", {}, wf.disclosure_reasons.map((r) => h("li", {}, r)))) : null,
+    role && role !== "none" ? h("p", { class: "hint" }, mine
+      ? `This one is yours: ${ACTION_PLAIN[wf.next_action_for_role] || wf.next_action_for_role}.`
+      : `Waiting on the ${role.replace(/_/g, " ")}${wf.next_action ? `: ${ACTION_PLAIN[wf.next_action] || wf.next_action}` : ""}.`) : null);
+}
+
+function authoritySentence(latest, record) {
+  if (!latest) return { tone: "ok", text: "No closing disclosure has been uploaded yet. The case is still collecting documents." };
+  if (latest === "APPLIED") return { tone: "ok", text: "The closing disclosure was accepted and applied. The case can continue." };
+  if (latest === "REJECTED" && record === "APPLIED")
+    return { tone: "ok", text: "The case is not blocked. The accepted closing disclosure is still the document of record, and the newer upload was refused, so nothing from it was used. Re-upload a correct disclosure if the numbers changed." };
+  if (latest === "REJECTED" && record)
+    return { tone: "block", text: "The case stays blocked. The refusal did not clear the earlier upload that still needs the worker or a person, so it must finish before anything else can move." };
+  if (latest === "REJECTED")
+    return { tone: "block", text: "The case is blocked. No closing disclosure has been accepted, and the newest upload was refused. Upload a corrected disclosure to continue." };
+  if (latest === "QUARANTINED") return { tone: "block", text: "The case is waiting while the worker finishes processing the newest closing disclosure. No action is needed from you." };
+  return { tone: "block", text: "The case is blocked. The newest closing disclosure could not be applied automatically and needs a person to review or re-upload it." };
 }
 
 const TOLERANCE_PLAIN = { ZERO: "No", TEN_PERCENT: "Up to 10% as a group", UNLIMITED: "Yes" };

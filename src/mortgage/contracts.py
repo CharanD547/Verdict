@@ -52,12 +52,26 @@ class LoanSummary(Strict):
     demo_mode: bool
     run_id: str
     state_digest: str | None
+    # The event sequence this summary was read at: a client that paints this row and then subscribes from the
+    # cursor cannot miss a commit made after the read, and cannot replay one the row already reflects.
+    event_cursor: int | None = None
 
 
 class ClosingWorkflow(Strict):
     stage: str
     next_action: str | None
     actionable_by_me: bool
+    next_action_for_role: str | None = None
+    responsible_role: str | None = None
+    missing_information: list[str] = []
+    blockers: list[str] = []
+    available_operations: list[str] = []
+    required_version: int | None = None
+    required_evaluation_id: str | None = None
+    disclosure_state: str | None = None
+    # State of the upload that governs the loan (newest one not refused); null when every upload was refused.
+    disclosure_of_record_state: str | None = None
+    disclosure_reasons: list[str] = []
 
 
 class LoanDetail(LoanSummary):
@@ -73,6 +87,25 @@ class LoanPage(Strict):
     items: list[LoanSummary]
     next_cursor: str | None
     total_matching: int | None = None
+
+
+class TaskAccessRevoke(Strict):
+    reason: str | None = Field(default=None, max_length=200)
+
+
+class TaskAccessRevocation(Strict):
+    task_id: str
+    principal_id: str
+    state: str
+    access_revoked_at: str | None = None
+    revoked: bool
+    already_revoked: bool
+    membership_deactivated: bool = False
+    sessions_revoked: int
+    invitations_revoked: int
+    submissions_preserved: int
+    reason: str | None = None
+    audit_receipt: dict[str, Any] | None = None
 
 
 class ModelContract(Strict):
@@ -119,6 +152,21 @@ class ArtifactEvidence(ServerRecord):
     view_url_expires_in_seconds: int
 
 
+class SubmissionReceipt(Strict):
+    submission_id: str
+    task_id: str
+    kind: str
+    state: str
+    reasons: list[str]
+    submitted_by: str
+    received_at: str
+    fields: dict[str, Any]
+    applied_to_version: int | None = None
+    task_state: str
+    receipt_source: Literal["SERVER_RECORD"]
+    simulated_counterparty: bool
+
+
 class Finding(ServerRecord):
     rule_id: str
     status: str
@@ -126,6 +174,15 @@ class Finding(ServerRecord):
     summary: str
     finding_id: str | None
     state: str | None
+    # The deterministic arbiter's explanation, passed through unchanged. Declared so the contract documents
+    # it: rule and version applied, source values, the calculation, tolerance, remediation and evidence.
+    rule_version: str | None = None
+    severity: str | None = None
+    amount_minor: int | None = None
+    applicability: dict[str, Any] | None = None
+    inputs: dict[str, Any] = {}
+    intermediates: dict[str, Any] = {}
+    evidence_refs: list[str] = []
 
 
 class EvaluationRecord(ServerRecord):

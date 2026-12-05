@@ -20,36 +20,59 @@ const NEXT = {
   UPLOAD_ARTIFACT_RECOVERY: "The server will identify the accepted record and restore its place in the case.",
 };
 
+/* `next_action` + `actionable_by_me` are the recommendation. `allowed_actions`
+ * on an evaluation is only the permission set, so it never names a next step. */
 export function nextActionView(workflow = {}) {
   const raw = workflow.next_action || workflow.next_action_for_role || "";
+  const role = String(workflow.responsible_role || "").trim().toLowerCase();
+  const owner = raw && role && !["none", "n/a", "unassigned", "system"].includes(role) ? role : "";
   const hint = NEXT[raw] || (workflow.stage === "INDEPENDENT_APPROVAL"
     ? "The file is with an independent approver. The closer cannot decide it."
     : workflow.stage === "EXTERNAL_REVIEW_READY"
       ? "The file may move to external review. Verdict does not release funds."
-      : "Read the current record before taking the next step.");
+      :        "Read the current record before taking the next step.");
   return {
     raw,
-    label: actionLabel(raw, raw ? raw.replace(/_/g, " ").toLowerCase() : "No action is assigned"),
+    label: actionLabel(raw, raw ? raw.replace(/_/g, " ").toLowerCase() : "No further action is assigned"),
     hint,
     actionable: Boolean(workflow.actionable_by_me && raw),
-    owner: workflow.responsible_role || "closer",
+    owner,
+    /* No step means nothing is assigned for the case; a role on its own is not
+     * an assignment. Only a real role names who is waited on. */
+    assigned: Boolean(raw),
     stage: workflow.stage || "",
   };
 }
 
+/* What is on the case is not the same as what was last uploaded.
+ *
+ * `readiness` alone is not an intake hold: a case is also HELD when the
+ * reconciliation has blocking findings. Only the disclosure reason is a hold on
+ * disclosure intake, so only that reason is reported as one here. */
+export const DISCLOSURE_HOLD_REASON = "REQUIRED_DISCLOSURE_UNRESOLVED";
+
+export function disclosureGate(loan = {}) {
+  const workflow = loan.workflow || {};
+  const attempt = workflow.disclosure_state || null;
+  const record = workflow.disclosure_of_record_state !== undefined
+    ? workflow.disclosure_of_record_state
+    : loan.snapshot?.disclosures?.cd ? "APPLIED" : null;
+  const held = loan.readiness === "HELD" && String(loan.readiness_reason || "") === DISCLOSURE_HOLD_REASON;
+  return { attempt, record, held, refused: Boolean(attempt && !["APPLIED", "PARSED"].includes(attempt)) };
+}
+
 export function journeySteps(loan = {}, evaluation = null, proposals = []) {
   const docs = loan.snapshot?.disclosures || {};
-  const disclosureState = loan.workflow?.disclosure_state || null;
-  const disclosureHold = ["QUARANTINED", "EVIDENCE_ONLY", "REJECTED"].includes(disclosureState)
-    && Boolean(loan.readiness_reason);
+  const gate = disclosureGate(loan);
+  const disclosureHold = gate.held;
   const hasEstimate = Boolean(docs.le);
-  const hasDisclosure = Boolean(docs.cd);
+  const hasDisclosure = Boolean(docs.cd) || gate.record === "APPLIED";
   const hasEvaluation = Boolean(evaluation?.evaluation_id || loan.latest_evaluation_id);
   const pending = proposals.filter((proposal) => String(proposal.status || "").startsWith("PENDING"));
   const ready = loan.readiness === "READY_FOR_EXTERNAL_REVIEW";
   const steps = [
     { id: "baseline", label: "Baseline", detail: hasEstimate ? "Loan Estimate recorded" : "Terms and estimate" },
-    { id: "disclosure", label: "Disclosure", detail: hasDisclosure ? (disclosureHold ? "Intake refused" : "Closing Disclosure on record") : "Lender disclosure" },
+    { id: "disclosure", label: "Disclosure", detail: hasDisclosure ? (disclosureHold ? "Disclosure unresolved" : gate.refused ? "Closing Disclosure on record · last upload refused" : "Closing Disclosure on record") : "Lender disclosure" },
     { id: "reconcile", label: "Reconcile", detail: hasEvaluation ? "Server findings recorded" : "Tolerance comparison" },
     { id: "authority", label: "Authorise", detail: ready ? "External review confirmed" : pending.length ? "Independent decision pending" : "Correction or readiness" },
   ];

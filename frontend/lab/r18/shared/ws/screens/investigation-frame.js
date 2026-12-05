@@ -93,10 +93,10 @@ function nextStep(next, loan) {
     return `<section class="next-step" aria-label="Current stage">
       <div><span class="next-step__k">Current stage</span><strong class="next-step__label">${esc(stageCopy(next.stage) || "Case in preparation")}</strong>
         <p class="next-step__hint">${esc(next.hint)}</p></div>
-      <div class="next-step__act"><span class="next-step__owner">${esc(next.owner === "none" ? "No further action" : `Responsible · ${titleCase(next.owner)}`)}</span></div>
+      <div class="next-step__act">${next.owner ? `<span class="next-step__owner">Responsible · ${esc(titleCase(next.owner))}</span>` : ""}</div>
     </section>`;
   }
-  let control = `<span class="next-step__owner">${next.actionable ? "Yours to take" : `Waiting on ${esc(titleCase(next.owner))}`}</span>`;
+  let control = `<span class="next-step__owner">${next.actionable ? "Yours to take" : next.owner ? `Waiting on ${esc(titleCase(next.owner))}` : "No further action is assigned"}</span>`;
   if (next.actionable) {
     control = actionControl(next, loan, { primary: true });
   } else if (next.raw === "DECIDE_PROPOSAL") {

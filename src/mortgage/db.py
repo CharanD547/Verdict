@@ -224,8 +224,9 @@ class Database:
 
             @event.listens_for(self.engine, "begin")
             def _on_begin(conn):  # pragma: no cover - driver plumbing
-                # Serialize writers: SQLite equivalent of taking row locks up front.
-                conn.exec_driver_sql("BEGIN IMMEDIATE")
+                # Writers serialize up front (SQLite equivalent of taking row locks); readers open a
+                # deferred snapshot instead, so a read never queues behind the worker's write lock.
+                conn.exec_driver_sql(conn.get_execution_options().get("sqlite_begin", "BEGIN IMMEDIATE"))
         else:
             self.engine = create_engine(url, pool_pre_ping=True)
 
@@ -244,7 +245,9 @@ class Database:
 
     @contextmanager
     def read(self) -> Iterator[Connection]:
-        with self.engine.connect() as conn:
+        """Read-only transaction. On SQLite it opens a deferred (snapshot) transaction: the write lock is
+        never taken, so concurrent reads do not obstruct each other or the worker. Read paths must not write."""
+        with self.engine.connect().execution_options(sqlite_begin="BEGIN") as conn:
             yield conn
 
     def migrate(self) -> list[str]:

@@ -1,0 +1,147 @@
+{
+  "launcher": "tools/serve.py",
+  "origin": "loopback, disposable SQLite",
+  "steps": {
+    "introduction": {
+      "film_seconds": 9.0,
+      "sources": [
+        "media/film/mobile.mp4",
+        "media/film/desktop.mp4"
+      ],
+      "dossier_bytes": 25188
+    },
+    "admin_onboarding": {
+      "role": "org_admin",
+      "tenant_id": "org-c6a9a877e4d9de41",
+      "display_name": "Synthetic Administrator"
+    },
+    "staff_invited": {
+      "members": [
+        [
+          "org_admin",
+          true
+        ],
+        [
+          "approver",
+          false
+        ],
+        [
+          "closer",
+          false
+        ]
+      ]
+    },
+    "loan_created": {
+      "loan_id": "loan-edb190d0449a6cd5",
+      "version": 1,
+      "external_ref": "SYN-2026-0001"
+    },
+    "disclosure_processed": {
+      "version": 2,
+      "cd_revision": 1
+    },
+    "examination": {
+      "findings": 14,
+      "trid_cure_minor": 210550,
+      "finance_charge_understatement_minor": 49500,
+      "apr": "7.1163 -> 7.1288",
+      "release_allowed": false
+    },
+    "evidence_requested": {
+      "task_id": "task-74dacfb99d9dcf24",
+      "kind": "INSURANCE_BINDER",
+      "state": "INVITED",
+      "permitted_fields": [
+        "annual_premium_minor",
+        "binder_status",
+        "coverage_amount_minor",
+        "effective_date",
+        "open_exception"
+      ],
+      "created_via": "ui",
+      "handoff_code_issued": true
+    },
+    "counterparty_receipt": {
+      "task_state": "VALIDATED",
+      "submission": "sub-4582699971d4df97",
+      "receipt_source": "SERVER_RECORD",
+      "fields": [
+        "annual_premium_minor",
+        "binder_status",
+        "coverage_amount_minor",
+        "effective_date"
+      ]
+    },
+    "receipt_shared_with_lender": {
+      "submission": "sub-4582699971d4df97",
+      "visible_on_case": true
+    },
+    "correction_proposed": {
+      "proposal_id": "prop-4e43b7929e0866da",
+      "status": "PENDING_REVIEW",
+      "expected_version": 3,
+      "prepared_via": "ui",
+      "operations": 2
+    },
+    "segregation_of_duties": {
+      "status": 403,
+      "code": "FORBIDDEN"
+    },
+    "independent_approval": {
+      "resulting_version": 4,
+      "proposal_status": "APPROVED",
+      "decided_by": null
+    },
+    "audit_verified": {
+      "valid": true,
+      "events": 12,
+      "head_hash": "2afd4a65c20da464"
+    },
+    "revocation": {
+      "membership_deactivated": true,
+      "sessions_revoked": 1,
+      "invitations_revoked": 0,
+      "submissions_preserved": 1,
+      "repeat": {
+        "already_revoked": true
+      },
+      "submission_history_intact": 1
+    },
+    "revoked_task_denied": {
+      "status": 401,
+      "code": "UNAUTHENTICATED",
+      "browser": "returned to the sign-in page"
+    },
+    "restart_recovery": {
+      "version": 4,
+      "state_digest": "sha256:7a4ad5ef7",
+      "chain_head_unchanged": true,
+      "events": 13
+    }
+  },
+  "console": [
+    "console.error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "console.error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console.error: Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "console.error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "console.error: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ],
+  "screenshots": [
+    "01-landing-introduction.png",
+    "02-production-dossier.png",
+    "03-admin-workspace.png",
+    "04-people-register.png",
+    "05-guided-loan-entry.png",
+    "06-document-intake.png",
+    "07-financial-examination.png",
+    "08-evidence-request.png",
+    "09-counterparty-scoped-form.png",
+    "10-counterparty-receipt.png",
+    "11-correction-preparation.png",
+    "12-independent-approval.png",
+    "13-approval-recorded.png",
+    "14-audit-chain.png",
+    "15-revoked-counterparty.png",
+    "16-restart-recovery.png"
+  ]
+}

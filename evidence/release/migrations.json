@@ -1,0 +1,64 @@
+{
+  "migrations_applied": [
+    "0015_disclosure_hold_derived.sqlite.sql",
+    "0016_task_access_revocation.sql"
+  ],
+  "reopen_applied": [],
+  "row_counts_after": {
+    "artifact": 1,
+    "audit_event": 7,
+    "domain_event": 11,
+    "loan": 4,
+    "loan_version": 5,
+    "membership": 13,
+    "task": 0
+  },
+  "row_counts_before": {
+    "artifact": 1,
+    "audit_event": 7,
+    "domain_event": 11,
+    "loan": 4,
+    "loan_version": 5,
+    "membership": 13,
+    "task": 0
+  },
+  "rows_preserved": true,
+  "schema_after": [
+    "0001_init",
+    "0002_immutability",
+    "0003_delivery_claims",
+    "0004_agent_role",
+    "0005_sessions_agents",
+    "0006_offline_automation",
+    "0007_durable_operations",
+    "0008_servicing_role",
+    "0009_boarding_servicing",
+    "0010_workspace_tenants",
+    "0011_delegated_authority",
+    "0012_workspace_read_indexes",
+    "0013_organization_admin",
+    "0014_workspace_accounts",
+    "0015_disclosure_hold_derived",
+    "0016_task_access_revocation"
+  ],
+  "schema_before": [
+    "0001_init",
+    "0002_immutability",
+    "0003_delivery_claims",
+    "0004_agent_role",
+    "0005_sessions_agents",
+    "0006_offline_automation",
+    "0007_durable_operations",
+    "0008_servicing_role",
+    "0009_boarding_servicing",
+    "0010_workspace_tenants",
+    "0011_delegated_authority",
+    "0012_workspace_read_indexes",
+    "0013_organization_admin",
+    "0014_workspace_accounts"
+  ],
+  "source": "C:\\Users\\tld\\DevOS\\projects\\Verdict\\var\\demo-runs\\run-22c2edfb10ed9f14\\demo.db",
+  "task_columns_added": [
+    "access_revoked_at"
+  ]
+}

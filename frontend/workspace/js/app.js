@@ -15,6 +15,8 @@ const VIEWS = {
   counterparty: () => import("./views/counterparty.js"),
   audit: () => import("./views/audit.js"),
   agents: () => import("./views/agents.js"),
+  team: () => import("./views/team.js"),
+  newloan: () => import("./views/newloan.js"),
 };
 
 // Plain names first. Items marked "tech" (the Calibrated Ledger, agent runs) appear only with technical details on.
@@ -23,6 +25,7 @@ const NAV = {
     ["ledger", "Calibrated Ledger", "tech"], ["agents", "AI agent runs", "tech"]],
   approver: [["dashboard", "Home"], ["portfolio", "Loans"], ["approvals", "To approve"], ["audit", "History"], ["ledger", "Calibrated Ledger", "tech"]],
   auditor: [["dashboard", "Home"], ["portfolio", "Loans"], ["audit", "History"], ["ledger", "Calibrated Ledger", "tech"], ["agents", "AI agent runs", "tech"]],
+  org_admin: [["dashboard", "Home"], ["portfolio", "Loans"], ["team", "Team"], ["audit", "History"]],
   title_peer: [["counterparty", "Requests for you"], ["agents", "AI agent runs", "tech"]],
   insurance_peer: [["counterparty", "Requests for you"], ["agents", "AI agent runs", "tech"]],
 };
@@ -34,6 +37,7 @@ const ROLE_HELP = {
   closer: "Uploads documents, runs the checks and proposes fixes. Can't approve their own fixes.",
   approver: "Reviews fixes proposed by someone else and approves or rejects them.",
   auditor: "Reads everything and verifies the history. Can't change anything.",
+  org_admin: "Invites staff and sets roles. Can't approve a fix or change a loan value.",
   title_peer: "Simulated title company: answers document requests from the lender.",
   insurance_peer: "Simulated insurer: answers insurance requests from the lender.",
 };
@@ -78,6 +82,10 @@ const app = {
     this.dropIntroMarker();
     applyTechnical(showTechnical());
     session.restore();
+    await this.restoreWorkspace();
+    // The shell needs to know which deployment it is before anyone signs in (no sandbox wording in a workspace).
+    this.demo = await api.demoMode().catch(() => true);
+    document.documentElement.dataset.deployment = this.demo ? "demo" : "workspace";
     this.shell();
     window.addEventListener("hashchange", () => this.route());
     window.addEventListener("offline", () => this.ping());
@@ -86,6 +94,23 @@ const app = {
     setInterval(() => this.ping(), 15000);
     this.ping();
     await this.route();
+  },
+
+  /** A workspace session lives only in the HttpOnly cookie, so a reload asks the server who it is. */
+  async restoreWorkspace() {
+    if (session.data) return;
+    try {
+      const me = await api.sessionMe();
+      session.startWorkspace(me);
+      this.me = me;
+    } catch { /* signed out: the start screen offers sign-in */ }
+  },
+
+  async signOut() {
+    try { await api.logout(); } catch { /* the cookie may already be gone */ }
+    session.end();
+    this.me = null;
+    go("#/start");
   },
 
   /** The intro plays on the public homepage only. Workspace URLs, deep links and refreshes open
@@ -139,10 +164,18 @@ const app = {
     const brand = h("a", { class: "brand", href: s ? "#/" : "#/start" },
       h("span", { class: "brand-mark", "aria-hidden": "true" }), h("span", { class: "brand-name" }, "Closing Control"),
       h("span", { class: "brand-sub" }, "Mortgage closing coordination"));
+    const workspace = s?.mode === "workspace" || document.documentElement.dataset.deployment === "workspace";
     const env = h("span", { class: "envtag", title: "All data is synthetic. No funding, payment, disclosure delivery or underwriting action is possible." },
-      "Synthetic sandbox");
+      workspace ? "Synthetic workspace" : "Synthetic sandbox");
     let ident = null;
-    if (s && active) {
+    if (workspace && active) {
+      ident = h("div", { class: "identity identity-signed-in" },
+        h("div", { class: "identity-pick" },
+          h("p", { class: "identity-label" }, "Signed in"),
+          h("p", { class: "signed-in" }, h("strong", {}, active.display_name), " · ", ROLE_LABEL[active.role] || active.role),
+          h("p", { class: "role-help" }, ROLE_HELP[active.role] || "")),
+        h("button", { class: "btn btn-ghost btn-sm", onclick: () => this.signOut() }, "Sign out"));
+    } else if (s && active) {
       const sel = h("select", { id: "identity", class: "select", "aria-label": "Act as identity",
         onchange: (e) => { session.use(e.target.value); this.me = null; announce(`Now acting as ${session.active.display_name}`); this.route(true); } },
         Object.entries(groupBy(s.identities, (i) => i.role)).map(([role, list]) =>
@@ -181,7 +214,8 @@ const app = {
     this.me ? h("div", { class: "navfoot" },
       h("p", {}, h("strong", {}, ROLE_LABEL[this.me.role] || this.me.role)),
       h("p", { class: "hint" }, who(this.me.principal_id), " · ", this.me.organization_id),
-      h("p", { class: "hint" }, "Session expires ", new Date(session.data.expires_at).toLocaleString())) : null);
+      h("p", { class: "hint" }, session.data.expires_at
+        ? `Session expires ${new Date(session.data.expires_at).toLocaleString()}` : "Session ends when you sign out")) : null);
     document.body.classList.toggle("no-nav", !items.length);
     if (items.length && !this.me?.peer) this.paintBadges();
   },
@@ -207,6 +241,8 @@ const app = {
 
   async route(force = false) {
     const seq = ++this.seq;
+    const scroller = document.getElementById("app");
+    if (scroller) scroller.scrollTop = 0;   // a new route starts at the top, never mid-page under the header
     for (const fn of this.cleanups.splice(0)) { try { fn(); } catch { /* ignore */ } }
     this.paintHeader();
     let r = parse();

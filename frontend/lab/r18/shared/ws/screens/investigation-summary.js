@@ -14,7 +14,9 @@ export function actionControl(next, loan, { primary = false } = {}) {
   if (!next.raw) return "";
   if (!next.actionable) {
     if (next.raw === "DECIDE_PROPOSAL") return `<a class="${cls}" href="#/approvals">Independent approval</a>`;
-    return `<span class="ops-note">Waiting on ${esc(titleCase(next.owner))}</span>`;
+    return next.owner
+      ? `<span class="ops-note">Waiting on ${esc(titleCase(next.owner))}</span>`
+      : `<span class="ops-note">No further action is assigned</span>`;
   }
   const id = loan.loan_id;
   if (next.raw === "UPLOAD_ARTIFACT" || next.raw === "UPLOAD_CLOSING_DISCLOSURE" || next.raw === "UPLOAD_ARTIFACT_RECOVERY") return `<a class="${cls}" href="#/loans/${esc(id)}/documents">${esc(actionLabel(next.raw))}</a>`;
@@ -31,9 +33,9 @@ export function opsFrame({ loan, evaluation, proposals, why, next, journey, coun
   const apr = evaluation?.apr || {};
   const workflow = loan.workflow || {};
   const pending = proposals.some((proposal) => String(proposal.status || "").startsWith("PENDING"));
-  const nextState = !next.raw
+  const nextState = !next.assigned
     ? "No further action"
-    : next.actionable ? "Action required" : `Waiting on ${titleCase(next.owner)}`;
+    : next.actionable ? "Action required" : next.owner ? `Waiting on ${titleCase(next.owner)}` : "No action assigned to you";
 
   return `<div class="page inv inv--ops">
     <header class="ops-head" aria-label="Case summary">
@@ -53,6 +55,7 @@ export function opsFrame({ loan, evaluation, proposals, why, next, journey, coun
         <div class="ops-state__copy"><span>${esc(stageCopy(workflow.stage) || loan.readiness)}</span><b>${esc(nextState)}</b></div>
         ${actionControl(next, loan, { primary: true })}
         <div class="ops-utility">
+          <span class="live-chip" data-live data-live-state="connecting" aria-live="polite" role="status"><i aria-hidden="true"></i><b>Connecting</b><small>Server events</small></span>
           ${canDecide() && pending ? `<a href="#/approvals">Approvals</a>` : ""}
           ${canCreateLoan() ? `<a href="#/loans/new">New loan</a>` : ""}
         </div>

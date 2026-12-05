@@ -305,8 +305,8 @@ function queueRows(items, { ledger = false } = {}) {
   return `<div class="rows${ledger ? " rows--ledger" : ""}">${items.map((item) => `
     <a class="row" href="#/loans/${esc(item.loan_id)}/examine">
       <span class="row__ref">${esc(item.loan_ref || "Case")}</span>
-      <span class="row__what">${esc(item.headline || titleCase(item.next_action || item.kind || "Review the case"))}</span>
-      <span class="row__meta">${badge(item.actionable_by_me ? "You" : titleCase(item.waiting_on?.role || "Waiting"), item.actionable_by_me ? "signal" : "mute")}</span>
+      <span class="row__what">${esc(item.headline || titleCase(item.next_action || "Review the case"))}</span>
+      <span class="row__meta">${item.actionable_by_me ? badge("You", "signal") : item.waiting_on?.role ? badge(titleCase(item.waiting_on.role), "mute") : ""}</span>
       <span class="row__go" aria-hidden="true">→</span>
     </a>`).join("")}</div>`;
 }

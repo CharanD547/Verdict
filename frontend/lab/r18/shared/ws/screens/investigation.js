@@ -5,10 +5,12 @@
  * those lines to the loan's fee labels and renders them; it does not recompute
  * a cure, an APR or a tolerance.
  *
+ * The case is live. The read carries `event_cursor`; the stream resumes from it,
+ * and every event re-reads the case rather than patching the view from a
+ * payload. A refresh that fails is retried and the live chip says so.
+ *
  * Instrument composition: findings index | disclosure examination | evidence
  * inspector, three simultaneous panes.
- * Ledger composition: numbered findings register | facing-page disclosure
- * spread, with the evidence and calculation band ruled underneath.
  */
 import {
   api, esc, loanBundle, plainMoney, titleCase,
@@ -20,33 +22,52 @@ import { nextActionView } from "../guidance.js";
 import { taskName } from "../presentation.js";
 import { calcBlock, evidenceBlock, examine, ruleTitle, selectedFinding } from "./investigation-exam.js";
 import { frame, TABS } from "./investigation-frame.js";
-import { correction, documents, history, requests } from "./investigation-record.js";
+import { correction, documents, history, requests, setCaseReload, wireRecord } from "./investigation-record.js";
+import { createLiveStream, pollUntil } from "../live.js";
+
+/* A record action that changes the case asks this screen to re-read it, so the
+ * record module never keeps a second copy of the case. */
+setCaseReload((tab) => reload(tab));
 
 const state = { loanId: null, tab: "examine", selected: null, data: null };
+let stream = null;
+let live = { state: "connecting", cursor: null };
+let refreshing = false;
+let refreshQueued = false;
+let refreshTimer = null;
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const firstFail = (findings) => findings.find((finding) => finding.blocking)?.finding_id || findings.find((finding) => finding.status === "FAIL")?.finding_id || findings[0]?.finding_id || null;
 
 /* Every action control derives from the same server workflow projection as the
  * next-step banner. An evaluation's allowed_actions describe what was possible
  * when it ran, not what is still available on the case. */
 function caseActions(data) {
-  const next = nextActionView(data.loan.workflow || {});
+  const workflow = data.loan.workflow || {};
+  const next = nextActionView(workflow);
   const actionable = next.actionable;
   const raw = actionable ? next.raw : "";
+  /* The banner names one recommended step. The tabs offer every operation the
+   * server says this principal may perform on this case: a closer can prepare
+   * the correction while a counterparty request is still outstanding, and the
+   * write is authorized again by the server. */
+  const available = new Set([...(workflow.available_operations || []), ...(workflow.allowed_actions || [])]);
+  const may = (operation) => available.has(operation) || raw === operation;
   return {
     next,
     raw,
     actionable,
     pending: data.proposals.some((proposal) => String(proposal.status || "").startsWith("PENDING")),
-    prepare: raw === "PROPOSE_CORRECTION",
-    request: raw === "REQUEST_EVIDENCE",
-    reconcile: raw === "RUN_EVALUATION",
-    ready: raw === "PROPOSE_READY_FOR_EXTERNAL_REVIEW",
-    decide: raw === "DECIDE_PROPOSAL",
+    prepare: may("PROPOSE_CORRECTION"),
+    request: may("REQUEST_EVIDENCE"),
+    reconcile: may("RUN_EVALUATION"),
+    ready: may("PROPOSE_READY_FOR_EXTERNAL_REVIEW"),
+    decide: may("DECIDE_PROPOSAL"),
   };
 }
 
 export async function viewInvestigation(loanId, tab = "examine") {
+  stopLive();
   paint(loading("Reading the case and its evidence"));
   try {
     const data = await loanBundle(loanId);
@@ -56,6 +77,7 @@ export async function viewInvestigation(loanId, tab = "examine") {
     state.selected = firstFail(data.findings);
     paint(frame(data, state.tab));
     renderBody();
+    startLive();
   } catch (error) {
     console.error(error);
     paint(`<div class="page">${errorNotice(error, { retry: "Try again" })}</div>`);
@@ -63,7 +85,132 @@ export async function viewInvestigation(loanId, tab = "examine") {
   }
 }
 
-/* ── header ─────────────────────────────────────────────────────────────── */
+/** Called before any other route is painted, so no screen listens off-screen. */
+export function leaveInvestigation() {
+  stopLive();
+}
+
+/* ── live case ─────────────────────────────────────────────────────────── */
+
+function stopLive() {
+  clearTimeout(refreshTimer);
+  refreshTimer = null;
+  if (stream) stream.stop();
+  stream = null;
+  live = { state: "stopped", cursor: null };
+}
+
+/* What the reader can see, not the whole payload: a receipt append alone does
+ * not need a repaint, but a version, readiness, finding, task, proposal or
+ * intake change does. */
+function signature(data) {
+  return JSON.stringify({
+    version: data.loan.version,
+    readiness: data.loan.readiness,
+    workflow: data.loan.workflow,
+    evaluation: data.evaluation?.evaluation_id,
+    findings: (data.findings || []).map((f) => [f.finding_id, f.status, f.amount_minor, f.blocking]),
+    proposals: (data.proposals || []).map((p) => [p.proposal_id, p.status]),
+    tasks: (data.tasks || []).map((t) => [t.task_id, t.state, t.access_revoked, (t.submissions || []).length]),
+    artifacts: (data.artifacts || []).map((a) => [a.artifact_id, a.state, a.applied_to_version]),
+    audit: (data.audit || []).length,
+  });
+}
+
+function startLive() {
+  const cursor = state.data?.loan?.event_cursor;
+  live = { state: "connecting", cursor: cursor ?? null };
+  paintLive();
+  stream = createLiveStream(state.loanId, {
+    cursor,
+    onStatus: (next) => { live = next; paintLive(); },
+    onEvent: () => queueRefresh(),
+    onResume: () => queueRefresh(0),
+  });
+}
+
+function queueRefresh(delay = 380) {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => refreshCase(), delay);
+}
+
+/* A live refresh must never fight the reader: the tab, the selected finding and
+ * an expanded journey disclosure survive the repaint. */
+async function refreshCase(attempts = 4) {
+  if (!state.data || refreshing) { refreshQueued = true; return; }
+  refreshing = true;
+  const before = signature(state.data);
+  let delay = 500;
+  try {
+    for (let attempt = 1; attempt <= attempts; attempt += 1) {
+      try {
+        const fresh = await loanBundle(state.loanId);
+        state.data = fresh;
+        stream?.setCursor(fresh.loan.event_cursor);
+        if (signature(fresh) !== before) repaint(fresh);
+        live = { state: stream?.state === "live" ? "live" : live.state, cursor: stream?.cursor ?? live.cursor };
+        paintLive();
+        return;
+      } catch (error) {
+        if (attempt === attempts) {
+          live = { state: "reconnecting", cursor: live.cursor, note: "Case refresh failed; retrying" };
+          paintLive();
+          return;
+        }
+        await sleep(delay);
+        delay *= 2;
+      }
+    }
+  } finally {
+    refreshing = false;
+    if (refreshQueued) {
+      refreshQueued = false;
+      queueRefresh(200);
+    }
+  }
+}
+
+function repaint(data) {
+  const flow = document.querySelector(".ops-flow");
+  const open = flow?.open;
+  const bodyScroll = document.querySelector(".exam")?.scrollTop;
+  if (state.selected && !data.findings.some((finding) => finding.finding_id === state.selected)) {
+    state.selected = firstFail(data.findings);
+  }
+  paint(frame(data, state.tab));
+  renderBody();
+  const fresh = document.querySelector(".ops-flow");
+  if (fresh && open) fresh.open = true;
+  if (bodyScroll && document.querySelector(".exam")) document.querySelector(".exam").scrollTop = bodyScroll;
+}
+
+const LIVE_COPY = {
+  live: ["Live", "Server events"],
+  connecting: ["Connecting", "Server events"],
+  reconnecting: ["Reconnecting", "Server events"],
+  offline: ["Retrying", "Server events"],
+  stopped: ["Paused", "Server events"],
+};
+
+function paintLive() {
+  const node = document.querySelector("[data-live]");
+  if (!node) return;
+  const [label, note] = LIVE_COPY[live.state] || LIVE_COPY.connecting;
+  node.dataset.liveState = live.state;
+  const strong = node.querySelector("b");
+  const small = node.querySelector("small");
+  if (strong) strong.textContent = label;
+  if (small) small.textContent = live.cursor != null ? `event ${live.cursor}` : note;
+  node.setAttribute("title", live.state === "live"
+    ? "This case updates from the server's event stream."
+    : `${note}. The page re-reads the case when the stream resumes.`);
+}
+
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && state.loanId && location.hash.startsWith("#/loans/")) queueRefresh(0);
+  });
+}
 
 /* ── body ───────────────────────────────────────────────────────────────── */
 
@@ -137,6 +284,7 @@ function wireBody() {
   });
 
   wireUpload();
+  wireRecord();
 }
 
 async function reload(tab = state.tab) {
@@ -145,6 +293,8 @@ async function reload(tab = state.tab) {
   state.tab = tab;
   paint(frame(data, state.tab));
   renderBody();
+  stream?.setCursor(data.loan.event_cursor);
+  paintLive();
 }
 
 async function act(action, button) {
@@ -250,7 +400,7 @@ async function proposeReady(button) {
       await reload("correction");
     } catch (error) {
       const status = document.getElementById("corr-status") || document.getElementById("action-status");
-      if (status) status.innerHTML = errorNotice(error), void 0;
+      if (status) status.innerHTML = errorNotice(error);
       else toast(error.message, "bad");
     }
   });
@@ -297,7 +447,8 @@ function requestEvidence() {
         cancel: "Close",
         onConfirm: async () => { await reload("requests"); },
       });
-      return false;
+      /* The code sheet now sits above this one; closing this dialog releases
+       * its listener and focus trap so it cannot be left covering the page. */
     },
   });
 }
@@ -332,7 +483,13 @@ function toBase64(buffer) {
   return btoa(binary);
 }
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const INTAKE_RESULT = {
+  APPLIED: ["Disclosure applied", "ok"],
+  EVIDENCE_ONLY: ["Recorded as evidence only", "warn"],
+  QUARANTINED: ["Queued for processing", "info"],
+  REJECTED: ["Upload refused", "bad"],
+  FAILED: ["Intake did not complete", "bad"],
+};
 
 function wireUpload() {
   const form = document.querySelector("[data-upload-form]");
@@ -378,12 +535,11 @@ function wireUpload() {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!payload) return;
-    const previous = state.data.loan.snapshot?.disclosures?.cd?.revision ?? 0;
     submit.disabled = true;
     status.innerHTML = loading("Uploading the disclosure");
-    let artifact;
+    let receipt;
     try {
-      artifact = await api.uploadArtifact(state.loanId, { kind: "closing_disclosure", ...payload });
+      receipt = await api.uploadArtifact(state.loanId, { kind: "closing_disclosure", ...payload });
     } catch (error) {
       status.innerHTML = errorNotice(error, { retry: "Re-read the case" });
       submit.disabled = false;
@@ -391,38 +547,63 @@ function wireUpload() {
       return;
     }
 
-    status.innerHTML = notice("Upload accepted", `<p>The server received the file${artifact?.state ? ` and reports state <span class="mono">${esc(artifact.state)}</span>` : ""}. Waiting for the case to show the processed disclosure.</p>
-      <p class="fine">No percentage is invented. This waits on actual case state.</p>`, "info");
+    status.innerHTML = notice("Upload accepted", `<p>The server received the file and is processing it. Intake state below is the server's, not an estimate.</p>
+      <p class="fine">No percentage is invented. This waits on the artifact's own state.</p>`, "info");
 
-    let fresh = null;
-    for (let attempt = 1; attempt <= 10; attempt += 1) {
-      await sleep(1200);
-      try {
-        const candidate = await api.loan(state.loanId);
-        if ((candidate.snapshot?.disclosures?.cd?.revision ?? 0) !== previous) { fresh = candidate; break; }
-      } catch { /* transient read errors do not claim success */ }
-      status.innerHTML = notice("Processing", `<p>Waited ${attempt * 1.2}s of 12s. The case does not yet show a new disclosure revision.</p>
-        <p class="fine">The upload was accepted; processing may still be running.</p>`, "info");
-    }
+    // Wait on the artifact's processing state, not on a version bump: a refused
+    // upload never changes the version, and the refusal is the outcome.
+    const terminal = new Set(Object.keys(INTAKE_RESULT).filter((key) => key !== "QUARANTINED"));
+    const artifactId = receipt?.artifact_id;
+    const outcome = artifactId
+      ? await pollUntil(
+        async () => {
+          const page = await api.artifacts(state.loanId).catch(() => ({ items: [] }));
+          return (page.items || []).find((item) => item.artifact_id === artifactId);
+        },
+        (item) => terminal.has(String(item.state || "").toUpperCase()),
+      )
+      : { value: undefined };
 
-    if (fresh) {
-      // The upload advanced the case. Re-read before offering reconciliation so
-      // the next write carries the server's current expected_version.
-      await reload("documents");
-      const currentStatus = document.getElementById("upload-status");
-      const alreadyEvaluated = Boolean(fresh.latest_evaluation_id);
-      if (currentStatus) {
-        currentStatus.innerHTML = notice("Disclosure processed", `<p>The case now shows Closing Disclosure revision ${esc(fresh.snapshot?.disclosures?.cd?.revision)} on version ${esc(fresh.version)}. ${alreadyEvaluated ? "The server has already reconciled this version." : "Reconcile to compare it with the Loan Estimate."}</p>`, "ok",
-          alreadyEvaluated
-            ? `<a class="btn btn--primary" href="#/loans/${esc(state.loanId)}/examine">Open the examination</a>`
-            : `<button class="btn btn--primary" type="button" data-action="reconcile">Reconcile now</button>`);
-        currentStatus.querySelector('[data-action="reconcile"]')?.addEventListener("click", (event) => reconcile(event.currentTarget));
-      }
-    } else {
-      status.innerHTML = notice("Received, processing not finished", `<p>The upload was accepted, but the case has not shown a new disclosure revision within 12 seconds. This page will not claim completion.</p>`, "warn",
+    await reload("documents");
+    const host = document.getElementById("upload-status");
+    if (!host) return;
+    const item = outcome.value;
+    if (!item) {
+      host.innerHTML = notice("Received, still processing", `<p>The upload was accepted, but the server has not reported a final intake state within 18 seconds. This page will not claim completion.</p>
+        <p class="fine">The case stream keeps listening; the intake register above updates when the server finishes.</p>`, "warn",
         `<button class="btn" type="button" data-action="reread">Re-read the case</button>`);
       document.querySelector('[data-action="reread"]')?.addEventListener("click", () => reload("documents"), { once: true });
       submit.disabled = false;
+      return;
     }
+    const [label, tone] = INTAKE_RESULT[String(item.state || "").toUpperCase()] || ["Intake recorded", "info"];
+    const current = state.data.loan;
+    const record = current.workflow?.disclosure_of_record_state;
+    const intakeHeld = current.readiness === "HELD" && String(current.readiness_reason || "") === "REQUIRED_DISCLOSURE_UNRESOLVED";
+    const heldOnFindings = current.readiness === "HELD" && !intakeHeld;
+    host.innerHTML = notice(
+      label,
+      `<p>${outcomeMessage(item, current, record, intakeHeld)}</p>
+       <p class="fine">Artifact <span class="mono">${esc(item.artifact_id)}</span> · state <span class="mono">${esc(item.state)}</span>${item.applied_to_version != null ? ` · applied to v${esc(item.applied_to_version)}` : ""}${intakeHeld ? " · the case is held on disclosure intake" : heldOnFindings ? " · the case is held on its findings, not on intake" : " · the case is not held"}</p>`,
+      tone,
+      intakeHeld ? `<a class="btn" href="#/loans/${esc(state.loanId)}/documents">Read the held case</a>` : "",
+    );
+    submit.disabled = false;
   });
+}
+
+function outcomeMessage(item, loan, record, held) {
+  const reasons = loan.workflow?.disclosure_reasons || [];
+  const reason = reasons.length ? `<span class="mono">${esc(reasons.join("; "))}</span>` : "";
+  const state = String(item.state || "").toUpperCase();
+  if (state === "APPLIED") {
+    return `The server applied this disclosure and recorded version ${esc(item.applied_to_version ?? loan.version)}. ${held ? "The case is still held on another intake reason." : "Reconcile it against the Loan Estimate when ready."}`;
+  }
+  if (state === "EVIDENCE_ONLY") {
+    return `The file is on the record as evidence, but it did not govern the loan; no version changed.${reason ? ` Reason: ${reason}` : ""}`;
+  }
+  if (state === "REJECTED") {
+    return `The server refused this upload. ${record === "APPLIED" ? "The closing disclosure already on record remains in force." : "No disclosure of record exists yet, so the case remains unresolved."}${reason ? ` Reason: ${reason}` : ""}`;
+  }
+  return `The server reports ${esc(state || "an intake state")} for this upload.${reason ? ` Reason: ${reason}` : ""}`;
 }
