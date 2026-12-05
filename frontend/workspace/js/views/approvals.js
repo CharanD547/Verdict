@@ -33,7 +33,7 @@ export async function render({ api, me, outlet, query, onCleanup }) {
           h("p", {}, status === "PENDING_REVIEW" ? "No proposals are waiting for a decision in your scope." : "No proposals with this status.")));
         return;
       }
-      mount(body, items.map((p) => proposalCard(api, me, p, { fresh: p.is_fresh, canDecide: p.can_decide,
+      mount(body, items.map((p) => proposalCard(api, me, p, { decisionSheet: true, fresh: p.is_fresh, canDecide: p.can_decide,
         setBusy: (b) => { busy = b; }, onDone: () => refresh() })));
       const focus = query.get("focus");
       if (focus) document.getElementById(`p-${focus}`)?.scrollIntoView({ block: "start" });

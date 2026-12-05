@@ -7,6 +7,7 @@ export async function render({ api, me, loan, panel, loanId, reload, setBusy }) 
   mount(panel, loading("Loading proposals"));
   let items;
   try { ({ items } = await api.proposals(loanId)); } catch (err) { mount(panel, errorState(err, () => reload())); return; }
+  const decisionSheet = me.actions.includes("proposal.decide");
   const canReady = loan.allowed_actions.includes("PROPOSE_READY_FOR_EXTERNAL_REVIEW");
   const canProposeCorrection = loan.allowed_actions.includes("PROPOSE_CORRECTION");
   const ordered = [...items].reverse();
@@ -20,7 +21,7 @@ export async function render({ api, me, loan, panel, loanId, reload, setBusy }) 
       h("p", {}, "Nothing is waiting for approval on version ", String(loan.version), ". Verdict has a fix ready on the Checks tab."),
       h("a", { class: "btn btn-sm", href: `#/loans/${loanId}/compliance` }, "Go to Checks")) : null,
     ordered.length ? h("div", { class: "stack" }, ordered.map((p) => proposalCard(api, me, p, {
-      currentVersion: loan.version, setBusy, onDone: () => reload({ quiet: true }) })))
+      decisionSheet, currentVersion: loan.version, setBusy, onDone: () => reload({ quiet: true }) })))
       : h("div", { class: "state state-empty" }, h("h2", {}, "No fixes proposed yet"),
         h("p", {}, "When the checks find a problem, the closer proposes the fix from the Checks tab. It then appears here for approval.")));
 

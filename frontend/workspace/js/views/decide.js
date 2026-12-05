@@ -13,7 +13,7 @@ const REASONS = {
   REJECT: [["EVIDENCE_INSUFFICIENT", "Evidence insufficient"], ["POLICY_CONCERN", "Policy concern"], ["OTHER", "Other"]],
 };
 
-export function proposalCard(api, me, p, { currentVersion, fresh, canDecide, onDone, setBusy = () => {} }) {
+export function proposalCard(api, me, p, { currentVersion, fresh, canDecide, onDone, decisionSheet = false, setBusy = () => {} }) {
   const elig = evaluateDecisionEligibility({ ...p, is_fresh: fresh ?? p.is_fresh, can_decide: canDecide ?? p.can_decide }, me, currentVersion);
   const { isFresh, isPending, isAgentCreated, canDecide: decideAllowed, reason: why, proposer, viewer } = elig;
 
@@ -38,18 +38,9 @@ export function proposalCard(api, me, p, { currentVersion, fresh, canDecide, onD
               : pill("INFO", "Approver required")))
     : null;
 
-  return h("article", { class: `proposal proposal-${p.status.toLowerCase()}`, id: `p-${p.proposal_id}` },
-    h("header", { class: "proposal-head" },
-      h("div", {},
-        h("h3", {}, ACTION_PLAIN[p.action_type] || titleCase(p.action_type)),
-        h("p", { class: "hint" },
-          tech(mono(p.proposal_id)), " loan ",
-          h("a", { href: `#/loans/${p.loan_id}/proposals` }, p.external_ref ? `${p.external_ref} (${p.loan_id})` : p.loan_id),
-          tech(h("span", {}, " · ", h("a", { href: `#/ledger/${encodeURIComponent(p.loan_id)}` }, "Open in Calibrated Ledger"))))),
-      h("div", { class: "proposal-status" }, pill(p.status), isPending ? (isFresh ? tech(pill("PASS", "Fresh")) : pill("STALE", "Out of date")) : null)),
-    authorityStrip,
-    kv([
+  const context = kv([
       ["Proposed by", h("span", {}, proposer, isAgentCreated ? [" ", h("span", { class: "pill pill-info" }, "Agent")] : null)],
+      decisionSheet ? ["Loan version", String(p.expected_version)] : null,
       ["Bound to", `version ${p.expected_version} · evaluation ${p.evaluation_id || "—"}`, { tech: true }],
       ["Intent hash", mono(shortHash(p.intent_hash, 16), p.intent_hash), { tech: true }],
       ["Risk", titleCase(p.intent?.risk || ""), { tech: true }],
@@ -59,10 +50,25 @@ export function proposalCard(api, me, p, { currentVersion, fresh, canDecide, onD
       p.decision ? ["Decision", `${titleCase(p.decision.disposition || p.status)} by ${who(p.decision.actor_principal_id)} · ${titleCase(p.status_reason || "")} · ${when(p.decision.created_at)}`
         + (p.status === "APPROVED" && p.decision.resulting_version ? ` · committed version ${p.decision.resulting_version}` : p.status === "REJECTED" ? " · no change committed" : "")] : null,
       !p.decision && p.status_reason ? ["Status reason", titleCase(p.status_reason)] : null,
-    ]),
-    p.action_type === "READY_FOR_EXTERNAL_REVIEW"
+    ]);
+  const changes = p.action_type === "READY_FOR_EXTERNAL_REVIEW"
       ? h("p", {}, "Marks the loan Ready for external review. It does not release funds, deliver disclosures or close the loan.")
-      : changesTable(p.preview?.changes || []),
+      : changesTable(p.preview?.changes || []);
+
+  return h("article", { class: `proposal proposal-${p.status.toLowerCase()}${decisionSheet ? " decision-sheet" : ""}`, id: `p-${p.proposal_id}` },
+    h("header", { class: "proposal-head" },
+      h("div", {},
+        h("h3", {}, ACTION_PLAIN[p.action_type] || titleCase(p.action_type)),
+        h("p", { class: "hint" },
+          tech(mono(p.proposal_id)), " loan ",
+          h("a", { href: `#/loans/${p.loan_id}/proposals` }, p.external_ref ? `${p.external_ref} (${p.loan_id})` : p.loan_id),
+          tech(h("span", {}, " · ", h("a", { href: `#/ledger/${encodeURIComponent(p.loan_id)}` }, "Open in Calibrated Ledger"))))),
+      h("div", { class: "proposal-status" }, pill(p.status), isPending ? (isFresh ? tech(pill("PASS", "Fresh")) : pill("STALE", "Out of date")) : null)),
+    decisionSheet ? h("section", { class: "decision-changes" },
+      h("h4", {}, "What approval changes"), changes) : null,
+    authorityStrip,
+    context,
+    decisionSheet ? null : changes,
     h("p", { class: "hint" }, "Approving saves a new version of the loan. It never releases money."),
     decideRow || (why ? h("p", { class: "notice notice-info" }, why) : null));
 

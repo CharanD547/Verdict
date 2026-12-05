@@ -20,8 +20,11 @@ test("classifyFinding distinguishes active blocking failures from cured non-bloc
   assert.deepEqual(classifyFinding({ status: "FAIL", blocking: true }), {
     kind: "blocking", tone: "block", badge: "Blocking", cured: false,
   });
-  assert.deepEqual(classifyFinding({ status: "FAIL", blocking: false }), {
+  assert.deepEqual(classifyFinding({ rule_id: "TRID_ZERO", status: "FAIL", blocking: false }), {
     kind: "cured", tone: "info", badge: "Cured · non-blocking", cured: true,
+  });
+  assert.deepEqual(classifyFinding({ rule_id: "DTI_SENSITIVITY", status: "FAIL", blocking: false }), {
+    kind: "advisory", tone: "warn", badge: "Review needed", cured: false,
   });
   assert.deepEqual(classifyFinding({ status: "PASS", blocking: false }), {
     kind: "pass", tone: "ok", badge: null, cured: false,
@@ -90,6 +93,7 @@ test("explainFeeDiscrepancies handles missing data, Scenario A held cure, and v3
       { rule_id: "TRID_TEN", status: "FAIL", blocking: false, amount_minor: 12000 },
       { rule_id: "TRID_CURE", status: "PASS", blocking: false, intermediates: { zero_tolerance_minor: 49500, ten_percent_excess_minor: 12000, shortfall_minor: 0 } },
       { rule_id: "FINANCE_CHARGE", status: "PASS", blocking: false, amount_minor: 0 },
+      { rule_id: "DTI_SENSITIVITY", status: "FAIL", blocking: false },
     ],
   };
   const d3 = explainFeeDiscrepancies(loanV3, evalV3);

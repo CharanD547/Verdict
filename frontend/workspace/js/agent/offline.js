@@ -187,6 +187,7 @@ export function offlinePanel({ api, me, loan, loanId, onRunsChanged }) {
 
   async function step(body = {}, depth = 0) {
     if (busy || destroyed || !live()) return;
+    const runId = current().runId;
     busy = true;
     stopWatch();
     paintControls();
@@ -194,9 +195,13 @@ export function offlinePanel({ api, me, loan, loanId, onRunsChanged }) {
     try {
       out = await drive(body);
     } catch (err) {
+      const observing = err.code === "AUTOMATION_BUSY" || err.code === "LEASE_LOST";
+      const recovered = !observing && await recoverTerminal(runId);
       busy = false;
+      if (destroyed || current()?.runId !== runId) return;
       paintControls();
-      if (err.code === "AUTOMATION_BUSY" || err.code === "LEASE_LOST") { startWatch(); return; }
+      if (observing) { startWatch(); return; }
+      if (recovered) return;
       toast(err.message, "block");
       onRunsChanged?.();
       return;
@@ -285,6 +290,18 @@ export function offlinePanel({ api, me, loan, loanId, onRunsChanged }) {
     onRunsChanged?.();
     if (pending) { await review(pending); return false; }
     return WAITING.has(state.status);
+  }
+
+  async function recoverTerminal(runId) {
+    try {
+      const { state } = await api.automationLog(runId);
+      if (!destroyed && current()?.runId === runId && state && TERMINAL.has(state.run_state)) {
+        stopWatch();
+        await showServerProgress(state);
+        return true;
+      }
+    } catch { /* Preserve the original failure when the durable record is unavailable. */ }
+    return false;
   }
 
   function startWatch(baseline = null) {
@@ -377,7 +394,7 @@ export function offlinePanel({ api, me, loan, loanId, onRunsChanged }) {
       await paintTimeline();
       const memo = waits.get(run.runId);
       if (memo?.fingerprint) { paintStatus(memo.out); startWatch(memo.fingerprint); return; }
-      await step();
+      if (!(await recoverTerminal(run.runId))) await step();
     },
     destroy() { destroyed = true; stopWatch(); offBinding(); },
   };

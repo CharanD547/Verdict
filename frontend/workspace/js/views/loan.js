@@ -114,9 +114,10 @@ export async function render(ctx) {
     tabs[next].click();
   }
 
-  mount(outlet, h("div", { class: "page" }, h("nav", { class: "crumbs", "aria-label": "Breadcrumb" },
+  const checking = tab === "compliance";
+  mount(outlet, h("div", { class: checking ? "page loan-case-checks" : "page" }, h("nav", { class: "crumbs", "aria-label": "Breadcrumb" },
     h("a", { href: "#/portfolio" }, "Loans"), h("span", { "aria-hidden": "true" }, " / "), h("span", { "aria-current": "page" }, loan.external_ref)),
-  head, banner, staleBar, tablist, panel));
+  head, checking ? null : banner, staleBar, tablist, panel, checking ? banner : null));
   function paintBanner() { mount(banner, nextStepsBanner(api, state.loan)); }
   paintBanner();
 

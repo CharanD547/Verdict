@@ -55,8 +55,11 @@ export function classifyFinding(finding) {
   if (blocking) {
     return { kind: "blocking", tone: "block", badge: "Blocking", cured: false };
   }
-  if (status === "FAIL") {
+  if (status === "FAIL" && ["TRID_ZERO", "TRID_TEN"].includes(finding?.rule_id)) {
     return { kind: "cured", tone: "info", badge: "Cured · non-blocking", cured: true };
+  }
+  if (status === "FAIL") {
+    return { kind: "advisory", tone: "warn", badge: "Review needed", cured: false };
   }
   if (status === "PASS") {
     return { kind: "pass", tone: "ok", badge: null, cured: false };
@@ -114,7 +117,7 @@ export function deriveComplianceSummary(loan, evaluation) {
     blockingCount: findings.length
       ? findings.filter((f) => f.blocking).length
       : (loan?.blocking_reasons?.length || 0),
-    curedCount: findings.filter((f) => f.status === "FAIL" && !f.blocking).length,
+    curedCount: findings.filter((f) => classifyFinding(f).cured).length,
     findings,
   };
 }

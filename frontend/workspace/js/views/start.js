@@ -36,11 +36,11 @@ export async function render({ api, outlet, go, query, refreshMe, onCleanup }) {
         "counterparties, propose corrections and wait. Only a separate human approver can commit a change, and nothing is ever released."),
       query.get("expired") ? h("p", { class: "notice notice-warn", role: "alert" }, "Your previous session ended. Start a new one to continue.") : null,
       h("div", { class: "start-actions" }, btn,
-        h("a", { class: "btn btn-ghost", href: "/v3-performance/", onclick: (e) => {
+        h("a", { class: "btn btn-ghost", href: "/dossier/", onclick: (e) => {
           e.preventDefault();
           const next = location.pathname + location.search + location.hash;
-          location.assign(`/v3-performance/?next=${encodeURIComponent(next)}`);
-        } }, "Watch the 60-second film")),
+          location.assign(`/dossier/?next=${encodeURIComponent(next)}`);
+        } }, "Watch the Verdict intro")),
       status,
       h("ul", { class: "start-facts" },
         h("li", {}, h("strong", {}, "Isolated."), " Your session gets a private tenant with its own four fixture loans and role identities. Other sessions cannot see or change it."),

@@ -61,11 +61,11 @@ function parse() {
 
 export function go(hash) { if (location.hash !== hash) location.hash = hash; else app.route(); }
 
-/** Explicit replay: the film plays on the homepage, then returns to the current workspace page. */
+/** Explicit replay: the Verdict dossier intro plays on the homepage, then returns to the current workspace page. */
 export function replayIntro(event) {
   event?.preventDefault();
   const next = location.pathname + location.search + location.hash;
-  location.assign(`/v3-performance/?next=${encodeURIComponent(next)}`);
+  location.assign(`/dossier/?next=${encodeURIComponent(next)}`);
 }
 
 const app = {
@@ -88,8 +88,8 @@ const app = {
     await this.route();
   },
 
-  /** The film plays on the public homepage only. Workspace URLs, deep links and refreshes open
-   * directly; the film hands back with ?intro=1, which is removed so a refresh stays here. */
+  /** The intro plays on the public homepage only. Workspace URLs, deep links and refreshes open
+   * directly; older links handed back with ?intro=1, which is removed so a refresh stays here. */
   dropIntroMarker() {
     const query = new URLSearchParams(location.search);
     if (query.get("intro") !== "1") return;
@@ -159,8 +159,8 @@ const app = {
       onchange: (e) => { applyTechnical(e.target.checked); this.paintNav(parse().name === "loan" ? "portfolio" : parse().name); } });
     const techToggle = h("label", { class: "tech-toggle", for: "show-tech",
       title: "Show hashes, IDs, rule codes and advanced screens" }, techBox, h("span", {}, "Technical details"));
-    const replay = h("a", { class: "btn btn-ghost btn-sm replay-intro", id: "replay-intro", href: "/v3-performance/",
-      title: "Play the Closing Engine film, then return to this page", onclick: replayIntro }, "Replay intro");
+    const replay = h("a", { class: "btn btn-ghost btn-sm replay-intro", id: "replay-intro", href: "/dossier/",
+      title: "Play the Verdict dossier intro, then return to this page", onclick: replayIntro }, "Replay intro");
     mount(this.header, brand, env, h("div", { class: "spacer" }), techToggle, replay, ident);
   },
 

@@ -1,7 +1,7 @@
-import { h, mount, money, signedMoney, pill, section, table, titleCase, when, mono, shortHash, toast, dialog, field, kv, tech } from "../../dom.js";
+import { h, mount, money, signedMoney, pct, pill, section, table, titleCase, when, mono, shortHash, toast, dialog, field, kv, tech } from "../../dom.js";
 import { errorState, loading } from "../../states.js";
 import { newKey } from "../../api.js";
-import { classifyFinding, explainFeeDiscrepancies } from "../ledger-model.js";
+import { buildFeeComparisonRows, classifyFinding, explainFeeDiscrepancies } from "../ledger-model.js";
 
 const PATH_LABEL = {
   cure_credit_minor: "Refund credited to the borrower", "disclosures.cd.disclosed.apr_pct": "APR shown on the disclosure",
@@ -65,27 +65,29 @@ export async function render({ api, me, loan, panel, loanId, reload, setBusy, go
   const cure = f.TRID_CURE?.intermediates || {};
   const fc = f.FINANCE_CHARGE;
   const apr = ev.apr || {};
+  const shortfall = ev.amounts.trid_cure_shortfall_minor ?? cure.shortfall_minor;
   const canPropose = loan.allowed_actions.includes("PROPOSE_CORRECTION");
 
   mount(panel,
     h("div", { class: "eval-head" },
       h("div", {}, pill(ev.status), " ", h("span", {}, `Evaluation of version ${ev.loan_version}`), ev.is_current ? null : h("span", { class: "pill pill-warn" }, "Not current")),
       tech(h("div", { class: "hint" }, `Rule pack ${ev.rule_pack_id} · ${ev.engine_version} · as of ${ev.as_of} · result `, mono(shortHash(ev.result_hash, 12), ev.result_hash)))),
+    h("div", { class: "action-row review-actions" },
+      canPropose ? h("button", { type: "button", class: "btn btn-primary", onclick: proposeCorrection }, "Propose the fix") : null,
+      me.actions.includes("evaluation.run") ? h("button", { type: "button", class: "btn", onclick: runEval }, "Run the checks again (version " + loan.version + ")") : null,
+      h("p", { class: "hint" }, "A different approver must review any proposal before changes are committed.")),
+    examination(loan, ev.findings),
     h("div", { class: "figures" },
       figure("Refund owed to the borrower (cure)", money(ev.amounts.trid_cure_minor),
         `${money(cure.zero_tolerance_minor)} from fees that couldn't change + ${money(cure.ten_percent_excess_minor)} over the 10% allowance`,
-        cure.shortfall_minor ? "block" : "ok", cure.shortfall_minor ? `Still owed ${money(cure.shortfall_minor)}` : "Fully credited"),
+        shortfall ? "block" : "ok", shortfall == null ? "" : shortfall ? "Still owed " + money(shortfall) : "Fully credited"),
       figure("Finance charge understated by", money(ev.amounts.finance_charge_understatement_minor),
         "The disclosure shows less borrowing cost than the real amount. Up to $100 is allowed. Separate from the refund.",
         fc?.status === "FAIL" ? "block" : "ok", fc ? (fc.status === "FAIL" ? "Must be corrected" : fc.status === "PASS" ? "Within the allowed amount" : titleCase(fc.status)) : "—"),
-      figure("APR", `${apr.original_pct ?? "—"}% → ${apr.computed_pct ?? "—"}%`,
+      figure("APR", `${pct(apr.original_pct)} → ${pct(apr.computed_pct)}`,
         `Shown on the disclosure → recalculated · changed by ${apr.delta_pp ?? "—"} points (1/8 point allowed)`, apr.regular_check === "PASS" ? "ok" : "block",
         apr.regular_check ? (apr.regular_check === "PASS" ? "Within the allowed range" : "Outside the allowed range") : "")),
     discrepancyBreakdown(loan, ev),
-    h("div", { class: "action-row" },
-      canPropose ? h("button", { type: "button", class: "btn btn-primary", onclick: proposeCorrection }, "Propose the fix") : null,
-      me.actions.includes("evaluation.run") ? h("button", { type: "button", class: "btn", onclick: runEval }, `Run the checks again (version ${loan.version})`) : null,
-      h("p", { class: "hint" }, "Every number here is calculated by fixed rules, not AI. Proposing the fix changes nothing until a different person approves it.")),
     tech(section("Rule-by-rule results", h("div", { class: "findings" }, ev.findings.map(findingCard)))),
     tech(section("Evaluation history", table({ caption: "Evaluations", columns: [
       { label: "Evaluation", render: (e) => mono(e.evaluation_id) },
@@ -147,14 +149,81 @@ function figure(label, value, detail, tone, status) {
     h("span", { class: "figure-detail" }, detail), status ? h("span", { class: "figure-status" }, status) : null);
 }
 
+export function findingStatus(finding, classification = classifyFinding(finding)) {
+  return classification.badge
+    ? h("span", { class: "pill pill-" + classification.tone }, classification.badge)
+    : pill(finding.status);
+}
+
+const FINDING_LABEL = {
+  TRID_ZERO: "Zero-tolerance fees", TRID_TEN: "10% tolerance bucket", TRID_CURE: "Tolerance cure",
+  FINANCE_CHARGE: "Finance charge", HAZARD_INSURANCE: "Hazard insurance", DTI_SENSITIVITY: "Debt-to-income sensitivity",
+};
+
+function examination(loan, findings) {
+  const label = (x) => FINDING_LABEL[x.rule_id] || titleCase(x.rule_id);
+  const ordered = [
+    ...findings.filter((x) => x.blocking),
+    ...findings.filter((x) => !x.blocking),
+  ];
+  const visible = ordered.filter((x) => !["PASS", "NOT_APPLICABLE"].includes(x.status) || x.blocking);
+  const inspector = h("div", { class: "finding-inspector", "aria-live": "polite", "aria-atomic": "true" });
+  const buttons = visible.map((x) => h("button", {
+    type: "button", class: "finding-choice", "aria-pressed": "false", onclick: () => select(x),
+  }, h("strong", {}, label(x)), findingStatus(x), x.amount_minor != null ? h("span", { class: "mono" }, money(x.amount_minor)) : null));
+  if (visible.length) select(visible[0]);
+  else mount(inspector, h("p", { class: "empty-inline" }, "No exception selected. See technical details for individual rule results."));
+  const fees = buildFeeComparisonRows(loan);
+  const comparison = table({ caption: "Fee amounts recorded on this version", columns: [
+    { label: "Fee", render: (r) => [r.label, h("span", { class: "sub" }, "Box " + r.section + " · " + titleCase(r.toleranceCategory))] },
+    { label: "LE", num: true, render: (r) => money(r.leMinor) },
+    { label: "CD", num: true, render: (r) => money(r.cdMinor) },
+    { label: "Change", num: true, render: (r) => r.deltaMinor == null ? "—" : signedMoney(r.deltaMinor) },
+  ], rows: [...fees.rows].sort((a, b) => Number(a.deltaMinor === 0) - Number(b.deltaMinor === 0)), empty: "No disclosure fee lines recorded." });
+
+  const choices = section("Findings",
+    h("p", { class: "hint" }, ordered.filter((x) => x.blocking).length + " blocking"),
+    buttons.length ? h("div", { class: "finding-options", role: "group", "aria-label": "Review a finding" }, buttons)
+      : h("p", { class: "empty-inline" }, "No open or historical exceptions in this evaluation."));
+  choices.classList.add("examine-findings");
+  const feePanel = section("Compare disclosure fees", h("p", { class: "hint" },
+    "Loan Estimate (LE) and Closing Disclosure (CD) on loan version " + loan.version + "."), comparison);
+  feePanel.classList.add("examine-fees");
+  const evidence = section("Finding evidence", inspector,
+    h("a", { class: "panel-foot", href: "#/loans/" + encodeURIComponent(loan.loan_id) + "/evidence" }, "Open loan documents"));
+  evidence.classList.add("examine-evidence");
+  return h("div", { class: "examine-grid" }, choices, evidence, feePanel);
+
+  function select(finding) {
+    buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(visible[i] === finding)));
+    const classification = classifyFinding(finding);
+    const isFinanceCharge = finding.rule_id === "FINANCE_CHARGE"
+      && finding.inputs?.disclosed_finance_charge_minor != null
+      && finding.intermediates?.computed_finance_charge_minor != null;
+    const evidence = isFinanceCharge ? [
+      ["Disclosed", money(finding.inputs.disclosed_finance_charge_minor)],
+      ["Recalculated", money(finding.intermediates.computed_finance_charge_minor)],
+      ["Understatement", money(finding.amount_minor)],
+    ] : finding.amount_minor != null ? [["Amount", money(finding.amount_minor)]] : [];
+    mount(inspector, h("h3", {}, label(finding)), findingStatus(finding, classification),
+      isFinanceCharge ? null : h("p", {}, finding.summary),
+      evidence.length ? kv(evidence) : null,
+      h("h4", { class: "mini" }, "Recorded references"),
+      finding.evidence_refs?.length ? h("ul", { class: "evidence-refs" },
+        finding.evidence_refs.map((ref) => h("li", {}, String(ref))))
+        : h("p", { class: "hint" }, "This rule result has no evidence references."),
+      classification.cured ? h("p", { class: "hint" },
+        "Historical rule result: Fail. The recorded cure credit covers this breach.") : null);
+  }
+}
+
 function findingCard(x) {
   const cls = classifyFinding(x);
   return h("details", { class: `finding finding-${cls.tone}` },
-    h("summary", {}, pill(x.status), h("strong", {}, x.rule_id), h("span", { class: "finding-summary" }, x.summary),
-      x.amount_minor !== null && x.amount_minor !== undefined ? h("span", { class: "finding-amt" }, money(x.amount_minor)) : null,
-      cls.badge ? h("span", { class: `pill pill-${cls.tone}` }, cls.badge) : null),
+    h("summary", {}, findingStatus(x, cls), h("strong", {}, x.rule_id), h("span", { class: "finding-summary" }, x.summary),
+      x.amount_minor !== null && x.amount_minor !== undefined ? h("span", { class: "finding-amt" }, money(x.amount_minor)) : null),
     h("div", { class: "finding-body" },
-      kv([["Severity", titleCase(x.severity)], ["State", titleCase(x.state)], ["Applicability", x.applicability?.reason || "—"],
+      kv([["Rule result", titleCase(x.status)], ["Severity", titleCase(x.severity)], ["State", titleCase(x.state)], ["Applicability", x.applicability?.reason || "—"],
         ["Rule version", x.rule_version], ["Evidence", x.evidence_refs?.length ? x.evidence_refs.join(", ") : "—"]]),
       h("h3", { class: "mini" }, "Inputs"), h("pre", { class: "json" }, JSON.stringify(x.inputs, null, 2)),
       h("h3", { class: "mini" }, "Intermediates"), h("pre", { class: "json" }, JSON.stringify(x.intermediates, null, 2))));

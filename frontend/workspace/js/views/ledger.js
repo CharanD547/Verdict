@@ -8,7 +8,7 @@ import {
 } from "../dom.js";
 import { newKey } from "../api.js";
 import { Freshness, errorState, loading, empty } from "../states.js";
-import { changesTable, discrepancyBreakdown } from "./case/compliance.js";
+import { findingStatus, changesTable, discrepancyBreakdown } from "./case/compliance.js";
 import { reviewStepper } from "./case/overview.js";
 import { proposalCard } from "./decide.js";
 import { auditPanel } from "./auditpanel.js";
@@ -467,13 +467,13 @@ function complianceSection(loan, me, summary, evaluation, preview, evaluations, 
       const cls = classifyFinding(x);
       return h("details", { class: `finding finding-${cls.tone}` },
         h("summary", {},
-          pill(x.status),
+          findingStatus(x, cls),
           h("strong", {}, x.rule_id),
           h("span", { class: "finding-summary" }, x.summary),
-          x.amount_minor !== null && x.amount_minor !== undefined ? h("span", { class: "finding-amt" }, money(x.amount_minor)) : null,
-          cls.badge ? h("span", { class: `pill pill-${cls.tone}` }, cls.badge) : null),
+          x.amount_minor !== null && x.amount_minor !== undefined ? h("span", { class: "finding-amt" }, money(x.amount_minor)) : null),
         h("div", { class: "finding-body" },
           kv([
+            ["Rule result", titleCase(x.status)],
             ["Severity", titleCase(x.severity)],
             ["State", titleCase(x.state)],
             ["Rule version", x.rule_version || "—"],

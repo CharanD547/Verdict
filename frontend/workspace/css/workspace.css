@@ -524,10 +524,17 @@ body.simple .tech { display: none !important; }
   .brand-sub { display: none; }
 }
 @media (max-width: 760px) {
-  .topbar { padding: 6px 12px; gap: 6px 8px; min-height: 52px; }
-  .envtag { order: 3; padding: 4px 7px; font-size: 0.62rem; }
-  .identity { width: 100%; }
-  .identity .select { flex: 1; min-width: 0; min-height: 36px; }
+  .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 6px 12px; gap: 2px 8px; }
+  .topbar .spacer { display: none; }
+  .topbar .brand { min-height: 44px; gap: 7px; }
+  .topbar .brand-name { font-size: 0.94rem; }
+  .topbar .envtag { justify-self: end; padding: 4px 6px; font-size: 0.60rem; letter-spacing: 0.07em; }
+  .topbar .tech-toggle, .topbar .replay-intro { justify-self: start; }
+  .topbar .replay-intro { justify-self: end; min-height: 44px; }
+  .identity { grid-column: 1 / -1; width: 100%; justify-content: space-between; }
+  .identity-pick { min-width: 0; }
+  .identity .select { min-width: 0; min-height: 44px; }
+  .identity > .btn { min-height: 44px; }
   .identity-label { display: none; }
 }
 @media (max-width: 640px) {
@@ -555,4 +562,85 @@ body.simple .tech { display: none !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Operations dashboard and exception review */
+.operations-page .hero-title { font-family: var(--display); font-size: clamp(2rem, 4vw, 3.7rem); }
+.operations-page .panel, .examine-grid > .panel { background: var(--surface); }
+.operations-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 14px; align-items: start; }
+.operations-priority, .operations-tools { min-width: 0; }
+.operations-tools > div:empty, .operations-empty .operations-priority { display: none; }
+.operations-empty { grid-template-columns: minmax(0, 1fr); }
+.operations-tools .intake-card, .operations-tools .intake-select { grid-template-columns: minmax(0, 1fr); }
+.operations-tools .intake-card { scroll-margin-block-start: calc(var(--content-top, 100px) + 12px); }
+.dash-queue .section-head, .dash-waiting .section-head { margin: 0 0 10px; }
+.work-items, .evidence-refs { margin: 0; }
+.work-items { list-style: none; padding: 0; }
+.work-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--hair); }
+.work-item-meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.work-waiting { margin-top: 4px; }
+.work-item .btn { min-height: 44px; }
+.case-highlight-link { font: 650 1.25rem var(--display); }
+.case-highlight-amount { margin: 0; font: 600 clamp(1.65rem, 3vw, 2.55rem)/1.2 var(--mono); }
+.case-highlight .hint { margin: 4px 0 0; }
+
+.examine-grid {
+  display: grid; grid-template-columns: minmax(190px, .9fr) minmax(0, 2fr) minmax(220px, 1.05fr);
+  grid-template-areas: "findings fees evidence"; gap: 12px; align-items: start;
+}
+.examine-findings { grid-area: findings; }
+.examine-fees { grid-area: fees; }
+.examine-evidence { grid-area: evidence; }
+.examine-grid .hint { margin: 0; }
+.finding-options { display: grid; gap: 6px; }
+.finding-choice {
+  min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 10px;
+  text-align: left; font: inherit; color: var(--ink); background: var(--bg-2); border: 1px solid var(--hair-2);
+  border-radius: var(--radius-sm); cursor: pointer;
+}
+.finding-choice strong { flex: 1 0 100%; }
+.finding-choice:hover, .finding-choice[aria-pressed="true"] { background: var(--surface-3); border-color: var(--brass); }
+.finding-inspector { display: grid; gap: 8px; justify-items: start; overflow-wrap: anywhere; }
+.finding-inspector p { margin: 0; }
+.evidence-refs { padding-inline-start: 1.2em; font: 400 .75rem/1.5 var(--mono); }
+.examine-fees .table-wrap { margin: 0; }
+.operations-page .work-item-meta .sub, .examine-grid .sub, .examine-grid .data th, .examine-grid .mini {
+  color: var(--muted);
+}
+
+.decision-sheet {
+  --bg: #f5f0e6; --bg-2: #fffcf4; --surface: #f5f0e6; --surface-2: #eee6d7; --surface-3: #e6dccb;
+  --ink: #24211d; --ink-2: #34302b; --muted: #50483b; --faint: #5c5346;
+  --hair: #cfc4b3; --hair-2: #ada18d; --brass: #bca275; --brass-2: #5f461c;
+  --green: #23553a; --blue: #285374; --crimson: #8a2e26;
+  color: var(--ink); color-scheme: light; padding: clamp(16px, 3vw, 30px); gap: 16px;
+  border: 1px solid var(--hair-2); border-top: 4px solid #78562f;
+}
+.decision-sheet .proposal-head h3 { font: 600 clamp(1.45rem, 3vw, 2rem)/1.15 var(--display); }
+.decision-sheet .authority-strip { background: var(--surface-2); }
+.decision-sheet .authority-strip.is-eligible { border-color: #8da991; background: #e7ede1; }
+.decision-sheet .pill-warn { color: #64460f; }
+.decision-sheet .pill-block { color: var(--crimson); }
+.decision-sheet .pill-ok { color: var(--green); }
+.decision-sheet .pill-info { color: var(--blue); }
+.decision-sheet .btn-primary { color: #fff; border-color: #244a3a; background: #244a3a; }
+.decision-sheet .btn-primary:hover { color: #fff; border-color: #183a2b; background: #183a2b; }
+.decision-sheet .btn-danger { color: var(--crimson); }
+.decision-sheet .decision-changes { min-width: 0; padding: 12px; border: 1px solid var(--hair); border-radius: var(--radius-sm); background: var(--bg-2); }
+.decision-sheet .decision-changes h4 { margin: 0 0 8px; }
+
+@media (max-width: 1200px) {
+  .examine-grid { grid-template-columns: minmax(200px, .85fr) minmax(0, 1.5fr); grid-template-areas: "findings evidence" "fees fees"; }
+}
+@media (max-width: 700px) {
+  .operations-grid, .examine-grid { grid-template-columns: minmax(0, 1fr); }
+  .examine-grid { grid-template-areas: "findings" "evidence" "fees"; }
+  .review-actions .btn { min-height: 44px; }
+  .operations-page .dash-head { gap: 10px; }
+  .work-item { grid-template-columns: minmax(0, 1fr); }
+  .work-item .btn { justify-self: start; }
+  .finding-options { grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr)); }
+  .loan-case-checks { gap: 12px; }
+  .loan-case-checks .case-head { gap: 8px; }
+  .loan-case-checks .facts li { padding: 6px 10px; }
 }

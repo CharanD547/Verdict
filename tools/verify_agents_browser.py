@@ -27,7 +27,8 @@ from urllib.request import urlopen
 
 from playwright.sync_api import Error as PlaywrightError
 
-LENDER, INSURER, TITLE = "http://127.0.0.1:8010", "http://localhost:8082", "http://[::1]:8083"
+LENDER, INSURER, TITLE = (os.environ.get("MORTGAGE_LENDER", "http://127.0.0.1:8010"),
+                          "http://localhost:8082", "http://[::1]:8083")
 ROUTER = "http://127.0.0.1:8790/v1"
 MODEL = "neuro-san-mock-scripted"
 PLACEHOLDER_KEY = "scripted-test-placeholder-not-a-key"

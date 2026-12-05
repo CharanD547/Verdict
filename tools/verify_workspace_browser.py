@@ -91,8 +91,22 @@ class Flow:
         self.expect_text("main h1", "Closing dashboard")
         self.toast("Sandbox ready")
         self.expect_text(".dash-queue", "Needs attention")
+        self.expect_text(".dash-waiting", "Waiting on others")
+        for selector, count_pattern in [(".dash-queue", r"(\d+) yours"), (".dash-waiting", r"(\d+)$")]:
+            queue = self.page.locator(selector)
+            count = re.search(count_pattern, queue.get_by_role("heading").text_content())
+            assert count and int(count[1]) == queue.locator(".work-item").count()
+        waiting = self.page.locator(".dash-waiting")
+        assert waiting.locator(".work-item .btn").count() == waiting.get_by_role("link", name="View", exact=True).count()
         self.no_overflow("dashboard")
         self.shot("01-dashboard")
+        self.act(DEE)
+        self.goto("#/dashboard")
+        self.expect_text(".dash-queue", "0 yours")
+        self.expect_text(".dash-queue", "No work is assigned to you")
+        assert self.page.locator(".dash-queue .work-item").count() == 0
+        assert self.page.locator(".dash-waiting .work-item").count() > 0
+        self.act(ANA)
 
     def scenario_a(self) -> dict:
         loan = "loan-demo-001"
@@ -102,11 +116,34 @@ class Flow:
         self.expect_text(".case-status", "Version 2", timeout=30000)
         self.expect_text(".case-status", "Held")
         self.expect_text(".viewer", "Extracted fields")
-        self.tab("Checks")
+        self.goto("#/dashboard")
+        self.expect_text(".case-highlight", "SYN-A-0001")
+        self.expect_text(".case-highlight", "$615.00")
+        self.expect_text(".case-highlight", "Separate finance-charge understatement: $495.00")
+        self.no_overflow("held dashboard")
+        self.shot("01b-held-dashboard")
+        self.goto(f"#/loans/{loan}/compliance")
         self.expect_text(".figures", "$615.00")
         self.expect_text(".figures", "$495.00 from fees that couldn't change + $120.00 over the 10% allowance")
         self.expect_text(".figure-block >> nth=1", "$495.00")
         self.expect_text(".figures", "7.1163% → 7.1288%")
+        self.expect_text(".examine-fees", "Loan Estimate (LE)")
+        self.expect_text(".examine-fees", "Closing Disclosure (CD)")
+        from playwright.sync_api import expect
+        processing_fee = self.page.locator(".examine-fees tbody tr").filter(has_text="Processing fee")
+        expect(processing_fee.locator('td[data-label="LE"]')).to_have_text("—")
+        expect(processing_fee.locator('td[data-label="CD"]')).to_have_text("$495.00")
+        expect(processing_fee.locator('td[data-label="Change"]')).to_have_text("—")
+        charge = self.page.get_by_role("button", name=re.compile(r"^Finance charge"))
+        charge.focus()
+        charge.press("Enter")
+        assert charge.get_attribute("aria-pressed") == "true"
+        self.expect_text(".finding-inspector", "$495.00")
+        self.expect_text(".finding-inspector", "Recorded references")
+        if self.profile == "mobile":
+            top = lambda selector: self.page.locator(selector).bounding_box()["y"]
+            assert top(".review-actions") < top(".examine-findings") < top(".examine-evidence") < top(".examine-fees")
+            assert self.page.locator(".topbar").bounding_box()["height"] < 190
         self.no_overflow("compliance")
         self.shot("02-scenario-a-compliance")
 
@@ -114,13 +151,13 @@ class Flow:
             self.page.get_by_role("button", name="Propose the fix").click()
             self.expect_text("dialog[open]", "+$615.00")
             self.dialog_button("Submit for approval")
-            self.toast("pending")
+            self.toast("Fix proposed")
 
         propose()
         self.shot("03-scenario-a-proposal-dialog-submitted")
         self.act(BEN)
         self.tab("Fixes & approvals")
-        self.page.locator("article.proposal").first.get_by_role("button", name="Reject").click()
+        self.page.locator("article.decision-sheet").first.get_by_role("button", name="Reject").click()
         self.confirm_and("Reject")
         self.toast("Committed values are unchanged")
         self.expect_text("article.proposal", "Rejected")
@@ -137,6 +174,10 @@ class Flow:
         self.act(CY)
         self.goto("#/approvals")
         self.expect_text("main", "SYN-A-0001")
+        self.expect_text("article.decision-sheet", "What approval changes")
+        self.expect_text("article.decision-sheet", "Independent sign-off ready")
+        self.expect_text("article.decision-sheet", "Loan version")
+        self.no_overflow("approval")
         self.shot("04-scenario-a-approval-inbox")
         card = self.page.locator("article.proposal-pending_review").first
         card.get_by_role("button", name="Approve").click()
@@ -148,10 +189,16 @@ class Flow:
         self.expect_text(".case-status", "Version 3")
         self.page.get_by_role("button", name="Run the checks again (version 3)").click()
         self.toast(re.compile("evaluat", re.I))
+        cured = self.page.locator(".finding-choice").filter(has_text="Cured")
+        cured.first.wait_for()
+        assert not cured.locator(".pill-block").count()
+        cured.first.click()
+        self.expect_text(".finding-inspector", "Historical rule result: Fail")
+        self.shot("04b-scenario-a-cured-finding")
         self.goto(f"#/loans/{loan}/proposals")
         self.page.get_by_role("button", name="Ask to mark ready for external review").click()
         self.dialog_button("Submit for approval")
-        self.toast("Ready-for-review proposal submitted")
+        self.toast("Request sent. It now waits for a different person to approve it.")
 
         self.act(BEN)
         self.goto("#/approvals")
@@ -182,6 +229,8 @@ class Flow:
         self.goto(f"#/loans/{loan}/compliance")
         self.page.get_by_role("button", name="Run the checks (version 1)").click()
         self.expect_text(".findings", "HAZARD_INSURANCE", timeout=30000)
+        self.expect_text(".finding-choice:has-text('Debt-to-income sensitivity')", "Review needed")
+        self.page.get_by_text("Technical details", exact=True).first.click()
         dti = self.page.locator(".finding", has_text="DTI_SENSITIVITY")
         dti.locator("summary").click()
         self.expect_text(".finding:has-text('DTI_SENSITIVITY')", "40.00")
@@ -376,7 +425,7 @@ class Flow:
         self.shot("14-state-disconnected")
         self.page.unroute("**/healthz")
         self.expect_text("body", re.compile("."))
-        # Session end → start screen.
+        # Session end â†’ start screen.
         self.page.evaluate("sessionStorage.clear()")
         self.page.reload()
         self.expect_text("main", "Start an isolated session")

@@ -8,9 +8,15 @@ const READINESS_LABEL = { HELD: "Held", COLLECTING: "Collecting", REVIEW_READY: 
 export async function render({ api, me, outlet, onCleanup }) {
   const head = h("div", { class: "dash-head" });
   const body = h("div", { class: "stack dash" });
+  const intake = intakeCard();
+  const priority = h("div", { class: "operations-priority" });
+  const featured = h("div");
+  const columns = h("div", { class: "operations-grid" }, priority,
+    h("div", { class: "stack operations-tools" }, featured, intake));
+  const secondary = h("div", { class: "stack dash-secondary" });
   const fresh = new Freshness({ maxAgeSec: 60, onRefresh: () => refresh(true) });
   onCleanup(() => fresh.destroy());
-  mount(outlet, h("div", { class: "page" }, head, intakeCard(), body));
+  mount(outlet, h("div", { class: "page operations-page" }, head, body, columns, secondary));
   paintHead(null);
 
   let first = true;
@@ -21,7 +27,7 @@ export async function render({ api, me, outlet, onCleanup }) {
       first = false;
       fresh.touch();
       paintHead(d, q.items);
-      paint(d, q.items);
+      paint(d, q);
     } catch (err) {
       if (first || manual) mount(body, errorState(err, () => refresh(true)));
       else fresh.markStale("Could not refresh. Showing the last data received.");
@@ -60,11 +66,22 @@ export async function render({ api, me, outlet, onCleanup }) {
         h("h1", { class: "hero-title" }, title, h("span", { class: `hero-mark hero-mark-${mark}`, "aria-hidden": "true" }, "."),
           title === "Closing dashboard" ? null : h("span", { class: "sr-only" }, " · Closing dashboard")),
         h("p", { class: "lede" }, lede)),
-      h("div", { class: "dash-actions" }, fresh.el, cta));
+      h("div", { class: "dash-actions" }, fresh.el, cta,
+        intake ? h("button", { type: "button", class: "btn", onclick: () => {
+          intake.scrollIntoView({ block: "start" });
+          intake.querySelector("select:not(:disabled), summary")?.focus({ preventScroll: true });
+        } }, "Import disclosure") : null));
   }
 
-  function paint(d, items) {
-    if (!d.loan_count) { mount(body, emptyState(d, me)); return; }
+  function paint(d, { items, has_more_loans: hasMore }) {
+    columns.classList.toggle("operations-empty", !d.loan_count);
+    if (!d.loan_count) {
+      mount(body, emptyState(d, me));
+      mount(priority);
+      mount(featured);
+      mount(secondary);
+      return;
+    }
 
     const financeCharge = {};
     for (const f of d.open_findings) if (f.rule_id === "FINANCE_CHARGE" && f.amount_minor) financeCharge[f.loan_id] = f.amount_minor;
@@ -78,21 +95,38 @@ export async function render({ api, me, outlet, onCleanup }) {
         kpi("Uncured tolerance", money(d.total_cure_shortfall_minor), d.total_cure_shortfall_minor ? "block" : null,
           `${d.required_cures.length} ${plural(d.required_cures.length, "loan")} · TRID`, !d.total_cure_shortfall_minor)));
 
-    const queue = h("section", { class: "dash-queue", "aria-labelledby": "q-title" },
-      h("div", { class: "section-head" },
-        h("h2", { id: "q-title", class: "panel-title" }, `Needs attention · ${items.filter((i) => i.actionable_by_me).length} yours`),
-        h("a", { href: "#/portfolio" }, "Open portfolio")),
-      items.length
-        ? h("div", { class: "panel panel-flush" }, table({ caption: "Open work, yours first", columns: [
-          { label: "Loan", render: (r) => [h("a", { class: "mono strong", href: `#/loans/${r.loan_id}/compliance` }, r.loan_ref || r.loan_id),
-            h("span", { class: "sub" }, `v${r.loan_version}`)] },
-          { label: "State", render: (r) => h("span", { class: `pill pill-${SEVERITY_TONE[r.severity]}` }, KIND_LABEL[r.kind] || titleCase(r.kind)) },
-          { label: "What is stopped", render: (r) => h("div", { class: "reasons" }, h("strong", {}, r.headline), r.detail ? h("span", { class: "hint" }, r.detail) : null) },
-          { label: "Waiting on", render: (r) => waitingOn(r) },
-          { label: "Action", render: (r) => h("a", { class: `btn btn-sm${r.actionable_by_me ? " btn-brass" : ""}`, href: actLink(r),
-            title: r.unavailable?.message || null }, r.actionable_by_me ? ACTION_LABEL[r.next_action] || "Open" : "View") },
-        ], rows: items }))
-        : h("p", { class: "empty-inline" }, "The work queue is clear."));
+    const mine = items.filter((i) => i.actionable_by_me);
+    const waiting = items.filter((i) => !i.actionable_by_me);
+    const unpaid = d.required_cures.find((c) => c.cure_shortfall_minor > 0);
+    const held = unpaid || items.find((i) => i.severity === "block");
+    const highlight = section("Case to review",
+      held ? h("div", { class: "stack" },
+        h("a", { class: "case-highlight-link", href: "#/loans/" + held.loan_id + "/compliance" }, held.external_ref || held.loan_ref || held.loan_id),
+        unpaid ? h("div", {},
+          h("p", { class: "case-highlight-amount t-block" }, money(unpaid.cure_shortfall_minor)),
+          h("p", { class: "hint" }, "Outstanding tolerance cure"),
+          financeCharge[held.loan_id] ? h("p", { class: "hint" }, "Separate finance-charge understatement: " + money(financeCharge[held.loan_id])) : null)
+          : h("p", { class: "hint" }, held.headline))
+        : h("p", { class: "empty-inline" }, "No blocking item in the current queue preview."));
+    highlight.classList.add("case-highlight");
+
+    function queueSection(rows, id, title, empty, primary = false) {
+      return h("section", { class: primary ? "panel dash-queue" : "panel dash-waiting", "aria-labelledby": id },
+        h("div", { class: "section-head" },
+          h("h2", { id, class: "panel-title" }, title),
+          primary ? h("a", { href: "#/portfolio" }, "Open portfolio") : null),
+        rows.length ? h("ul", { class: "work-items" }, rows.map((r) => h("li", { class: "work-item" },
+          h("div", { class: "work-item-meta" },
+            h("a", { class: "mono strong", href: "#/loans/" + r.loan_id + "/compliance" }, r.loan_ref || r.loan_id),
+            h("span", { class: "sub" }, "v" + r.loan_version),
+            h("span", { class: "pill pill-" + SEVERITY_TONE[r.severity] }, KIND_LABEL[r.kind] || titleCase(r.kind))),
+          h("div", { class: "reasons" }, h("strong", {}, r.headline),
+            r.detail ? h("span", { class: "hint" }, r.detail) : null,
+            primary ? null : h("span", { class: "work-waiting hint" }, "Waiting on ", waitingOn(r))),
+          h("a", { class: primary ? "btn btn-sm btn-brass" : "btn btn-sm", href: actLink(r),
+            title: r.unavailable?.message || null }, primary ? ACTION_LABEL[r.next_action] || "Open" : "View"))))
+          : h("p", { class: "empty-inline" }, empty));
+    }
 
     const cures = section("Tolerance cures",
       d.required_cures.length ? h("div", { class: "ledger-list" }, d.required_cures.map((c) => {
@@ -140,13 +174,18 @@ export async function render({ api, me, outlet, onCleanup }) {
         { label: "Steps", num: true, render: (r) => `${r.steps_used}/${r.max_steps}` },
       ], rows: d.agent_runs, empty: me.role === "closer" ? "No agent runs yet. Start one from a loan's Agents tab." : "No agent runs yet." }));
 
-    const previous = body.querySelector("details")?.open;
+    const previous = secondary.querySelector("details")?.open;
     const details = h("details", { class: "dash-detail panel" },
       h("summary", {}, "Portfolio details and audit activity"),
       pipeline(d.by_readiness, d.loan_count),
       h("div", { class: "dash-grid" }, cures, approvals, evidence, activity, runs));
     details.open = previous ?? false;
-    mount(body, band, queue, details);
+    mount(priority, queueSection(mine, "q-title", "Needs attention · " + mine.length + " yours", "No work is assigned to you in this queue.", true));
+    mount(featured, highlight);
+    mount(body, band, hasMore ? h("p", { class: "hint" }, "Queue counts cover the loans in this preview. ", h("a", { href: "#/portfolio" }, "Browse the full portfolio")) : null);
+    mount(secondary,
+      queueSection(waiting, "waiting-title", "Waiting on others · " + waiting.length, "No work is waiting on another role in this queue."),
+      details);
   }
 
   function intakeCard() {
@@ -161,7 +200,7 @@ export async function render({ api, me, outlet, onCleanup }) {
       select.disabled = !eligible.length;
     }).catch(() => { feedback.textContent = "Loan picker unavailable. Open the portfolio to try again."; });
     select.addEventListener("change", () => { action.disabled = !select.value; });
-    return h("section", { class: "intake-card panel", "aria-labelledby": "intake-title" },
+    return h("section", { id: "disclosure-intake", class: "intake-card panel", "aria-labelledby": "intake-title" },
       h("div", {}, h("h2", { id: "intake-title" }, "Import a closing disclosure"),
         h("p", {}, "Choose a loan with a Loan Estimate, then upload a synthetic JSON file or a supported text PDF."),
         feedback),
@@ -191,7 +230,7 @@ function emptyState(d, me) {
         step("02", "Browse the portfolio", "Every loan this identity can open, with its readiness and open findings.",
           h("a", { class: "btn", href: "#/portfolio" }, "Open portfolio")),
         step("03", "Watch the replay", "The intro walks one held loan from disclosure to a signed audit receipt.",
-          h("a", { class: "btn", href: "/v3-performance/", onclick: replayIntro }, "Replay intro")))),
+          h("a", { class: "btn", href: "/dossier/", onclick: replayIntro }, "Replay intro")))),
     d.recent_events.length ? h("p", { class: "hint" }, `${d.recent_events.length} recent ${plural(d.recent_events.length, "event")} in this tenant. `, h("a", { href: "#/audit" }, "View in audit")) : null,
   ];
 }
@@ -235,7 +274,6 @@ function actLink(item) {
 }
 
 function waitingOn(item) {
-  if (item.actionable_by_me) return h("span", { class: "t-ok strong" }, "You");
   const role = ROLE_LABEL[item.waiting_on.role] || titleCase(item.waiting_on.role);
   return [h("span", {}, item.waiting_on.principal_id ? `${role} · ${who(item.waiting_on.principal_id)}` : role),
     item.unavailable ? h("span", { class: "sub" }, item.unavailable.message) : null];

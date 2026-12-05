@@ -31,6 +31,13 @@ async function boot() {
   new ResizeObserver(syncMasthead).observe(masthead);
 
   const params = new URLSearchParams(window.location.search);
+  // Return navigation: the workspace passes the route it replayed from in ?next=.
+  // Only a canonical client-side workspace route is honoured; anything else stays on /workspace/.
+  const next = params.get('next') || '';
+  const returnTo = /^\/workspace\/(?:\?[^#\u0000-\u0020\\]*)?#\/[^\u0000-\u0020\\]*(?![\s\S])/.test(next);
+  if (returnTo) {
+    document.querySelectorAll('a[href="/workspace/"]').forEach((a) => { a.href = next; });
+  }
   const reducedMotion = Boolean(
     (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ||
     params.has('still') ||
