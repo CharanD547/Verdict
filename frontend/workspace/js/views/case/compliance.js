@@ -78,7 +78,9 @@ export async function render({ api, me, loan, panel, loanId, reload, setBusy, go
       h("p", { class: "hint" }, "A different approver must review any proposal before changes are committed.")),
     examination(loan, ev.findings),
     h("div", { class: "figures" },
-      figure("Refund owed to the borrower (cure)", money(ev.amounts.trid_cure_minor),
+      figure(shortfall == null ? "Refund owed to the borrower (cure)"
+        : shortfall ? "Refund still owed to the borrower (cure)" : "Tolerance cure credited to the borrower",
+      money(ev.amounts.trid_cure_minor),
         `${money(cure.zero_tolerance_minor)} from fees that couldn't change + ${money(cure.ten_percent_excess_minor)} over the 10% allowance`,
         shortfall ? "block" : "ok", shortfall == null ? "" : shortfall ? "Still owed " + money(shortfall) : "Fully credited"),
       figure("Finance charge understated by", money(ev.amounts.finance_charge_understatement_minor),

@@ -7,8 +7,11 @@ const openedByLoan = new Map();
 export async function render({ api, me, loan, panel, loanId, reload, onCleanup, setBusy }) {
   const list = h("div");
   const viewer = h("div", { class: "viewer", "aria-live": "polite" });
-  const canUpload = loan.allowed_actions.includes("UPLOAD_ARTIFACT");
+  const needsEstimate = loan.workflow?.next_action === "ENTER_LOAN_ESTIMATE";
+  const canUpload = !needsEstimate && loan.allowed_actions.includes("UPLOAD_ARTIFACT");
   mount(panel,
+    needsEstimate && loan.workflow.actionable_by_me ? section("Loan Estimate",
+      h("a", { class: "btn btn-primary", href: "#/newloan/" + encodeURIComponent(loanId) }, "Enter Loan Estimate")) : null,
     canUpload ? section("Upload a document", uploadForm()) : null,
     section("Documents on this loan",
       h("p", { class: "hint" }, "Each upload is held aside and checked before anything in it is used. Nothing written inside a document is ever followed as an instruction."),

@@ -26,7 +26,8 @@ from ..policy import rule_pack as packs
 from ..policy.firewall import authorize, authorize_loan, check_proposal, prohibited_reasons
 from . import audit, events, idempotency
 from .evaluations import get_evaluation
-from .loans import Ctx, DISCLOSURE_HOLD, digest_of, get_version, lock_loan, new_version, snapshot_hash, state_digest, unresolved_disclosure
+from .loans import (Ctx, DISCLOSURE_HOLD, digest_of, get_version, lock_loan, new_version, page_rows, snapshot_hash, state_digest,
+                    unresolved_disclosure)
 
 DECISION_REASON_CODES = {"VERIFIED_CORRECTION", "EVIDENCE_INSUFFICIENT", "POLICY_CONCERN", "READY_CONFIRMED", "OTHER"}
 
@@ -34,14 +35,14 @@ DECISION_REASON_CODES = {"VERIFIED_CORRECTION", "EVIDENCE_INSUFFICIENT", "POLICY
 def _field_lookup(conn: Connection, tenant_id: str, loan_id: str, ops: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """Resolve every referenced field for this loan in one query.
 
-    The same scope join as before (a field only resolves through an artifact of this loan) keeps
-    integrity, sensitivity and authorization evidence unchanged. Duplicate references are looked up
-    once; missing ids stay missing, so the firewall still reports SOURCE_FIELD_NOT_FOUND.
+    One statement per proposal, not one per reference: `ops` is schema-bounded (20 through the API, 10 through the
+    agent gateway), so a single `IN` list is safe. The loan join is what keeps a field reference scoped to an
+    artifact of *this* loan; duplicate references resolve once, and an id that is not this loan's stays missing so
+    the firewall still reports SOURCE_FIELD_NOT_FOUND.
     """
     ids = sorted({fid for op in ops if isinstance(fid := op.get("source_field_id"), str)})
     if not ids:
         return {}
-    # ops are schema-bounded (20 via the API, 10 via the agent gateway), so one IN list is safe.
     rows = conn.execute(
         text("""SELECT fe.field_id, fe.integrity, fe.sensitivity FROM field_evidence fe
                 JOIN artifact a ON a.tenant_id = fe.tenant_id AND a.artifact_id = fe.artifact_id
@@ -171,15 +172,15 @@ def create_proposal(ctx: Ctx, loan_id: str, body: dict[str, Any], idem_key: str 
     raise PolicyDenied("proposal denied by policy firewall", details={"reasons": reasons, "outcome": "BLOCKED", "receipt": audit.receipt(env)})
 
 
-def proposal_view(conn: Connection, tenant_id: str, proposal_id: str) -> dict[str, Any]:
-    row = one(conn, "SELECT * FROM proposal WHERE tenant_id = :t AND proposal_id = :p", t=tenant_id, p=proposal_id)
-    if row is None:
-        raise NotFound("proposal not found")
+DECISION_COLUMNS = "decision_id, disposition, actor_principal_id, resulting_version, audit_event_id, created_at"
+
+
+def format_proposal(row: dict[str, Any], decision: dict[str, Any] | None) -> dict[str, Any]:
+    """One projection for a proposal, shared by the single-proposal read and every list read model."""
     intent = loads(row["intent_json"])
     status = row["status"]
     effective = "EXPIRED" if status == "PENDING_REVIEW" and clock.iso() > row["expires_at"] else status
-    dec = one(conn, "SELECT decision_id, disposition, actor_principal_id, resulting_version, audit_event_id, created_at FROM decision WHERE tenant_id = :t AND proposal_id = :p",
-              t=tenant_id, p=proposal_id)
+    dec = decision
     return {
         "proposal_id": row["proposal_id"],
         "loan_id": row["loan_id"],
@@ -200,6 +201,28 @@ def proposal_view(conn: Connection, tenant_id: str, proposal_id: str) -> dict[st
     }
 
 
+def proposal_view(conn: Connection, tenant_id: str, proposal_id: str) -> dict[str, Any]:
+    row = one(conn, "SELECT * FROM proposal WHERE tenant_id = :t AND proposal_id = :p", t=tenant_id, p=proposal_id)
+    if row is None:
+        raise NotFound("proposal not found")
+    decision = one(conn, f"SELECT {DECISION_COLUMNS} FROM decision WHERE tenant_id = :t AND proposal_id = :p",
+                   t=tenant_id, p=proposal_id)
+    return format_proposal(row, decision)
+
+
+def proposal_views(conn: Connection, tenant_id: str, proposal_ids: list[str]) -> dict[str, dict[str, Any]]:
+    """Batched form of proposal_view: two statements for a whole page instead of two per row."""
+    if not proposal_ids:
+        return {}
+    decisions = {row["proposal_id"]: row for row in page_rows(
+        conn, f"SELECT proposal_id, {DECISION_COLUMNS} FROM decision WHERE tenant_id = :t AND proposal_id IN :ids",
+        tenant_id, proposal_ids)}
+    for row in decisions.values():
+        row.pop("proposal_id", None)
+    return {row["proposal_id"]: format_proposal(row, decisions.get(row["proposal_id"]))
+            for row in page_rows(conn, "SELECT * FROM proposal WHERE tenant_id = :t AND proposal_id IN :ids", tenant_id, proposal_ids)}
+
+
 def get_proposal(ctx: Ctx, proposal_id: str) -> dict[str, Any]:
     with ctx.db.read() as conn:
         row = one(conn, "SELECT loan_id FROM proposal WHERE tenant_id = :t AND proposal_id = :p", t=ctx.tenant_id, p=proposal_id)
@@ -210,8 +233,11 @@ def get_proposal(ctx: Ctx, proposal_id: str) -> dict[str, Any]:
 
 
 def _transition(conn: Connection, ctx: Ctx, prop: dict[str, Any], status: str, reason: str, event_type: str) -> None:
-    execute(conn, "UPDATE proposal SET status = :s, status_reason = :r, updated_at = :n WHERE tenant_id = :t AND proposal_id = :p AND status = 'PENDING_REVIEW'",
-            s=status, r=reason, n=clock.iso(), t=ctx.tenant_id, p=prop["proposal_id"])
+    changed = execute(conn, "UPDATE proposal SET status = :s, status_reason = :r, updated_at = :n WHERE tenant_id = :t AND proposal_id = :p AND status = 'PENDING_REVIEW'",
+                      s=status, r=reason, n=clock.iso(), t=ctx.tenant_id, p=prop["proposal_id"])
+    if changed != 1:
+        # Already decided or swept by another path: skip the duplicate transition event.
+        return
     env = audit.append(conn, ctx.db, tenant_id=ctx.tenant_id, loan_id=prop["loan_id"], event_type=event_type, actor_ref=ctx.principal.ref(),
                        correlation_id=ctx.correlation_id, intent_hash=prop["intent_hash"],
                        details={"proposal_id": prop["proposal_id"], "status": status, "reason": reason})

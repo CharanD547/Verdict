@@ -65,3 +65,33 @@ rows. See the sample PDF for the exact layout. Files are limited to 1 MB,
 eight PDF pages, and 80 fee rows. Unknown layouts, encrypted files, and scans
 need a structured export. The worker never infers missing PDF values or uses
 OCR or a model.
+
+## Which intake states hold a case (authoritative)
+
+`loans.disclosure_gate` decides, and every reader uses it: the case view, the list filter, the dashboard totals,
+`/v1/approvals`, the work queue, evaluation, proposal creation/decision, boarding and the workflow projection.
+
+The policy: **the document of record is the newest closing-disclosure upload that was not refused.** A refused
+upload is not a disclosure at all — it can neither become the document of record, nor supersede an upload that
+may still be applied, nor hide an intake that is still unresolved.
+
+| Document of record (newest non-refused upload) | Held | Why |
+| --- | --- | --- |
+| none, and no upload at all | no | the case is simply pre-disclosure |
+| none, because every upload was refused | yes | the case has nothing to proceed on; the refusal reasons are reported |
+| `QUARANTINED` | yes | the worker has not finished with it |
+| `EVIDENCE_ONLY` | yes | it could not be applied and needs a human |
+| `APPLIED` | no | it became a loan version, even if a later upload was refused |
+
+The newest upload's own state stays in `workflow.disclosure_state`; what governs the loan is
+`workflow.disclosure_of_record_state` (null when every upload was refused).
+
+The gate is derived on every read. There is deliberately no endpoint that clears a hold: a hold ends when
+intake state changes (a new accepted upload, or the worker finishing), which is why a rejected upload can
+never strand a loan that already has a valid document of record — and why a late, older ingest can no longer
+replace a newer document, or a refused upload discard an upload that is still in flight.
+
+Two consequences worth expecting: an upload still being processed stales a pending approval, and a later
+refusal does not re-arm it (propose again); and a database written by the previous release is repaired once by
+migration `0015_disclosure_hold_derived`, which re-derives readiness rows that release had persisted as
+`REQUIRED_DISCLOSURE_UNRESOLVED`.

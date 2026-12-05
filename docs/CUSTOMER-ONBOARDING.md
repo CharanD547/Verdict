@@ -13,6 +13,8 @@ $admin = uv run --locked python -m mortgage.organizations bootstrap-admin $organ
 
 The operator gives the first invitation code and assigned subject to the intended administrator through a trusted channel. A second bootstrap is refused. Use `recover-member <tenant_id> <principal_id>` for operator recovery. Keep administrator and closing roles on separately authorized people. The administrator role has member-management permission and no closing-decision permission.
 
+An administrator manages *staff accounts* only: its role holds `organization.read` and `organization.manage`, so it cannot create a loan, invite a counterparty, or end a counterparty's access. Ending a counterparty's access to one evidence request is `POST /v1/tasks/{task_id}/access/revoke`, which requires the closing role's `task.revoke_access` permission; service principals and counterparty credentials are refused even when they may read the same task.
+
 ## Browser and employee contracts
 
 Serve the browser integration and API through the same origin. Cookie-authenticated operations that change state require the browser's `Origin` and the header `X-Verdict-Request: 1`. Use same-origin fetch and let the browser set its own Origin. The service sets `verdict_workspace` as an HTTP-only, SameSite=Strict cookie with an eight-hour maximum and Secure under HTTPS. Plain HTTP works on loopback for local synthetic use. Do not copy the session into browser storage. Passwords are derived on the server using scrypt with per-account salt. [OWASP password storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
@@ -35,7 +37,7 @@ A closer uses `POST /v1/loans/{loan_id}/counterparty-invitations` with a stable 
 
 A recipient accepts the code and submits the requested fields on the assigned task. That session can see the task instructions, approved fields, and task state. Title recipients see only the selected fee key. They cannot browse loan records, financial summaries, organization management, or unrelated tasks. Evidence flows into the existing case provenance and audit chain.
 
-The lender uses the existing closing endpoints for terms, Loan Estimate, Closing Disclosure, processing, evaluation, evidence, correction preview, proposals, decisions, and audit. The loan detail adds a `workflow` object with a stage, next action, and whether the current role may take it. Use the current version and evaluation ID when drafting. Approvers act through the existing decision endpoint with the expected version and intent hash. Case readiness does not release any funds.
+The lender uses the existing closing endpoints for terms, Loan Estimate, Closing Disclosure, processing, evaluation, evidence, correction preview, proposals, decisions, and audit. The loan detail adds a `workflow` object with a stage, the next operation and the role responsible for it, whether the current role may take it, the current blockers and missing inputs, and the version and evaluation identifiers that operation requires. It names only operations the API exposes. Use the current version and evaluation ID when drafting. Approvers act through the existing decision endpoint with the expected version and intent hash. Case readiness does not release any funds.
 
 ## Portfolio integration
 

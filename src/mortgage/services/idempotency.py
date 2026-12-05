@@ -31,6 +31,22 @@ def lookup(conn: Connection, ctx: "Ctx", key: str, request_hash: str) -> tuple[i
     return row["status_code"], {**body, "idempotent_replay": True}
 
 
+def replay(ctx: "Ctx", key: str, request_hash: str) -> tuple[int, dict[str, Any]] | None:
+    """Read back what a competing request with this key committed, after losing a unique-constraint race.
+
+    Returns None when the key was never stored or was stored for different content, so the caller can
+    raise its own conflict instead of surfacing an unmapped integrity error.
+    """
+    if not key or len(key) > 200:
+        return None
+    with ctx.db.read() as conn:
+        row = one(conn, "SELECT * FROM idempotency_record WHERE tenant_id = :t AND principal_id = :p AND idem_key = :k",
+                  t=ctx.tenant_id, p=ctx.principal.principal_id, k=key)
+    if row is None or row["request_hash"] != request_hash:
+        return None
+    return row["status_code"], {**loads(row["response_json"]), "idempotent_replay": True}
+
+
 def store(conn: Connection, ctx: "Ctx", key: str, route: str, request_hash: str, status: int, response: dict[str, Any]) -> None:
     insert(conn, "idempotency_record", {
         "tenant_id": ctx.tenant_id, "principal_id": ctx.principal.principal_id, "idem_key": key, "route": route,

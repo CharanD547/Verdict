@@ -227,6 +227,45 @@ def test_workflow_from_empty_database(tmp_path, mime, monkeypatch):
     db.engine.dispose()
 
 
+def test_demo_drafts_are_private_to_the_active_sandbox(env):
+    client = env.client
+    fixture = json.loads((ROOT / "fixtures" / "synthetic" / "scenario_a" / "loan.json").read_bytes())
+    terms = {k: fixture["loan"][k] for k in ("closing_date", "principal_minor", "note_rate_pct", "payment_minor", "term_months")}
+    body = {"external_ref": "SYN-DEMO-DRAFT", "terms": terms}
+    sandbox = read(client.post("/v1/demo/sessions"), 201)
+    second = read(client.post("/v1/demo/sessions"), 201)
+    people = {i["base_id"]: i for i in sandbox["identities"]}
+    closer = people["closer-ana"]
+    other_closer = next(i for i in second["identities"] if i["base_id"] == "closer-ana")
+    assert client.post("/v1/loans", json=body, headers={"Idempotency-Key": "without-session"}).status_code == 401
+    assert read(client.post("/v1/loans", json=body, headers=auth({"token": "demo:closer-ana"}, "static")), 403)["code"] == "DEMO_SESSION_REQUIRED"
+    assert client.post("/v1/loans", json=body, headers=auth(people["approver-ben"], "approver")).status_code == 403
+    assert read(client.post("/v1/loans", json=body, headers=auth(people["closer-limited"], "limited")), 422)["code"] == "CREATE_SCOPE_REQUIRED"
+
+    created = read(client.post("/v1/loans", json=body, headers=auth(closer, "draft")), 201)
+    assert created["version"] == 1 and created["snapshot"]["disclosures"] == {"le": None, "cd": None}
+    assert created["workflow"]["next_action"] == "ENTER_LOAN_ESTIMATE"
+    assert not created["release_allowed"]
+    assert read(client.post("/v1/loans", json=body, headers=auth(closer, "draft")), 201)["idempotent_replay"]
+    path = f"/v1/loans/{created['loan_id']}"
+    patch = {"expected_version": 1, "loan_estimate": fixture["disclosures"]["le"]}
+    assert client.get(path, headers=auth(other_closer)).status_code == 404
+    assert client.patch(path, json=patch, headers=auth(other_closer, "cross-tenant")).status_code == 404
+    assert read(client.get("/v1/loans?q=SYN-DEMO-DRAFT", headers=auth(other_closer)))["items"] == []
+    assert read(client.patch("/v1/loans/loan-demo-001", json=patch, headers=auth(closer, "fixed")), 403)["code"] == "DEMO_SAMPLE_FIXED"
+    queue = read(client.get("/v1/queue", headers=auth(closer)))["items"]
+    assert next(x for x in queue if x["loan_id"] == created["loan_id"])["next_action"] == "ENTER_LOAN_ESTIMATE"
+    updated = read(client.patch(path, json=patch, headers=auth(closer, "estimate")))
+    assert updated["version"] == 2 and updated["snapshot"]["disclosures"]["le"]
+    assert updated["snapshot"]["disclosures"]["cd"] is None
+    assert updated["workflow"]["next_action"] == "UPLOAD_CLOSING_DISCLOSURE"
+    assert not updated["release_allowed"]
+    assert read(client.get(path + "/artifacts", headers=auth(closer)))["items"] == []
+    with env.db.tx() as conn:
+        execute(conn, "UPDATE demo_session SET ended_at = expires_at WHERE tenant_id = :t", t=sandbox["tenant_id"])
+    assert read(client.post("/v1/loans", json=body, headers=auth(closer, "ended")), 403)["code"] == "DEMO_SESSION_REQUIRED"
+
+
 @pytest.mark.parametrize("case", ["mode", "revocation", "expiry", "scope", "role"])
 def test_workspace_mode_and_delegation(tmp_path, case):
     settings = Settings(f"sqlite:///{tmp_path / 'workspace.db'}", tmp_path / "artifacts", False, b"test-only")

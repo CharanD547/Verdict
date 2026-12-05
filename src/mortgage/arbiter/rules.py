@@ -29,6 +29,37 @@ def _cents(d: Decimal) -> int:
     return int(d.quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
+_TOLERANCE_STRICTNESS = {"ZERO": 0, "TEN_PERCENT": 1, "UNLIMITED": 2}
+
+
+def _merge_classification(baseline: list[Fee], actual: list[Fee]) -> tuple[dict[str, str], dict[str, str], list[dict]]:
+    """The strictest tolerance category and payer declared for a fee key across both disclosures.
+
+    The Loan Estimate is the authoritative baseline. The Closing Disclosure is untrusted intake, so a
+    restated fee may never move itself into a weaker bucket or off the borrower: ZERO outranks
+    TEN_PERCENT, which outranks UNLIMITED, and a BORROWER payer is sticky.
+    """
+    categories: dict[str, str] = {}
+    payers: dict[str, str] = {}
+    conflicts: list[dict] = []
+    for f in [*baseline, *actual]:
+        current = categories.get(f.fee_key)
+        if current is None or _TOLERANCE_STRICTNESS[f.tolerance_category] < _TOLERANCE_STRICTNESS[current]:
+            if current is not None and current != f.tolerance_category:
+                conflicts.append({"fee_key": f.fee_key, "tolerance_category": sorted({current, f.tolerance_category})})
+            categories[f.fee_key] = f.tolerance_category
+        elif f.tolerance_category != current:
+            conflicts.append({"fee_key": f.fee_key, "tolerance_category": sorted({current, f.tolerance_category})})
+        previous = payers.get(f.fee_key)
+        if previous is None or f.payer == "BORROWER":
+            if previous is not None and previous != f.payer:
+                conflicts.append({"fee_key": f.fee_key, "payer": sorted({previous, f.payer})})
+            payers[f.fee_key] = f.payer
+        elif f.payer != previous:
+            conflicts.append({"fee_key": f.fee_key, "payer": sorted({previous, f.payer})})
+    return categories, payers, conflicts
+
+
 # --------------------------------------------------------------------------- TRID
 
 
@@ -49,16 +80,18 @@ def reconcile_trid(snapshot: dict[str, Any], params: dict[str, Any]) -> list[Rul
         return [unknown(r, V, reason, refs=refs) for r in ("TRID_ZERO", "TRID_TEN", "TRID_CURE")]
 
     base_by_key = {f.fee_key: f for f in baseline}
+    # The strictest classification declared for a fee key drives both tolerance buckets.
+    category, payer, conflicts = _merge_classification(baseline, actual)
 
     # Zero tolerance: per qualifying line, max(actual - baseline, 0). A fee absent
     # from the baseline has a baseline of 0. Decreases elsewhere are never netted.
     zero_lines = []
     zero_total = 0
     for f in actual:
-        if f.tolerance_category != "ZERO" or f.payer != "BORROWER":
+        if category[f.fee_key] != "ZERO" or payer[f.fee_key] != "BORROWER":
             continue
         b = base_by_key.get(f.fee_key)
-        b_amt = b.amount_minor if (b and b.payer == "BORROWER") else 0
+        b_amt = b.amount_minor if (b and payer[b.fee_key] == "BORROWER") else 0
         excess = max(f.amount_minor - b_amt, 0)
         zero_total += excess
         zero_lines.append({"fee_key": f.fee_key, "baseline_minor": b_amt, "actual_minor": f.amount_minor, "excess_minor": excess})
@@ -66,8 +99,8 @@ def reconcile_trid(snapshot: dict[str, Any], params: dict[str, Any]) -> list[Rul
 
     # 10% aggregate: sum eligible baseline vs actual; excess = max(actual - 1.10*baseline, 0)
     tol = require_decimal(params.get("ten_percent_tolerance", "0.10"), "ten_percent_tolerance")
-    ten_base = sum(f.amount_minor for f in baseline if f.tolerance_category == "TEN_PERCENT" and f.payer == "BORROWER")
-    ten_actual = sum(f.amount_minor for f in actual if f.tolerance_category == "TEN_PERCENT" and f.payer == "BORROWER")
+    ten_base = sum(f.amount_minor for f in baseline if category[f.fee_key] == "TEN_PERCENT" and payer[f.fee_key] == "BORROWER")
+    ten_actual = sum(f.amount_minor for f in actual if category[f.fee_key] == "TEN_PERCENT" and payer[f.fee_key] == "BORROWER")
     with localcontext() as ctx:
         ctx.prec = 40
         cap = Decimal(ten_base) * (Decimal(1) + tol)
@@ -103,7 +136,7 @@ def reconcile_trid(snapshot: dict[str, Any], params: dict[str, Any]) -> list[Rul
     zero = tol_result(
         "TRID_ZERO", zero_status, zero_total,
         f"Zero-tolerance increases total {zero_total} minor units",
-        {"lines": zero_lines, "total_excess_minor": zero_total},
+        {"lines": zero_lines, "total_excess_minor": zero_total, "classification_conflicts": conflicts},
     )
     ten = tol_result(
         "TRID_TEN", ten_status, ten_excess,

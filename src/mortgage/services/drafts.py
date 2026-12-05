@@ -1,15 +1,16 @@
 """Create and edit a synthetic closing draft through immutable loan versions."""
 
 from sqlalchemy import Connection
+from sqlalchemy.exc import IntegrityError
 
 from ..arbiter.types import InputError, normalize_disclosure
 from ..canonical import DOMAIN_REQUEST, domain_hash
 from ..contracts import LoanCreate, LoanDraftUpdate
-from ..db import execute, new_id, one
+from ..db import clock, execute, new_id, one
 from ..errors import Conflict, Forbidden, Invalid
 from ..policy.firewall import authorize, authorize_loan
 from . import audit, idempotency
-from .loans import Ctx, create_loan, get_loan_row, get_version, latest_disclosure, loan_view, lock_loan, new_version, snapshot_hash
+from .loans import DEMO_DRAFT_RUN, Ctx, create_loan, get_loan_row, get_version, latest_disclosure, loan_view, lock_loan, new_version, snapshot_hash
 
 
 def _estimate(estimate, closing_date: str):
@@ -28,15 +29,38 @@ def _response(conn: Connection, ctx: Ctx, loan_id: str) -> dict:
 
 
 def create(ctx: Ctx, request: LoanCreate, key: str) -> tuple[int, dict]:
+    """Create a draft. A lost unique-constraint race resolves to a replayed request or a reference
+    conflict, never an unmapped server error."""
+    try:
+        return _create(ctx, request, key)
+    except IntegrityError as exc:
+        replay = idempotency.replay(ctx, key, _create_digest(request))
+        if replay is not None:
+            return replay
+        raise Conflict("a loan with this reference already exists", code="LOAN_REF_EXISTS") from exc
+
+
+def _create_digest(request: LoanCreate) -> str:
+    return domain_hash(DOMAIN_REQUEST, {"route": "loans.create", "body": request.model_dump()})
+
+
+def _require_active_demo_session(conn: Connection, ctx: Ctx) -> None:
+    session = one(conn, """SELECT expires_at, ended_at FROM demo_session WHERE tenant_id = :t"""
+                  + ctx.db.for_update(), t=ctx.tenant_id)
+    if session is None or session["ended_at"] is not None or session["expires_at"] <= clock.iso():
+        raise Forbidden("demo drafts require an active isolated demo session", code="DEMO_SESSION_REQUIRED")
+
+
+def _create(ctx: Ctx, request: LoanCreate, key: str) -> tuple[int, dict]:
     authorize(ctx.principal, "loan.create")
-    if ctx.settings.demo_mode:
-        raise Forbidden("persistent loan creation requires workspace mode", code="WORKSPACE_MODE_REQUIRED")
     if "*" not in ctx.principal.loan_scope:
         raise Invalid("creating a new loan requires organization-wide loan scope", code="CREATE_SCOPE_REQUIRED")
     payload = request.model_dump()
-    digest = domain_hash(DOMAIN_REQUEST, {"route": "loans.create", "body": payload})
+    digest = _create_digest(request)
     estimate = _estimate(request.loan_estimate, request.terms.closing_date)
     with ctx.db.tx() as conn:
+        if ctx.settings.demo_mode:
+            _require_active_demo_session(conn, ctx)
         prior = idempotency.lookup(conn, ctx, key, digest)
         if prior:
             return prior
@@ -55,22 +79,36 @@ def create(ctx: Ctx, request: LoanCreate, key: str) -> tuple[int, dict]:
             "insurance_requirement": {"required": True, "minimum_coverage_basis": "PRINCIPAL"},
             "evidence": {},
         }
-        create_loan(conn, ctx, snapshot, "workspace")
+        create_loan(conn, ctx, snapshot, DEMO_DRAFT_RUN if ctx.settings.demo_mode else "workspace")
         result = _response(conn, ctx, loan_id)
         idempotency.store(conn, ctx, key, "loans.create", digest, 201, result)
     return 201, result
 
 
 def update(ctx: Ctx, loan_id: str, request: LoanDraftUpdate, key: str) -> tuple[int, dict]:
+    """Write a new draft version. A concurrent same-key request replays; any other lost race is a conflict."""
+    try:
+        return _update(ctx, loan_id, request, key)
+    except IntegrityError as exc:
+        replay = idempotency.replay(ctx, key, domain_hash(DOMAIN_REQUEST, {
+            "route": "loans.edit_draft", "loan_id": loan_id, "body": request.model_dump()}))
+        if replay is not None:
+            return replay
+        raise Conflict("the draft changed concurrently; re-read it and retry", code="CONCURRENT_WRITE") from exc
+
+
+def _update(ctx: Ctx, loan_id: str, request: LoanDraftUpdate, key: str) -> tuple[int, dict]:
     authorize_loan(ctx.principal, "loan.edit_draft", loan_id)
-    if ctx.settings.demo_mode:
-        raise Forbidden("draft editing requires workspace mode", code="WORKSPACE_MODE_REQUIRED")
     digest = domain_hash(DOMAIN_REQUEST, {"route": "loans.edit_draft", "loan_id": loan_id, "body": request.model_dump()})
     with ctx.db.tx() as conn:
+        if ctx.settings.demo_mode:
+            _require_active_demo_session(conn, ctx)
         prior = idempotency.lookup(conn, ctx, key, digest)
         if prior:
             return prior
         row = lock_loan(conn, ctx.db, ctx.tenant_id, loan_id)
+        if ctx.settings.demo_mode and row["run_id"] != DEMO_DRAFT_RUN:
+            raise Forbidden("the demo sample terms are fixed", code="DEMO_SAMPLE_FIXED")
         version = row["current_version"]
         if version != request.expected_version:
             raise Conflict("loan version changed", code="STALE_VERSION", details={"current_version": version})

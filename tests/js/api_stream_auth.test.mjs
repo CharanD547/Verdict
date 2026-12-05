@@ -9,7 +9,7 @@ import test from "node:test";
 
 import { Api } from "../../frontend/workspace/js/api.js";
 
-async function streamRequest(token) {
+async function streamRequest(token, base = "") {
   const calls = [];
   const original = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
@@ -17,7 +17,7 @@ async function streamRequest(token) {
     return { ok: false, status: 401, body: null, headers: new Headers() };
   };
   try {
-    const api = new Api({ base: "http://127.0.0.1:1", token: () => token });
+    const api = new Api({ base, token: () => token });
     await assert.rejects(() => api.stream("loan-1", { onEvent: () => {} }));
   } finally {
     globalThis.fetch = original;
@@ -34,7 +34,7 @@ test("a cookie session streams with credentials and no Authorization header", as
 });
 
 test("a bearer session streams with its token and no cookie", async () => {
-  const init = await streamRequest("tok-123");
+  const init = await streamRequest("tok-123", "http://127.0.0.1:1");
   assert.equal(init.headers.Authorization, "Bearer tok-123");
   assert.equal(init.credentials, "omit");
 });

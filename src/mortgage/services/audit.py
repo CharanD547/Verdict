@@ -54,8 +54,13 @@ def append(
     chain_id = chain_id_for(tenant_id, loan_id)
     head = one(conn, "SELECT last_seq, last_hash FROM audit_chain_head WHERE chain_id = :c" + db.for_update(), c=chain_id)
     if head is None:
-        insert(conn, "audit_chain_head", {"chain_id": chain_id, "tenant_id": tenant_id, "last_seq": 0, "last_hash": GENESIS})
-        head = {"last_seq": 0, "last_hash": GENESIS}
+        # Two concurrent first appends to one chain must not race on the primary key: the loser
+        # re-reads the row the winner created, under the lock, instead of surfacing an integrity error.
+        execute(conn, """INSERT INTO audit_chain_head (chain_id, tenant_id, last_seq, last_hash) VALUES (:c, :t, 0, :h)
+                         ON CONFLICT (chain_id) DO NOTHING""", c=chain_id, t=tenant_id, h=GENESIS)
+        head = one(conn, "SELECT last_seq, last_hash FROM audit_chain_head WHERE chain_id = :c" + db.for_update(), c=chain_id)
+        if head is None:  # pragma: no cover - defensive
+            raise Conflict("audit chain head unavailable", code="AUDIT_CHAIN_CONFLICT")
     seq = head["last_seq"] + 1
     envelope = {
         "event_id": new_id("aud"),

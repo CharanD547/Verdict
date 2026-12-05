@@ -49,7 +49,10 @@ from ..contracts import (
     PortfolioPage,
     QueuePage,
     SimulateConfirmationRequest,
+    SubmissionReceipt,
     SubmissionRequest,
+    TaskAccessRevocation,
+    TaskAccessRevoke,
     TaskRequest,
     WorkspaceIdentity,
 )
@@ -286,9 +289,10 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
         with db.tx() as conn:
             now = clock.now()
             window_start = clock.iso(now.replace(second=0, microsecond=0))
-            execute(conn, """INSERT INTO rate_window (bucket, window_start, hits) VALUES (:b, :w, 1)
-                             ON CONFLICT (bucket, window_start) DO UPDATE SET hits = rate_window.hits + 1""", b=bucket, w=window_start)
-            hits = one(conn, "SELECT hits FROM rate_window WHERE bucket = :b AND window_start = :w", b=bucket, w=window_start)["hits"]
+            # One statement counts and returns the window total, instead of an upsert plus a re-read.
+            hits = one(conn, """INSERT INTO rate_window (bucket, window_start, hits) VALUES (:b, :w, 1)
+                                ON CONFLICT (bucket, window_start) DO UPDATE SET hits = rate_window.hits + 1
+                                RETURNING hits""", b=bucket, w=window_start)["hits"]
             if hits == 1:
                 execute(conn, "DELETE FROM rate_window WHERE bucket LIKE 'principal:%' AND window_start < :c",
                         c=clock.iso(now - timedelta(hours=2)))
@@ -424,7 +428,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
     @app.post("/v1/loans/{loan_id}/evaluations", tags=["evaluations"], response_model=EvaluationRecord)
     def evaluate_loan(loan_id: str, body: EvaluationRequest, c: Ctx = Depends(ctx)) -> dict[str, Any]:
         authorize_loan(c.principal, "evaluation.run", loan_id)
-        with db.tx() as conn:
+        with c.db.tx() as conn:
             return run_evaluation(conn, c, loan_id, body.expected_version, body.rule_pack_id)
 
     @app.get("/v1/evaluations/{evaluation_id}", tags=["evaluations"], response_model=EvaluationRecord)
@@ -478,6 +482,16 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
         status, resp = tasks.submit(c, task_id, body.model_dump(), idempotency_key)
         return json_response(status, resp)
 
+    @app.get("/v1/tasks/{task_id}/submissions/{submission_id}", tags=["tasks"], response_model=SubmissionReceipt)
+    def read_submission_receipt(task_id: str, submission_id: str, c: Ctx = Depends(ctx)) -> dict[str, Any]:
+        with c.db.read() as conn:
+            return tasks.submission_receipt(conn, c, task_id, submission_id)
+
+    @app.post("/v1/tasks/{task_id}/access/revoke", tags=["tasks"], response_model=TaskAccessRevocation)
+    def revoke_task_access(task_id: str, c: Ctx = Depends(ctx), body: TaskAccessRevoke | None = None) -> dict[str, Any]:
+        """End the counterparty's access to this request. Records, submissions and audit stay intact."""
+        return tasks.revoke_access(c, task_id, body.reason if body else None)
+
     # ------------------------------------------------------------------ audit / jobs / events
 
     @app.get("/v1/loans/{loan_id}/audit", tags=["audit"], response_model=AuditPage)
@@ -511,7 +525,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
         payload = loads(j["payload_json"])
         authorize_loan(c.principal, "job.read", payload.get("loan_id", ""))
         return {"job_id": j["job_id"], "kind": j["kind"], "state": j["state"], "attempt": j["attempt"], "max_attempts": j["max_attempts"],
-                "last_error": j["last_error"], "result": loads(j["checkpoint_json"]), "updated_at": j["updated_at"]}
+                "last_error": (j["last_error"] or "")[:500] or None, "result": loads(j["checkpoint_json"]), "updated_at": j["updated_at"]}
 
     @app.get("/v1/loans/{loan_id}/events", tags=["events"])
     async def loan_events(loan_id: str, request: Request, c: Ctx = Depends(ctx),

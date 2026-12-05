@@ -30,11 +30,10 @@ from ..errors import Conflict, Forbidden, Invalid, NotFound
 from ..policy.firewall import authorize_loan
 from . import audit, events, quotas
 from .loans import (
-    DISCLOSURE_HOLD,
     Ctx,
+    accepted_disclosure,
     get_loan_row,
     get_version,
-    latest_disclosure,
     lock_loan,
     new_version,
     stale_pending_proposals,
@@ -193,7 +192,26 @@ def upload(ctx: Ctx, store: ObjectStore, loan_id: str, body: dict[str, Any]) -> 
         existing = one(conn, "SELECT a.artifact_id, p.state, p.job_id FROM artifact a JOIN artifact_processing p ON p.tenant_id = a.tenant_id AND p.artifact_id = a.artifact_id WHERE a.tenant_id = :t AND a.loan_id = :l AND a.sha256 = :s",
                        t=ctx.tenant_id, l=loan_id, s=digest)
         if existing:
-            return {"artifact_id": existing["artifact_id"], "sha256": digest, "state": existing["state"], "job_id": existing["job_id"], "duplicate": True}
+            now = clock.iso()
+            requeued = False
+            job = one(conn, "SELECT job_id, state FROM job WHERE job_id = :j", j=existing["job_id"]) if existing["job_id"] else None
+            if existing["state"] == "QUARANTINED" and job is not None and job["state"] == "DEAD":
+                # Redelivery is the operator's only recovery path once intake has exhausted its retry
+                # budget; without it the loan stays held and every evaluation fails on the hold.
+                requeued = execute(conn, """UPDATE job SET state = 'QUEUED', attempt = 0, last_error = NULL, lease_owner = NULL,
+                                                      lease_expires_at = NULL, run_after = :n, updated_at = :n
+                                           WHERE job_id = :j AND state = 'DEAD'""", n=now, j=job["job_id"]) == 1
+                if requeued:
+                    env = audit.append(conn, ctx.db, tenant_id=ctx.tenant_id, loan_id=loan_id, event_type="artifact.requeued",
+                                       actor_ref=ctx.principal.ref(), correlation_id=ctx.correlation_id, input_hashes=[digest],
+                                       details={"artifact_id": existing["artifact_id"], "job_id": job["job_id"],
+                                                "reason": "redelivery after dead-letter"})
+                    events.emit(conn, ctx.db, tenant_id=ctx.tenant_id, loan_id=loan_id, event_type="evidence.requeued",
+                                loan_version=loan["current_version"], actor_ref=ctx.principal.ref(),
+                                correlation_id=ctx.correlation_id, causation_id=env["event_id"],
+                                payload={"artifact_id": existing["artifact_id"], "state": "QUARANTINED"})
+            return {"artifact_id": existing["artifact_id"], "sha256": digest, "state": existing["state"],
+                    "job_id": existing["job_id"], "duplicate": True, "requeued": requeued}
         quotas.check(conn, ctx.settings, ctx.tenant_id, "artifact")
         artifact_id = new_id("art")
         now = clock.iso()
@@ -213,12 +231,12 @@ def upload(ctx: Ctx, store: ObjectStore, loan_id: str, body: dict[str, Any]) -> 
                     actor_ref=ctx.principal.ref(), correlation_id=ctx.correlation_id, causation_id=env["event_id"],
                     payload={"artifact_id": artifact_id, "state": "QUARANTINED"})
         if kind == "closing_disclosure":
-            execute(conn, """UPDATE loan SET readiness = 'HELD', readiness_reason = :r, updated_at = :n
-                WHERE tenant_id = :t AND loan_id = :l""", r=DISCLOSURE_HOLD, n=now, t=ctx.tenant_id, l=loan_id)
+            # No hold is stored here: readiness is derived from intake state (loans.disclosure_gate), so this
+            # upload cannot leave an accepted loan held once intake finishes. A pending approval is staled now,
+            # because the document of record may be about to change; an upload that is later refused does not
+            # re-arm it (a proposer must see the refusal and propose again). That is conservative on purpose:
+            # re-arming would let a decision land against a document of record nobody re-checked.
             stale_pending_proposals(conn, ctx, loan_id, loan["current_version"], "new closing disclosure received")
-            events.emit(conn, ctx.db, tenant_id=ctx.tenant_id, loan_id=loan_id, event_type="readiness.changed",
-                        loan_version=loan["current_version"], actor_ref=ctx.principal.ref(), correlation_id=ctx.correlation_id,
-                        causation_id=env["event_id"], payload={"readiness": "HELD", "reason": DISCLOSURE_HOLD})
         return {"artifact_id": artifact_id, "sha256": digest, "state": "QUARANTINED", "job_id": job_id, "duplicate": False}
 
 
@@ -276,8 +294,11 @@ def ingest(ctx: Ctx, store: ObjectStore, artifact_id: str) -> dict[str, Any]:
         fields: list[dict[str, Any]] = []
         state = "EVIDENCE_ONLY"
         new_v = None
-        latest = latest_disclosure(conn, ctx.tenant_id, art["loan_id"]) if art["kind"] == "closing_disclosure" else None
-        if latest is not None and latest["artifact_id"] != artifact_id:
+        # Only an accepted document supersedes, and only a strictly newer one: a refused or still-quarantined
+        # upload is not a disclosure, so it must not decide this one's verdict (that made the verdict depend on
+        # ingest ordering), and a late older ingest can never replace the document that already governs.
+        accepted = accepted_disclosure(conn, ctx.tenant_id, art["loan_id"]) if art["kind"] == "closing_disclosure" else None
+        if accepted is not None and (art["received_at"], artifact_id) < (accepted["received_at"], accepted["artifact_id"]):
             reasons.append("a newer closing disclosure superseded this upload")
             state = "REJECTED"
         elif obj is None:

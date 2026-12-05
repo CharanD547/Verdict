@@ -37,8 +37,14 @@ const STEPS = [
   ["UPLOAD_ARTIFACT", "evidence", "Upload a document", "Upload a closing disclosure (PDF or JSON)"],
 ];
 
-function problemText(b, amounts) {
+function problemText(b, amounts, workflow) {
   const key = b.rule_id || b.code;
+  if (key === "DISCLOSURE_HOLD" || key === "REQUIRED_DISCLOSURE_UNRESOLVED") {
+    // The coarse code cannot tell a refused upload from one still in flight; the fine-grained states can.
+    if (workflow?.disclosure_of_record_state === "QUARANTINED") return "The closing disclosure this loan is measured against is still being processed by the worker.";
+    if (workflow?.disclosure_state === "REJECTED") return "The newest closing disclosure was refused, so nothing from it changed the loan.";
+    if (workflow?.disclosure_state === "EVIDENCE_ONLY") return "The newest closing disclosure needs a person to review it before it can be used.";
+  }
   if (key === "TRID_CURE" && amounts.trid_cure_shortfall_minor) {
     return `The borrower is owed a refund (a "cure") of ${money(amounts.trid_cure_shortfall_minor)} for fees that went up too much.`;
   }
@@ -56,21 +62,32 @@ function nextStepsBanner(api, loan) {
     api.queue().catch(() => ({ items: [] })),
   ]).then(([ev, q]) => {
     const amounts = ev?.amounts || {};
-    const problems = loan.blocking_reasons.map((b) => problemText(b, amounts));
+    const problems = loan.blocking_reasons.map((b) => problemText(b, amounts, loan.workflow));
+    // The workflow names the next action and who owes it. available_operations is only a capability list: a ready
+    // loan still permits another upload, so it must not decide what to recommend.
+    const wf = loan.workflow || {};
     const allowed = new Set(loan.allowed_actions);
+    const named = wf.next_action && STEPS.find(([action]) => action === wf.next_action);
     const order = loan.readiness === "COLLECTING" && !loan.latest_evaluation_id
       ? [STEPS[5], ...STEPS.slice(0, 5)] : STEPS;
-    const step = order.find(([action]) => allowed.has(action));
-    const queued = (q.items || []).find((i) => i.loan_id === loanId);
-    const waiting = !step && queued && !queued.actionable_by_me
-      ? `Waiting on the ${queued.waiting_on.role.replace(/_/g, " ")}.` : null;
+    const step = loan.workflow
+      ? (wf.actionable_by_me && wf.next_action ? named : null)
+      : order.find(([action]) => allowed.has(action));
+    const enterEstimate = wf.next_action === "ENTER_LOAN_ESTIMATE" && wf.actionable_by_me;
+    const role = wf.responsible_role;
+    const waiting = step ? null
+      : role && role !== "none"
+        ? `Waiting on the ${role.replace(/_/g, " ")}${wf.next_action_for_role ? `: ${wf.next_action_for_role.toLowerCase().replace(/_/g, " ")}` : ""}.`
+        : role === "none" ? "Nothing further to do here. This is the furthest state a loan reaches in this system."
+          : "Nothing for you to do on this loan right now.";
     mount(box,
       h("div", { class: "next-text" },
         h("p", { class: "kicker" }, h("span", { "aria-hidden": "true" }), "What happens next"),
-        h("h2", { id: "next-title" }, STATUS_TEXT[loan.readiness] || titleCase(loan.readiness)),
+        h("h2", { id: "next-title" }, enterEstimate ? "The loan is saved. Enter the Loan Estimate next." : STATUS_TEXT[loan.readiness] || titleCase(loan.readiness)),
         problems.length ? h("ul", { class: "next-problems" }, problems.map((p) => h("li", {}, p))) : null,
-        h("p", { class: "hint" }, step ? `Your next step: ${step[3]}.` : waiting || "Nothing for you to do on this loan right now.")),
-      step ? h("a", { class: "btn btn-primary btn-lg", href: `#/loans/${loanId}/${step[1]}` }, `${step[2]} →`) : null);
+        h("p", { class: "hint" }, enterEstimate ? "Enter it manually from the original estimate." : step ? `Your next step: ${step[3]}.` : waiting || "Nothing for you to do on this loan right now.")),
+      enterEstimate ? h("a", { class: "btn btn-primary btn-lg", href: "#/newloan/" + encodeURIComponent(loanId) }, "Enter Loan Estimate")
+        : step ? h("a", { class: "btn btn-primary btn-lg", href: `#/loans/${loanId}/${step[1]}` }, `${step[2]} →`) : null);
   }).catch(() => box.remove());
   return box;
 }
@@ -144,20 +161,31 @@ export async function render(ctx) {
   }
   paintHead();
 
-  async function reload({ quiet = false } = {}) {
-    try {
-      state.loan = await api.loan(loanId);
-      state.pendingStale = null;
-      staleBar.hidden = true;
-      fresh.touch();
-      paintHead();
-      paintBanner();
-      await paintTab();
-      if (!quiet) announce("Case refreshed.");
-    } catch (err) {
-      fresh.markStale("Could not refresh this case.");
-      if (err.permissionDenied) mount(panel, errorState(err));
-      else if (err.kind === "conflict") mount(panel, errorState(err, () => reload()));
+  async function reload({ quiet = false, silent = false, attempts = 3 } = {}) {
+    // A refresh that races an API restart used to leave "Could not refresh this case." on screen with nothing
+    // that would ever retry it, so the case stayed on a stale version until the user pressed Refresh. A
+    // transport failure is retried briefly here; a refusal or a conflict is not (those are answers, not noise).
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        state.loan = await api.loan(loanId);
+        state.pendingStale = null;
+        staleBar.hidden = true;
+        fresh.touch();
+        paintHead();
+        paintBanner();
+        await paintTab();
+        if (!quiet) announce("Case refreshed.");
+        return true;
+      } catch (err) {
+        if (err.kind === "network" && attempt + 1 < attempts) {
+          await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+          continue;
+        }
+        if (!silent) fresh.markStale("Could not refresh this case.");
+        if (err.permissionDenied) mount(panel, errorState(err));
+        else if (err.kind === "conflict") mount(panel, errorState(err, () => reload()));
+        return false;
+      }
     }
   }
 
@@ -200,12 +228,17 @@ export async function render(ctx) {
             scheduleReload(ev);
           }
         } });
+        fresh.markLive();   // the stream ended its window without an error: the connection is healthy again
         backoff = 1000;
       } catch (err) {
         if (ctrl.signal.aborted) return;
         fresh.markStale(err.kind === "network" ? "Live updates disconnected. Retrying…" : "Live updates unavailable.");
         await new Promise((r) => setTimeout(r, backoff));
         backoff = Math.min(backoff * 2, 15000);
+        // A reconnect is also a resync. Events committed while the link was down must not be silently lost:
+        // the next stream window resumes from the same cursor, so a refresh here reconciles the screen without
+        // depending on that replay, and a refresh that raced a restart gets its retry.
+        if (!state.busy) await reload({ quiet: true, silent: true });
       }
     }
   })();

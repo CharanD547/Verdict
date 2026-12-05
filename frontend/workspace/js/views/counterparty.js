@@ -3,6 +3,7 @@ import { Freshness, errorState, loading } from "../states.js";
 import { newKey } from "../api.js";
 import { PEER_SITES, openPeerSite } from "../peers.js";
 import { session } from "../session.js";
+import { receiptButton } from "../receipts.js";
 
 export async function render({ api, me, outlet, params, onCleanup, go }) {
   const body = h("div", { class: "stack" });
@@ -20,7 +21,7 @@ export async function render({ api, me, outlet, params, onCleanup, go }) {
     return;
   }
   const site = PEER_SITES[me.role];
-  if (site && !params[0]) {
+  if (site && session.data?.mode === "demo" && !params[0]) {
     const status = h("p", { class: "muted", "aria-live": "polite" });
     const open = h("button", { class: "btn", type: "button", onclick: async () => {
       open.disabled = true;
@@ -79,10 +80,13 @@ export async function render({ api, me, outlet, params, onCleanup, go }) {
         ["Instructions", t.instructions || "—"], ["Permitted fields", t.permitted_fields.join(", ")]]),
       h("p", { class: "notice notice-info" }, "Your submission is recorded as untrusted counterparty evidence. The lender's deterministic arbiter re-evaluates the loan; you cannot change committed values.")),
       open ? section("Submit evidence", form) : h("p", { class: "notice notice-ok" }, `This request is ${titleCase(t.state).toLowerCase()} and no longer accepts submissions.`),
-      t.submissions?.length ? section("Your submissions", table({ caption: "Submissions", columns: [
-        { label: "Submission", render: (s) => mono(s.submission_id) }, { label: "State", render: (s) => pill(s.state) },
-        { label: "Notes", render: (s) => (s.reasons || []).join(", ") || "—" }, { label: "At", render: (s) => when(s.created_at) },
-      ], rows: t.submissions })) : null);
+      t.submissions?.length ? section("Your submissions",
+        h("p", { class: "hint" }, "Each submission has a server receipt. It stays readable after this request closes, after you sign out and in another browser, for you and the lender's staff."),
+        table({ caption: "Submissions", columns: [
+          { label: "Submission", render: (s) => mono(s.submission_id) }, { label: "State", render: (s) => pill(s.state) },
+          { label: "Notes", render: (s) => (s.reasons || []).join(", ") || "—" }, { label: "At", render: (s) => when(s.created_at) },
+          { label: "Receipt", render: (s) => receiptButton(api, t.task_id, s.submission_id) },
+        ], rows: t.submissions })) : null);
 
     async function submit(e) {
       e.preventDefault();

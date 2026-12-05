@@ -10,9 +10,11 @@ from sqlalchemy import Connection
 from ..db import Database, clock, dumps, execute, insert, new_id, one
 
 EVENT_TYPES = {
-    "loan.created", "finding.created", "evidence.received", "evaluation.completed", "proposal.created",
+    "loan.created", "finding.created",     "evidence.received",
+    "evidence.requeued", "evaluation.completed", "proposal.created",
     "proposal.stale", "proposal.expired", "decision.recorded", "commit.applied", "delivery.uncertain",
     "task.created", "task.invited", "task.submitted", "task.validated", "task.rejected", "task.expired",
+    "task.access_revoked",
     "policy.blocked", "readiness.changed",
     "agent.run.authorized", "agent.tool.invoked", "agent.run.completed", "agent.run.failed", "agent.run.cancelled",
     "agent.run.blocked", "agent.run.stale",
