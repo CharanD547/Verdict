@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Keystone Title & Escrow · simulated title company</title>
+  <meta name="description" content="A simulated title and settlement company in a synthetic mortgage-closing sandbox. Not a real title company.">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./js/portal.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div><span id="brand" class="brand">Keystone Title & Escrow</span> <span id="tagline" class="muted"></span></div>
+    <div id="who" class="who"></div>
+  </header>
+  <main>
+    <p class="banner">SIMULATED title company for a synthetic sandbox. No real invoices, people or payments.</p>
+    <section class="panel" aria-labelledby="tasks-h">
+      <h2 id="tasks-h">Fee revision requests assigned to us</h2>
+      <div id="tasks"></div>
+    </section>
+    <section class="panel" aria-labelledby="detail-h">
+      <h2 id="detail-h">Evidence</h2>
+      <div id="detail"><p class="muted">Choose a request.</p></div>
+    </section>
+    <section class="panel" aria-labelledby="receipts-h">
+      <h2 id="receipts-h">Submission receipts (this visit)</h2>
+      <ul id="receipts"></ul>
+    </section>
+    <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask Keystone</h2>
+      <p>The Keystone assistant can list our fee revision requests and submit fee revision from our own settlement invoices.</p>
+      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

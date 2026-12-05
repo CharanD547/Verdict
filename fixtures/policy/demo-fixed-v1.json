@@ -1,0 +1,27 @@
+{
+  "rule_pack_id": "demo-fixed-v1",
+  "version": "1.0.0",
+  "jurisdiction": "US-SYNTHETIC",
+  "product_scope": ["FIXED_RATE_PURCHASE"],
+  "effective_from": "2026-01-01",
+  "effective_to": null,
+  "approved_by": "synthetic-demo-owner (NOT a legal or compliance approval)",
+  "source_uri": "https://www.consumerfinance.gov/rules-policy/regulations/1026/",
+  "test_suite_version": "tests-0.1.0",
+  "status": "APPROVED_FOR_SYNTHETIC_DEMO",
+  "rules": ["TRID_ZERO", "TRID_TEN", "TRID_CURE", "APR_REGULAR", "FINANCE_CHARGE", "HAZARD_INSURANCE", "DTI_SENSITIVITY"],
+  "params": {
+    "apr_tolerance_pp": "0.125",
+    "finance_charge_understatement_threshold_minor": 10000,
+    "ten_percent_tolerance": "0.10",
+    "dti_review_threshold_pct": "43.00"
+  },
+  "allowed_actions": ["CORRECTION", "READY_FOR_EXTERNAL_REVIEW"],
+  "proposal_ttl_seconds": 3600,
+  "limitations": [
+    "Regular equal-period monthly APR subset of Appendix J only.",
+    "Finance-charge threshold is a fixture value; §1026.38(o)(2) context not validated.",
+    "Fee classifications come from fixture data, not legal determination.",
+    "DTI threshold is demo-only and never an underwriting rule."
+  ]
+}

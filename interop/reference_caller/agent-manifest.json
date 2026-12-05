@@ -1,0 +1,66 @@
+{
+  "brand": "Interop Lab Caller (test harness)",
+  "networks": [
+    {
+      "name": "reference_interop_caller",
+      "front_man": "interop_caller",
+      "hocon": "./reference_interop_caller.network.json",
+      "description": "Test harness: runs the Tidewhistle Guesthouse reference site's published agents in this browser, on the runtime's built-in mock model.",
+      "tags": [
+        "interop-test-harness"
+      ],
+      "sample_queries": [
+        "Is any room free for two guests for two nights starting three weeks from today?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "browser://mock",
+    "mock": true,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://127.0.0.1:8080"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Only the Cognizant reference guesthouse, after the visitor agrees. Every model call uses the runtime's built-in mock; no key and no provider are involved."
+  },
+  "agent_mcp": {
+    "protocol": "reference-interop-agent-mcp/v1",
+    "network": "reference_interop_caller",
+    "front_man": "interop_caller",
+    "available": false,
+    "reason": "Static test harness."
+  },
+  "theme": {
+    "primary": "#4b5563"
+  },
+  "linking": {
+    "protocol": "reference-interop-link/v1",
+    "exports": [
+      {
+        "network": "reference_interop_caller",
+        "front_man": "interop_caller",
+        "aliases": [
+          "reference_interop_caller",
+          "interop_caller"
+        ],
+        "url": "reference_interop_caller"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": true,
+    "direct_byok": false,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  }
+}

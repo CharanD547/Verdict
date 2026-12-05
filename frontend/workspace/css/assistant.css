@@ -1,0 +1,115 @@
+/* Assistant layout, from the agentify-website skill's templates/assistant.css, set to the
+   workspace's dark palette. White text sits on --ns-primary and --ns-accent (4.5:1 or more). */
+.assistant { margin: 0; }
+.assistant h3 { margin: 0 0 6px; font: 600 15px var(--sans); }
+.assistant .assistant-note { margin: 0 0 6px; color: var(--muted); font-size: 13px; }
+#assistant-status { margin: 0 0 8px; font-size: 13px; color: var(--ink-2); }
+
+#agent-app {
+  --ns-font: var(--sans);
+  --ns-bg: #0f151e;
+  --ns-fg: #f3efe7;
+  --ns-primary: #2f5d50;
+  --ns-accent: #7a5418;
+  --ns-border: rgba(243, 239, 231, 0.2);
+  --ns-panelbg: #141c27;
+  --ns-msgbg: #1a2431;
+  --ns-muted: rgba(243, 239, 231, 0.7);
+  color: var(--ns-fg);
+}
+
+.assistant-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 560px; }
+#agent-app .ns-chat { background: var(--ns-bg); }
+
+#agent-app input[type="checkbox"],
+#agent-app input[type="radio"] { width: auto; }
+#agent-app .ns-header { flex-wrap: wrap; }
+#agent-app .ns-settings-body label { margin: 4px 0; font-weight: 400; }
+#agent-app .ns-w-label { font-family: inherit; }
+#agent-app .ns-widget label { margin: 0; }
+#agent-app .ns-w-radio label,
+#agent-app .ns-w-multi label,
+#agent-app .ns-w-toggle { font-weight: 400; }
+#agent-app .ns-w-toggle { font-size: 13px; }
+#agent-app button { margin: 0; }
+#agent-app .ns-w-choice { color: var(--ns-fg); }
+#agent-app .ns-devtoggle:not(.on):hover,
+#agent-app .ns-modal-close:hover { background: transparent; }
+#agent-app .ns-w-choice:disabled:hover { background: #1a2431; }
+#agent-app .ns-consent { background: #2b2414; border: 1px solid rgba(229, 182, 91, 0.45); }
+#agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
+#agent-app .ns-msg { overflow-wrap: anywhere; min-width: 0; }
+#agent-app .ns-consent-actions { flex-wrap: wrap; }
+#agent-app .ns-consent-actions button { white-space: nowrap; }
+#agent-app input, #agent-app select, #agent-app textarea { color: var(--ns-fg); background: #0b1017; border-color: var(--ns-border); }
+
+body > dialog { background: #141c27; color: #f3efe7; border: 1px solid rgba(243, 239, 231, 0.2); border-radius: 12px; }
+body > dialog::backdrop { background: rgba(4, 6, 9, 0.7); }
+body > dialog h2 { margin: 0 0 12px; font: 700 1.2em var(--display); }
+body > dialog button { margin-right: 8px; padding: 8px 14px; border-radius: 8px; border: 1px solid #c9a46b; background: #c9a46b; color: #17120a; font: 600 14px var(--sans); cursor: pointer; }
+.assistant-review { max-width: 640px; width: 85%; max-height: 85vh; overflow: auto; padding: 24px; font: 15px var(--sans); }
+.assistant-review dl { display: grid; grid-template-columns: fit-content(40%) 1fr; gap: 4px 16px; margin: 12px 0; }
+.assistant-review dt { font-weight: 600; color: var(--muted); }
+.assistant-review dd { margin: 0; overflow-wrap: anywhere; }
+.assistant-review details { margin: 12px 0; }
+.assistant-review pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px var(--mono); }
+body > dialog .assistant-decline { background: transparent; color: inherit; border: 1px solid currentColor; }
+
+/* Agents tab: chat beside the execution inspector. */
+.agent-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; margin-top: 12px; align-items: start; }
+.agent-inspector h3 { margin: 0 0 8px; font: 600 15px var(--sans); }
+.inspector .kv { font-size: 13px; }
+.insp-state { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.run-state { display: inline-block; padding: 4px 10px; border-radius: 999px; font: 600 13px var(--sans); background: var(--surface-3); border: 1px solid var(--hair-2); }
+.run-waiting-model, .run-waiting-tool, .run-running { border-color: var(--blue); color: var(--blue); }
+.run-waiting-human, .run-waiting-evidence { border-color: var(--amber); color: var(--amber); }
+.run-completed { border-color: var(--green); color: var(--green); }
+.run-blocked, .run-failed, .run-stale, .run-cancelled { border-color: var(--crimson); color: var(--crimson); }
+.insp-timeline { max-height: 640px; overflow: auto; }
+.insp-timeline .src { font: 600 10px var(--mono); text-transform: uppercase; letter-spacing: 0.06em; padding: 1px 6px; border-radius: 4px; background: var(--surface-3); color: var(--muted); }
+.insp-timeline .src-server { background: var(--brass-dim); color: var(--brass-2); }
+.tl-pending { opacity: 0.85; }
+.run-controls { margin: 12px 0 0; }
+.run-strip { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+ul.plain { list-style: none; margin: 0; padding: 0; }
+
+/* The AI model panel replaces the runtime's settings, whose Save always persists the key. */
+#agent-app .ns-settings { display: none; }
+.model-setup { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--hair-2); border-radius: 8px; background: var(--surface-3); }
+.model-setup summary { cursor: pointer; font-size: 14px; overflow-wrap: anywhere; }
+.model-setup .hint { margin: 8px 0; }
+.ms-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.ms-grid label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
+.ms-grid input, .ms-grid select { width: 100%; min-width: 0; box-sizing: border-box; }
+.ms-check { display: flex; gap: 6px; align-items: baseline; margin: 8px 0; font-size: 13px; overflow-wrap: anywhere; }
+.ms-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ms-results { margin-top: 8px; font-size: 13px; overflow-wrap: anywhere; }
+
+@media (max-width: 1100px) {
+  .agent-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .assistant-panels { grid-template-columns: 1fr; }
+  .ms-grid { grid-template-columns: minmax(0, 1fr); }
+  #agent-app.ns-composed-app [data-ns-slot="chat"] { height: 520px; }
+  .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
+  .assistant-review dd { margin-bottom: 8px; }
+}
+
+/* Orchestration mode switch and Offline Automation panel. */
+.mode-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mode-switch .hint { flex: 1 1 260px; min-width: 0; }
+.mode-banner p { margin: 0; }
+.mode-banner p + p { margin-top: 6px; }
+.auto-status { display: grid; gap: 8px; }
+.auto-status ul.plain, .auto-review ul.plain { padding-left: 14px; }
+.auto-timeline p { margin: 4px 0 0; overflow-wrap: anywhere; }
+.auto-timeline .tl-head { flex-wrap: wrap; }
+.auto-review pre.json { white-space: pre-wrap; overflow-wrap: anywhere; }

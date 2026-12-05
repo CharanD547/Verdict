@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "networks": {
+    "reference_interop_caller": {}
+  }
+}

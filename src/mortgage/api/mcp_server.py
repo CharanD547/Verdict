@@ -1,0 +1,139 @@
+"""MCP (streamable HTTP) adapter over the capability gateway.
+
+Authentication is an agent-run token (`Authorization: Bearer run_...`) that a human issued
+with an explicit capability list. `tools/list` returns exactly the run's approved
+capabilities; `tools/call` goes through `agents.invoke`, the same code path as the REST
+`/v1/agent-runs/{id}/invocations` endpoint and the website actions, so budgets, audit,
+the policy firewall and the approval protocol are identical on every surface.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from typing import Any
+
+import mcp.types as types
+from mcp.server.lowlevel import Server
+from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
+from mcp.server.transport_security import TransportSecuritySettings
+
+from .. import gateway
+from ..db import Database, Settings, loads, new_id, one
+from ..errors import DomainError, Unauthenticated
+from ..policy.firewall import Principal
+from ..services import agents, sessions
+from ..services.loans import Ctx
+
+
+def _principal(db: Database, request: Any, *, demo_mode: bool | None = None) -> Principal:
+    header = request.headers.get("authorization", "") if request is not None else ""
+    token = header.removeprefix("Bearer ").strip() if header.startswith("Bearer ") else ""
+    if not token.startswith("run_"):
+        raise Unauthenticated("MCP requires an agent-run token (Authorization: Bearer run_...)")
+    with db.read() as conn:
+        return sessions.resolve_token(conn, token, demo_mode=demo_mode)
+
+
+def _split_host_header(raw_host: str) -> tuple[str, str | None] | None:
+    raw = (raw_host or "").strip().lower()
+    if not raw or any(ch.isspace() or ord(ch) < 0x20 or ord(ch) == 0x7F for ch in raw):
+        return None
+    if raw.startswith("["):
+        end = raw.find("]")
+        if end <= 1:
+            return None
+        host_part = raw[: end + 1]
+        rest = raw[end + 1 :]
+        if rest == "":
+            port_part = None
+        elif rest.startswith(":"):
+            port_part = rest[1:]
+        else:
+            return None
+    elif ":" in raw:
+        if raw.count(":") > 1:
+            return None
+        host_part, port_part = raw.split(":", 1)
+        if not host_part:
+            return None
+    else:
+        host_part, port_part = raw, None
+    if port_part is not None:
+        if len(port_part) > 5 or not port_part.isascii() or not port_part.isdigit():
+            return None
+        if not 1 <= int(port_part) <= 65535:
+            return None
+    return host_part, port_part
+
+
+def host_allowed(host: str, patterns: list[str]) -> bool:
+    parsed = _split_host_header(host)
+    if parsed is None:
+        return False
+    host_part, port_part = parsed
+    full = f"{host_part}:{port_part}" if port_part is not None else host_part
+    for raw_pat in patterns:
+        pat = (raw_pat or "").strip().lower()
+        if not pat:
+            continue
+        if pat.endswith(":*"):
+            if port_part is not None and host_part == pat[:-2]:
+                return True
+        elif full == pat:
+            return True
+    return False
+
+
+def authenticate_http(db: Database, headers: dict[str, str], *, demo_mode: bool | None = None) -> Principal:
+    """Resolve and validate the run-scoped bearer credential before MCP transport sees the request."""
+    class _Req:
+        def __init__(self, h: dict[str, str]):
+            self.headers = h
+    return _principal(db, _Req(headers), demo_mode=demo_mode)
+
+
+def _text(payload: dict[str, Any], is_error: bool) -> types.CallToolResult:
+    return types.CallToolResult(content=[types.TextContent(type="text", text=json.dumps(payload, default=str))],
+                                structured_content=payload, is_error=is_error)
+
+
+def build(db: Database, settings: Settings, allowed_hosts: list[str]) -> StreamableHTTPSessionManager:
+    async def list_tools(ctx, params) -> types.ListToolsResult:
+        p = _principal(db, ctx.request, demo_mode=settings.demo_mode)
+        with db.read() as conn:
+            run = one(conn, "SELECT agent_kind, approved_capabilities_json FROM agent_run WHERE tenant_id = :t AND run_id = :r",
+                      t=p.tenant_id, r=p.run_id)
+        approved = set(loads(run["approved_capabilities_json"])) if run else set()
+        tools = []
+        for cap in gateway.capabilities_for(run["agent_kind"] if run else ""):
+            if cap.name not in approved:
+                continue
+            tools.append(types.Tool(
+                name=cap.name, description=cap.description, input_schema=cap.input_schema(), output_schema=None,
+                annotations=types.ToolAnnotations(read_only_hint=cap.classification == "read", destructive_hint=False,
+                                                  idempotent_hint=cap.classification == "read", open_world_hint=False)))
+        return types.ListToolsResult(tools=tools)
+
+    async def call_tool(ctx, params: types.CallToolRequestParams) -> types.CallToolResult:
+        try:
+            p = _principal(db, ctx.request, demo_mode=settings.demo_mode)
+        except DomainError as exc:
+            return _text({"ok": False, "code": exc.code, "message": exc.message}, True)
+        meta = params.meta.model_dump() if params.meta is not None and hasattr(params.meta, "model_dump") else (params.meta or {})
+        idem = meta.get("idempotency_key") if isinstance(meta, dict) else None
+        c = Ctx(db, settings, p, new_id("corr"))
+        try:
+            receipt = await asyncio.to_thread(agents.invoke, c, p.run_id, {"tool": params.name, "agent": "mcp-client",
+                                                                            "arguments": dict(params.arguments or {})}, idem)
+        except DomainError as exc:
+            return _text({"ok": False, "code": exc.code, "message": exc.message, "details": exc.details}, True)
+        return _text(receipt, receipt.get("status") != "SUCCEEDED")
+
+    server = Server("mortgage-closing-gateway", version="0.2.0",
+                    instructions="Synthetic mortgage closing coordination. Capabilities are scoped to one human-authorized run. "
+                                 "No capability can approve, release funds, deliver disclosures or change payment destinations.",
+                    on_list_tools=list_tools, on_call_tool=call_tool)
+    security = TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=allowed_hosts,
+                                         allowed_origins=[o for o in (settings.public_origin, *settings.allowed_cors_origins) if o])
+    return StreamableHTTPSessionManager(app=server, json_response=True, stateless=True, security_settings=security)

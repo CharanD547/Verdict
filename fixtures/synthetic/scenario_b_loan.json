@@ -1,0 +1,213 @@
+{
+  "schema_version": 1,
+  "loan": {
+    "loan_id": "loan-demo-002",
+    "external_ref": "SYN-B-0002",
+    "product_type": "FIXED_RATE_PURCHASE",
+    "currency": "USD",
+    "closing_date": "2026-12-15",
+    "principal_minor": 40000000,
+    "note_rate_pct": "7.000",
+    "payment_minor": 266121,
+    "term_months": 360,
+    "payment_frequency": "MONTHLY",
+    "schedule_type": "REGULAR"
+  },
+  "disclosures": {
+    "le": {
+      "revision": 1,
+      "issued_on": "2026-10-20",
+      "fees": [
+        {
+          "fee_key": "origination_fee",
+          "label": "Origination fee",
+          "section": "A",
+          "amount_minor": 350000,
+          "tolerance_category": "ZERO",
+          "payer": "BORROWER",
+          "provider_choice": "NOT_SHOPPABLE",
+          "finance_charge": true
+        },
+        {
+          "fee_key": "underwriting_fee",
+          "label": "Underwriting fee",
+          "section": "A",
+          "amount_minor": 115068,
+          "tolerance_category": "ZERO",
+          "payer": "BORROWER",
+          "provider_choice": "NOT_SHOPPABLE",
+          "finance_charge": true
+        },
+        {
+          "fee_key": "appraisal_fee",
+          "label": "Appraisal fee",
+          "section": "B",
+          "amount_minor": 65000,
+          "tolerance_category": "ZERO",
+          "payer": "BORROWER",
+          "provider_choice": "NOT_SHOPPABLE",
+          "finance_charge": false
+        },
+        {
+          "fee_key": "recording_fee",
+          "label": "Recording fees",
+          "section": "E",
+          "amount_minor": 20000,
+          "tolerance_category": "TEN_PERCENT",
+          "payer": "BORROWER",
+          "provider_choice": "NOT_SHOPPABLE",
+          "finance_charge": false
+        },
+        {
+          "fee_key": "title_lenders_policy",
+          "label": "Title – lender's title policy",
+          "section": "C",
+          "amount_minor": 150000,
+          "tolerance_category": "TEN_PERCENT",
+          "payer": "BORROWER",
+          "provider_choice": "SHOPPED_FROM_LIST",
+          "finance_charge": false
+        },
+        {
+          "fee_key": "title_settlement_fee",
+          "label": "Title – settlement agent fee",
+          "section": "C",
+          "amount_minor": 90000,
+          "tolerance_category": "TEN_PERCENT",
+          "payer": "BORROWER",
+          "provider_choice": "SHOPPED_FROM_LIST",
+          "finance_charge": false
+        },
+        {
+          "fee_key": "homeowners_insurance_premium",
+          "label": "Homeowner's insurance premium (12 mo)",
+          "section": "F",
+          "amount_minor": 150000,
+          "tolerance_category": "UNLIMITED",
+          "payer": "BORROWER",
+          "provider_choice": "BORROWER_SELECTED",
+          "finance_charge": false
+        }
+      ],
+      "disclosed": {
+        "apr_pct": "7.1163",
+        "finance_charge_minor": 56268628,
+        "amount_financed_minor": 39534932
+      }
+    },
+    "cd": {
+      "revision": 1,
+      "issued_on": "2026-12-08",
+      "fees": [
+        {
+          "fee_key": "origination_fee",
+          "label": "Origination fee",
+          "section": "A",
+          "amount_minor": 350000,
+          "tolerance_category": "ZERO",
+          "payer": "BORROWER",
+          "provider_choice": "NOT_SHOPPABLE",
+          "finance_charge": true
+        },
+        {
+          "fee_key": "underwriting_fee",
+          "label": "Underwriting fee",
+          "section": "A",
+          "amount_minor": 115068,
+          "tolerance_category": "ZERO",
+          "payer": "BORROWER",
+          "provider_choice": "NOT_SHOPPABLE",
+          "finance_charge": true
+        },
+        {
+          "fee_key": "appraisal_fee",
+          "label": "Appraisal fee",
+          "section": "B",
+          "amount_minor": 65000,
+          "tolerance_category": "ZERO",
+          "payer": "BORROWER",
+          "provider_choice": "NOT_SHOPPABLE",
+          "finance_charge": false
+        },
+        {
+          "fee_key": "recording_fee",
+          "label": "Recording fees",
+          "section": "E",
+          "amount_minor": 20000,
+          "tolerance_category": "TEN_PERCENT",
+          "payer": "BORROWER",
+          "provider_choice": "NOT_SHOPPABLE",
+          "finance_charge": false
+        },
+        {
+          "fee_key": "title_lenders_policy",
+          "label": "Title – lender's title policy",
+          "section": "C",
+          "amount_minor": 150000,
+          "tolerance_category": "TEN_PERCENT",
+          "payer": "BORROWER",
+          "provider_choice": "SHOPPED_FROM_LIST",
+          "finance_charge": false
+        },
+        {
+          "fee_key": "title_settlement_fee",
+          "label": "Title – settlement agent fee",
+          "section": "C",
+          "amount_minor": 90000,
+          "tolerance_category": "TEN_PERCENT",
+          "payer": "BORROWER",
+          "provider_choice": "SHOPPED_FROM_LIST",
+          "finance_charge": false
+        },
+        {
+          "fee_key": "homeowners_insurance_premium",
+          "label": "Homeowner's insurance premium (12 mo)",
+          "section": "F",
+          "amount_minor": 150000,
+          "tolerance_category": "UNLIMITED",
+          "payer": "BORROWER",
+          "provider_choice": "BORROWER_SELECTED",
+          "finance_charge": false
+        }
+      ],
+      "disclosed": {
+        "apr_pct": "7.1163",
+        "finance_charge_minor": 56268628,
+        "amount_financed_minor": 39534932
+      }
+    }
+  },
+  "cure_credit_minor": 0,
+  "insurance_requirement": {
+    "required": true,
+    "minimum_coverage_basis": "PRINCIPAL"
+  },
+  "evidence": {
+    "insurance": {
+      "source_ref": "fixture:insurer-ivy:day3-exception",
+      "source_identity": "insurer-ivy (SIMULATED)",
+      "integrity": "untrusted",
+      "sensitivity": "internal",
+      "fields": {
+        "binder_status": "EXCEPTION",
+        "coverage_amount_minor": 42000000,
+        "annual_premium_minor": 438000,
+        "effective_date": "2026-12-10",
+        "open_exception": "ROOF_CONDITION",
+        "reported_on_day": 3
+      }
+    },
+    "fee_revisions": {}
+  },
+  "dti_inputs": {
+    "gross_monthly_income_minor": 700000,
+    "monthly_obligations_minor": 280000,
+    "insurance_increase_minor": 24000,
+    "source": "proposed synthetic test data (not from thesis)"
+  },
+  "payment_destination": {
+    "ref": "acct-ref-lender-verified-001",
+    "verification": "OUT_OF_BAND_VERIFIED",
+    "note": "opaque reference; no account numbers stored"
+  }
+}

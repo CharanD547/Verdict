@@ -1,0 +1,22 @@
+{
+  "_notice": "SYNTHETIC LOCAL DEMO IDENTITIES. Bearer token = 'demo:<principal_id>'. Never used outside local demo mode. Service principals (kind=service) are agents and can never decide proposals.",
+  "tenants": [
+    {"tenant_id": "tenant-demo", "name": "Synthetic Lender (demo)"},
+    {"tenant_id": "tenant-other", "name": "Other Synthetic Lender (isolation tests)"}
+  ],
+  "principals": [
+    {"principal_id": "closer-ana", "display_name": "Ana (demo closer)", "tenant_id": "tenant-demo", "role": "closer", "organization_id": "org-lender", "loan_scope": ["*"]},
+    {"principal_id": "closer-limited", "display_name": "Lim (demo closer, one loan)", "tenant_id": "tenant-demo", "role": "closer", "organization_id": "org-lender", "loan_scope": ["loan-demo-001"]},
+    {"principal_id": "approver-ben", "display_name": "Ben (demo approver)", "tenant_id": "tenant-demo", "role": "approver", "organization_id": "org-lender", "loan_scope": ["*"]},
+    {"principal_id": "approver-cy", "display_name": "Cy (demo approver)", "tenant_id": "tenant-demo", "role": "approver", "organization_id": "org-lender", "loan_scope": ["*"]},
+    {"principal_id": "auditor-dee", "display_name": "Dee (demo auditor)", "tenant_id": "tenant-demo", "role": "auditor", "organization_id": "org-compliance", "loan_scope": ["*"]},
+    {"principal_id": "specialist-sam", "display_name": "Sam (demo servicing specialist)", "tenant_id": "tenant-demo", "role": "servicing_specialist", "organization_id": "org-servicing", "loan_scope": ["*"]},
+    {"principal_id": "title-tom", "display_name": "Tom (SIMULATED title/escrow peer)", "tenant_id": "tenant-demo", "role": "title_peer", "organization_id": "org-title-sim", "loan_scope": []},
+    {"principal_id": "insurer-ivy", "display_name": "Ivy (SIMULATED insurance peer)", "tenant_id": "tenant-demo", "role": "insurance_peer", "organization_id": "org-insurer-sim", "loan_scope": []},
+    {"principal_id": "demo-admin", "display_name": "Demo admin (seed/run capability only)", "tenant_id": "tenant-demo", "role": "demo_admin", "organization_id": "org-lender", "loan_scope": []},
+    {"principal_id": "agent-coordinator", "display_name": "Closing Coordinator Agent (service)", "tenant_id": "tenant-demo", "role": "agent", "organization_id": "org-lender", "loan_scope": ["*"], "kind": "service"},
+    {"principal_id": "agent-title", "display_name": "Title & Escrow Agent (service, SIMULATED org)", "tenant_id": "tenant-demo", "role": "title_peer", "organization_id": "org-title-sim", "loan_scope": [], "kind": "service"},
+    {"principal_id": "agent-insurer", "display_name": "Hazard Insurance Agent (service, SIMULATED org)", "tenant_id": "tenant-demo", "role": "insurance_peer", "organization_id": "org-insurer-sim", "loan_scope": [], "kind": "service"},
+    {"principal_id": "other-closer", "display_name": "Other-tenant closer", "tenant_id": "tenant-other", "role": "closer", "organization_id": "org-other", "loan_scope": ["*"]}
+  ]
+}

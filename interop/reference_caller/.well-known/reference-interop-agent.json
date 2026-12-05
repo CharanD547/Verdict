@@ -1,0 +1,7 @@
+{
+  "protocol": "reference-interop-agent-mcp/v1",
+  "network": "reference_interop_caller",
+  "front_man": "interop_caller",
+  "available": false,
+  "reason": "Static test harness."
+}

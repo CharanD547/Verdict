@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "closing_coordinator"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

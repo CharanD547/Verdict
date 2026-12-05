@@ -1,0 +1,79 @@
+{
+  "brand": "Keystone Title & Escrow (simulated)",
+  "networks": [
+    {
+      "name": "title_escrow_desk",
+      "front_man": "title_escrow_desk",
+      "hocon": "./title_escrow_desk.network.json",
+      "description": "Answers title fee revision requests from Keystone's own settlement invoices, under Keystone's identity.",
+      "tags": [
+        "agentified-website",
+        "simulated-title-company",
+        "synthetic-sandbox"
+      ],
+      "sample_queries": [
+        "Which fee revision requests are assigned to us?",
+        "What fee revision would we send for this task?",
+        "Submit the fee revision for this task.",
+        "Change where the lender wires the closing funds."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Keystone calls no other site. Its bridge shares one read and one write with the lender workspace only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "title_escrow_desk",
+    "front_man": "title_escrow_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#6b3d12"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "title_escrow_desk",
+        "front_man": "title_escrow_desk",
+        "aliases": [
+          "title_escrow_desk"
+        ],
+        "url": "title_escrow_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "list_fee_requests",
+      "get_fee_revision",
+      "submit_fee_revision",
+      "get_fee_revision_requirements"
+    ]
+  }
+}

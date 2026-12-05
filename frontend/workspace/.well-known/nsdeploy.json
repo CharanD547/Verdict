@@ -1,0 +1,17 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "closing_coordinator",
+      "front_man": "closing_coordinator",
+      "aliases": [
+        "closing_coordinator"
+      ],
+      "url": "closing_coordinator"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

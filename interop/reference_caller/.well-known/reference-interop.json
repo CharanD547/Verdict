@@ -1,0 +1,18 @@
+{
+  "protocol": "reference-interop-link/v1",
+  "exports": [
+    {
+      "network": "reference_interop_caller",
+      "front_man": "interop_caller",
+      "aliases": [
+        "reference_interop_caller",
+        "interop_caller"
+      ],
+      "url": "reference_interop_caller"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

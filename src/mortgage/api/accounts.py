@@ -1,0 +1,190 @@
+"""HTTP endpoints for invite-only onboarding and same-origin browser sessions."""
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from fastapi.security import APIKeyCookie
+from pydantic import Field, SecretStr
+
+from ..contracts import AuditReceipt, Strict
+from ..db import Database, clock
+from ..errors import Forbidden, Invalid
+from ..services import accounts
+from ..services.loans import Ctx
+
+browser_cookie = APIKeyCookie(
+    name=accounts.COOKIE, scheme_name="VerdictWorkspaceCookie", auto_error=False,
+    description="Same-origin HTTP-only workspace cookie. Writes require Origin and X-Verdict-Request: 1.",
+)
+Role = Literal["org_admin", "closer", "approver", "auditor"]
+Subject = Annotated[str, Field(pattern=r"^[A-Za-z0-9._@-]{1,100}$")]
+Passphrase = Annotated[SecretStr, Field(min_length=15, max_length=128)]
+
+
+class StaffInvite(Strict):
+    subject: Subject
+    display_name: str = Field(min_length=1, max_length=100)
+    role: Role
+
+
+class InvitationAccept(Strict):
+    invitation_code: str = Field(pattern=r"^invite_[A-Za-z0-9_-]{43}$")
+    passphrase: Passphrase
+
+
+class Login(Strict):
+    tenant_id: str = Field(min_length=1, max_length=80)
+    subject: Subject
+    passphrase: Passphrase
+
+
+class SessionView(Strict):
+    tenant_id: str
+    principal_id: str
+    role: str
+    expires_at: str
+    task_id: str | None
+    audit_receipt: AuditReceipt | None = None
+
+
+class MemberChange(Strict):
+    role: Role | None = None
+    active: bool | None = None
+    revoke_sessions: bool = False
+
+
+class CounterpartyInvite(Strict):
+    display_name: str = Field(min_length=1, max_length=100)
+    kind: Literal["INSURANCE_BINDER", "TITLE_FEE_REVISION"]
+    expires_in_seconds: int = Field(default=72 * 3600, ge=60, le=14 * 24 * 3600)
+    finding_id: str | None = Field(default=None, max_length=80)
+    fee_key: str | None = Field(default=None, min_length=1, max_length=100)
+
+
+class CounterpartyInvitation(Strict):
+    invitation_id: str
+    tenant_id: str
+    principal_id: str
+    purpose: Literal["task"]
+    expires_at: str
+    task_id: str
+    login_subject: str
+    invitation_code: str | None = None
+    idempotent_replay: bool | None = None
+    audit_receipt: AuditReceipt
+
+
+class OrganizationView(Strict):
+    tenant_id: str
+    name: str
+    created_at: str
+
+
+class InvitationView(Strict):
+    invitation_id: str
+    tenant_id: str
+    principal_id: str
+    purpose: Literal["enroll", "reset", "task"]
+    expires_at: str
+    invitation_code: str
+    audit_receipt: AuditReceipt
+
+
+class Member(Strict):
+    principal_id: str
+    display_name: str
+    role: str
+    active: bool
+    registered: bool
+    task_scope_id: str | None
+
+
+class MemberPage(Strict):
+    items: list[Member]
+    next_after: str | None
+
+
+def guard_browser_write(request: Request):
+    base = f"{request.url.scheme}://{request.url.netloc}"
+    local = request.url.hostname in ("127.0.0.1", "::1", "localhost")
+    if (request.headers.get("origin") != base or request.headers.get("x-verdict-request") != "1"
+            or (request.url.scheme != "https" and not local)):
+        raise Forbidden("same-origin browser request required", code="BROWSER_ORIGIN_REQUIRED")
+
+
+def _cookie_response(request, response, result):
+    token, identity = result
+    remaining = max(0, int((datetime.fromisoformat(identity["expires_at"]) - clock.now()).total_seconds()))
+    response.set_cookie(accounts.COOKIE, token, max_age=remaining, httponly=True, samesite="strict",
+                        secure=request.url.scheme == "https", path="/")
+    response.headers["Cache-Control"] = "no-store"
+    return identity
+
+
+def router(db: Database, context):
+    routes = APIRouter(prefix="/v1", tags=["organization and session"])
+
+    def auth_attempt(request: Request):
+        guard_browser_write(request)
+        accounts.admit_authentication(db, request.client.host if request.client else "unknown")
+
+    @routes.post("/session/login", response_model=SessionView, response_model_exclude_unset=True)
+    def login(body: Login, request: Request, response: Response):
+        """Sign in to the explicitly selected organization and replace this browser's previous session."""
+        auth_attempt(request)
+        return _cookie_response(request, response, accounts.login(
+            db, body.tenant_id, body.subject, body.passphrase.get_secret_value(), request.cookies.get(accounts.COOKIE)))
+
+    @routes.post("/session/logout", status_code=204)
+    def logout(request: Request):
+        guard_browser_write(request)
+        with db.tx() as conn:
+            accounts.revoke_browser(conn, request.cookies.get(accounts.COOKIE))
+        response = Response(status_code=204, headers={"Cache-Control": "no-store"})
+        response.delete_cookie(accounts.COOKIE, path="/", secure=request.url.scheme == "https", httponly=True, samesite="strict")
+        return response
+
+    @routes.post("/invitations/accept", response_model=SessionView, response_model_exclude_unset=True)
+    def accept(body: InvitationAccept, request: Request, response: Response):
+        auth_attempt(request)
+        return _cookie_response(request, response, accounts.accept(
+            db, body.invitation_code, body.passphrase.get_secret_value(), request.cookies.get(accounts.COOKIE)))
+
+    @routes.post("/loans/{loan_id}/counterparty-invitations", status_code=201, response_model=CounterpartyInvitation,
+                 response_model_exclude_unset=True)
+    def counterparty(loan_id: str, body: CounterpartyInvite, response: Response,
+                     key: str = Header(alias="Idempotency-Key", min_length=1, max_length=200), c: Ctx = Depends(context)):
+        """Issue a one-use handoff code for one permitted evidence request."""
+        response.headers["Cache-Control"] = "no-store"
+        return accounts.invite_counterparty(c, loan_id, body.model_dump(), key)
+
+    @routes.get("/organization", response_model=OrganizationView)
+    def organization(c: Ctx = Depends(context)):
+        return accounts.organization(c)
+
+    @routes.get("/organization/members", response_model=MemberPage)
+    def members(after: str = Query(default="", max_length=80), limit: int = Query(default=25, ge=1, le=100),
+                c: Ctx = Depends(context)):
+        return accounts.list_members(c, after, limit)
+
+    @routes.post("/organization/invitations", status_code=201, response_model=InvitationView)
+    def invite(body: StaffInvite, response: Response, c: Ctx = Depends(context)):
+        response.headers["Cache-Control"] = "no-store"
+        return accounts.invite_staff(c, body.subject, body.display_name, body.role)
+
+    @routes.post("/organization/members/{principal_id}/reset", status_code=201, response_model=InvitationView)
+    def reset(principal_id: str, response: Response, c: Ctx = Depends(context)):
+        response.headers["Cache-Control"] = "no-store"
+        with c.db.tx() as conn:
+            accounts.require_admin(conn, c)
+            return accounts.recover_member(conn, c.db, c.tenant_id, principal_id, c.principal.ref(), c.correlation_id)
+
+    @routes.patch("/organization/members/{principal_id}")
+    def change(principal_id: str, body: MemberChange, c: Ctx = Depends(context)):
+        if body.role is None and body.active is None and not body.revoke_sessions:
+            raise Invalid("supply a role, activation change, or session revocation")
+        return accounts.change_member(c, principal_id, body.role, body.active, body.revoke_sessions)
+
+    return routes

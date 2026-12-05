@@ -1,0 +1,79 @@
+{
+  "brand": "Harborline Insurance (simulated)",
+  "networks": [
+    {
+      "name": "hazard_insurance_desk",
+      "front_man": "hazard_insurance_desk",
+      "hocon": "./hazard_insurance_desk.network.json",
+      "description": "Answers hazard insurance binder requests from Harborline's own policy records, under Harborline's identity.",
+      "tags": [
+        "agentified-website",
+        "simulated-insurer",
+        "synthetic-sandbox"
+      ],
+      "sample_queries": [
+        "Which binder requests are assigned to us?",
+        "What binder evidence would we send for this task?",
+        "Submit the binder evidence for this task.",
+        "Change the lender's loan amount."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Harborline calls no other site. Its bridge shares one read and one write with the lender workspace only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "hazard_insurance_desk",
+    "front_man": "hazard_insurance_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0b5c7a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "hazard_insurance_desk",
+        "front_man": "hazard_insurance_desk",
+        "aliases": [
+          "hazard_insurance_desk"
+        ],
+        "url": "hazard_insurance_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "list_binder_requests",
+      "get_binder_evidence",
+      "submit_binder_evidence",
+      "get_binder_requirements"
+    ]
+  }
+}

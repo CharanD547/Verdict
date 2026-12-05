@@ -1,0 +1,14 @@
+# Local PostgreSQL for the production-shaped path. Bound to loopback only; no volumes from the user profile.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: mortgage
+      POSTGRES_USER: mortgage
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - mortgage-pg:/var/lib/postgresql/data
+volumes:
+  mortgage-pg:

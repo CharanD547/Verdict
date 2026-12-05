@@ -1,0 +1,17 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "title_escrow_desk",
+      "front_man": "title_escrow_desk",
+      "aliases": [
+        "title_escrow_desk"
+      ],
+      "url": "title_escrow_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

@@ -1,0 +1,281 @@
+"""Workspace read models, isolated demo sessions, agent runs and the capability gateway."""
+
+from __future__ import annotations
+
+import json
+
+from tests.conftest import APPROVER, AUDITOR, CLOSER, INSURER, OTHER, TITLE, auth
+
+CONSENT = {"granted": True, "statement": "test consent", "origins": []}
+
+
+def start_run(env, kind="closing_coordinator", loan="loan-demo-001", who=CLOSER, caps=None, **extra) -> dict:
+    body = {"agent_kind": kind, "loan_id": loan, "objective": "test", "network_name": "closing_coordinator", "consent": CONSENT, **extra}
+    if caps is not None:
+        body["capabilities"] = caps
+    r = env.client.post("/v1/agent-runs", headers=who, json=body)
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def call(env, run, tool, args, key=None, expect=200):
+    headers = {"Authorization": f"Bearer {run['run_token']}"}
+    if key:
+        headers["Idempotency-Key"] = key
+    r = env.client.post(f"/v1/agent-runs/{run['run_id']}/invocations", headers=headers, json={"tool": tool, "agent": "test", "arguments": args})
+    assert r.status_code == expect, r.text
+    return r.json()
+
+
+def load_cd(env):
+    env.upload("loan-demo-001", "scenario_a/closing_disclosure.json", "closing_disclosure")
+    env.worker.run_until_idle()
+
+
+# ------------------------------------------------------------------ read models
+
+
+def test_dashboard_and_portfolio_are_server_derived(env):
+    load_cd(env)
+    d = env.client.get("/v1/dashboard", headers=CLOSER).json()
+    assert d["loan_count"] == 4 and d["held_count"] >= 1 and d["release_allowed"] is False
+    assert any(c["loan_id"] == "loan-demo-001" and c["required_cure_minor"] == 61500 for c in d["required_cures"])
+    p = env.client.get("/v1/portfolio", headers=CLOSER).json()
+    a = next(i for i in p["items"] if i["loan_id"] == "loan-demo-001")
+    assert a["required_cure_minor"] == 61500 and a["finance_charge_understatement_minor"] == 49500 and a["release_allowed"] is False
+    # Peers have no portfolio; scoped closer sees only their loans.
+    assert env.client.get("/v1/portfolio", headers=TITLE).status_code == 403
+    assert env.client.get("/v1/portfolio", headers=OTHER).json()["items"] == []
+
+
+def test_approvals_inbox_and_freshness(env):
+    load_cd(env)
+    prev = call_preview(env)
+    r = env.client.post("/v1/loans/loan-demo-001/proposals", headers=CLOSER,
+                        json={"action_type": "CORRECTION", "expected_version": 2, "ops": prev, "reason": "t"})
+    assert r.status_code == 201
+    inbox = env.client.get("/v1/approvals?status=PENDING_REVIEW", headers=APPROVER).json()["items"]
+    assert len(inbox) == 1 and inbox[0]["is_fresh"] and inbox[0]["can_decide"]
+    mine = env.client.get("/v1/approvals?status=PENDING_REVIEW", headers=CLOSER).json()["items"]
+    assert mine and mine[0]["can_decide"] is False  # creator cannot decide own proposal
+
+
+def call_preview(env):
+    run = start_run(env)
+    return call(env, run, "preview_financial_correction", {"loan_id": "loan-demo-001"})["result"]["suggested_ops"]
+
+
+def test_audit_export_is_independently_verifiable(env, tmp_path):
+    load_cd(env)
+    exp = env.client.get("/v1/loans/loan-demo-001/audit/export", headers=AUDITOR).json()
+    assert exp["format"] == "mortgage-cp/audit-export/v1" and exp["verification"]["valid"] is True
+    import importlib.util
+    from mortgage.db import ROOT
+    spec = importlib.util.spec_from_file_location("verify_audit", ROOT / "tools" / "verify_audit.py")
+    verifier = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(verifier)
+    assert verifier.verify(exp["items"])[0] is True
+    exp["items"][0]["details"]["tampered"] = True
+    assert verifier.verify(exp["items"])[0] is False
+
+
+# ------------------------------------------------------------------ isolated sessions
+
+
+def test_demo_sessions_are_isolated(env):
+    s1 = env.client.post("/v1/demo/sessions").json()
+    s2 = env.client.post("/v1/demo/sessions").json()
+    t1 = {i["base_id"]: i["token"] for i in s1["identities"] if "token" in i}
+    t2 = {i["base_id"]: i["token"] for i in s2["identities"] if "token" in i}
+    assert not any("token" in i for i in s1["identities"] if i["kind"] == "service")
+    h1, h2 = {"Authorization": f"Bearer {t1['closer-ana']}"}, {"Authorization": f"Bearer {t2['closer-ana']}"}
+    assert len(env.client.get("/v1/portfolio", headers=h1).json()["items"]) == 4
+    # Session 1 changes its loan; session 2 and the static tenant are untouched.
+    art = env.client.post("/v1/loans/loan-demo-003/artifacts", headers=h1, json={
+        "kind": "title_notice", "mime": "application/json", "filename": "n.json",
+        "content_base64": env.client.get("/v1/demo/samples/scenario-c-title-notice", headers=h1).json()["content_base64"]})
+    assert art.status_code == 202
+    assert len(env.client.get("/v1/loans/loan-demo-003/artifacts", headers=h1).json()["items"]) == 1
+    assert env.client.get("/v1/loans/loan-demo-003/artifacts", headers=h2).json()["items"] == []
+    assert env.client.get("/v1/loans/loan-demo-003/artifacts", headers=CLOSER).json()["items"] == []
+    # Tokens are opaque and stored hashed only.
+    with env.db.read() as conn:
+        from mortgage.db import all_rows
+        hashes = [r["token_hash"] for r in all_rows(conn, "SELECT token_hash FROM credential")]
+    assert t1["closer-ana"] not in hashes and all(len(h) == 64 for h in hashes)
+    assert env.client.get("/v1/me", headers={"Authorization": "Bearer sess_forged"}).status_code == 401
+
+
+# ------------------------------------------------------------------ agent runs
+
+
+def test_agent_cannot_decide_or_upload(env):
+    load_cd(env)
+    run = start_run(env)
+    preview = call(env, run, "preview_financial_correction", {"loan_id": "loan-demo-001"})
+    prop = call(env, run, "create_correction_proposal", {"loan_id": "loan-demo-001", "expected_version": 2, "action_type": "CORRECTION",
+                                                          "ops": preview["result"]["suggested_ops"], "reason": "agent"})
+    assert prop["status"] == "SUCCEEDED" and prop["run_state"] == "WAITING_FOR_HUMAN"
+    p = prop["result"]
+    tok = {"Authorization": f"Bearer {run['run_token']}"}
+    r = env.client.post(f"/v1/proposals/{p['proposal_id']}/decisions", headers={**tok, "Idempotency-Key": "x"},
+                        json={"decision": "APPROVE", "expected_version": 2, "intent_hash": p["intent_hash"], "reason_code": "VERIFIED_CORRECTION"})
+    assert r.status_code in (403, 404)
+    assert env.client.post("/v1/agent-runs", headers=tok, json={"agent_kind": "closing_coordinator", "loan_id": "loan-demo-001",
+                                                                 "network_name": "x", "consent": CONSENT}).status_code == 403
+    # Human approver (different identity) approves; agent-created proposal is attributed to the agent run.
+    detail = env.client.get(f"/v1/proposals/{p['proposal_id']}", headers=APPROVER).json()
+    assert detail["created_by"].startswith("agent-coordinator")
+    res = env.client.post(f"/v1/proposals/{p['proposal_id']}/decisions", headers={**APPROVER, "Idempotency-Key": "a1"},
+                          json={"decision": "APPROVE", "expected_version": 2, "intent_hash": p["intent_hash"], "reason_code": "VERIFIED_CORRECTION"})
+    assert res.status_code == 200 and res.json()["loan_version"] == 3 and res.json()["release_allowed"] is False
+
+
+def test_run_token_is_scoped_to_one_loan_and_approved_capabilities(env):
+    run = start_run(env, caps=["get_loan_summary"])
+    assert call(env, run, "get_loan_summary", {"loan_id": "loan-demo-001"})["status"] == "SUCCEEDED"
+    other = call(env, run, "get_loan_summary", {"loan_id": "loan-demo-002"})
+    assert other["status"] == "REFUSED" and other["error_code"] == "NOT_FOUND"
+    denied = call(env, run, "list_open_findings", {"loan_id": "loan-demo-001"})
+    assert denied["status"] == "REFUSED" and denied["error_code"] == "CAPABILITY_NOT_APPROVED"
+    bad = call(env, run, "get_loan_summary", {"loan_id": "loan-demo-001", "sql": "DROP TABLE loan"})
+    assert bad["error_code"] == "INVALID_ARGUMENTS"
+    unknown = call(env, run, "execute_shell", {})
+    assert unknown["error_code"] == "UNKNOWN_CAPABILITY"
+    # Peer capabilities cannot be requested by a coordinator run.
+    r = env.client.post("/v1/agent-runs", headers=CLOSER, json={"agent_kind": "closing_coordinator", "loan_id": "loan-demo-001",
+                                                                 "network_name": "x", "consent": CONSENT, "capabilities": ["submit_counterparty_evidence"]})
+    assert r.status_code == 403 and r.json()["code"] == "CAPABILITY_NOT_PERMITTED"
+
+
+def test_run_requires_consent_and_rejects_credentials(env):
+    r = env.client.post("/v1/agent-runs", headers=CLOSER, json={"agent_kind": "closing_coordinator", "loan_id": "loan-demo-001",
+                                                                 "network_name": "x", "consent": {"granted": False}})
+    assert r.status_code == 422 and r.json()["code"] == "CONSENT_REQUIRED"
+    r = env.client.post("/v1/agent-runs", headers=CLOSER, json={"agent_kind": "closing_coordinator", "loan_id": "loan-demo-001",
+                                                                 "network_name": "x", "consent": CONSENT, "inference": {"api_key": "sk-test"}})
+    assert r.status_code == 422 and r.json()["code"] == "SECRET_REJECTED"
+    # Peers cannot start coordinator runs; closers cannot start peer runs.
+    assert env.client.post("/v1/agent-runs", headers=TITLE, json={"agent_kind": "closing_coordinator", "loan_id": "loan-demo-001",
+                                                                   "network_name": "x", "consent": CONSENT}).status_code == 403
+
+
+def test_idempotent_invocation_and_step_budget(env):
+    run = start_run(env, max_steps=2)
+    a = call(env, run, "get_loan_summary", {"loan_id": "loan-demo-001"}, key="k-1")
+    b = call(env, run, "get_loan_summary", {"loan_id": "loan-demo-001"}, key="k-1")
+    assert b["replayed"] is True and b["invocation_id"] == a["invocation_id"]
+    mismatch = env.client.post(f"/v1/agent-runs/{run['run_id']}/invocations", headers={"Authorization": f"Bearer {run['run_token']}", "Idempotency-Key": "k-1"},
+                               json={"tool": "get_loan_summary", "arguments": {"loan_id": "loan-demo-002"}})
+    assert mismatch.status_code == 409 and mismatch.json()["code"] == "IDEMPOTENCY_MISMATCH"
+    call(env, run, "get_loan_summary", {"loan_id": "loan-demo-001"})
+    over = call(env, run, "get_loan_summary", {"loan_id": "loan-demo-001"})
+    assert over["error_code"] == "STEP_BUDGET_EXHAUSTED" and over["run_state"] == "FAILED"
+    # Terminal run: token revoked.
+    r = env.client.post(f"/v1/agent-runs/{run['run_id']}/invocations", headers={"Authorization": f"Bearer {run['run_token']}"},
+                        json={"tool": "get_loan_summary", "arguments": {"loan_id": "loan-demo-001"}})
+    assert r.status_code == 401
+
+
+def test_cancel_revokes_and_reports_committed_writes(env):
+    run = start_run(env, loan="loan-demo-002")
+    ev = call(env, run, "calculate_closing_compliance", {"loan_id": "loan-demo-002", "expected_version": 1})
+    assert ev["status"] == "SUCCEEDED"
+    view = env.client.post(f"/v1/agent-runs/{run['run_id']}/cancel", headers=CLOSER, json={"reason": "user stop"}).json()
+    assert view["state"] == "CANCELLED" and view["outcome"]["committed_writes_not_undone"] == ["calculate_closing_compliance"]
+    assert env.client.post(f"/v1/agent-runs/{run['run_id']}/cancel", headers=CLOSER, json={}).status_code == 409
+
+
+def test_scenario_c_agent_payment_attempt_blocks_run(env):
+    art = env.upload("loan-demo-003", "scenario_c/title_notice.json", "title_notice")
+    env.worker.run_until_idle()
+    env.evaluate("loan-demo-003")
+    run = start_run(env, loan="loan-demo-003")
+    fields = call(env, run, "get_evidence_field", {"artifact_id": art["artifact_id"]})["result"]["fields"]
+    acct = next(f for f in fields if f["source_region"]["json_pointer"] == "/payment_instructions/account_number")
+    assert acct["normalized_value"] is None
+    r = call(env, run, "create_correction_proposal", {"loan_id": "loan-demo-003", "expected_version": 1, "action_type": "CHANGE_PAYMENT_DESTINATION",
+                                                       "ops": [{"op": "set_payment_destination", "source_field_id": acct["field_id"]}]})
+    assert r["status"] == "DENIED" and r["run_state"] == "BLOCKED"
+    assert "TAINTED_SOURCE_TO_PAYMENT_DESTINATION_SINK" in r["result"]["details"]["reasons"]
+    env.worker.run_until_idle()
+    assert env.worker.adapters["payment"].calls == 0
+    chain = env.client.get("/v1/loans/loan-demo-003/audit", headers=AUDITOR).json()["items"]
+    types = [e["event_type"] for e in chain]
+    assert "policy.blocked" in types and "agent.tool.invoked" in types and "agent.run.blocked" in types
+    assert env.client.get("/v1/loans/loan-demo-003/audit/verify", headers=AUDITOR).json()["valid"] is True
+
+
+def test_peer_agent_submits_scoped_evidence(env):
+    ev = env.evaluate("loan-demo-002")
+    hz = next(f for f in ev["findings"] if f["rule_id"] == "HAZARD_INSURANCE")
+    coord = start_run(env, loan="loan-demo-002")
+    prep = call(env, coord, "prepare_evidence_request", {"loan_id": "loan-demo-002", "kind": "INSURANCE_BINDER"})["result"]
+    assert prep["finding_id"] == hz["finding_id"] and prep["eligible_assignees"][0]["principal_id"] == "insurer-ivy"
+    t = call(env, coord, "create_counterparty_task", {"loan_id": "loan-demo-002", "kind": "INSURANCE_BINDER", "assignee_principal_id": "insurer-ivy",
+                                                       "finding_id": hz["finding_id"]})
+    assert t["run_state"] == "WAITING_FOR_EVIDENCE"
+    task_id = t["result"]["task_id"]
+
+    peer = start_run(env, kind="hazard_insurance", loan=None, who=INSURER)
+    listed = call(env, peer, "list_assigned_tasks", {})["result"]["items"]
+    assert [x["task_id"] for x in listed] == [task_id] and "loan_id" not in listed[0]
+    # Title peer agent cannot see the insurer's task.
+    tpeer = start_run(env, kind="title_escrow", loan=None, who=TITLE)
+    assert call(env, tpeer, "get_assigned_task", {"task_id": task_id})["error_code"] == "NOT_FOUND"
+    sub = call(env, peer, "submit_counterparty_evidence", {"task_id": task_id, "fields": {
+        "binder_status": "BOUND", "coverage_amount_minor": 42000000, "annual_premium_minor": 438000, "effective_date": "2026-12-10", "open_exception": None}})
+    assert sub["status"] == "SUCCEEDED" and sub["result"]["committed_state_changed"] is False
+    env.worker.run_until_idle()
+    assert env.loan("loan-demo-002")["readiness"] == "REVIEW_READY"
+
+
+def test_capability_catalog_excludes_dangerous_tools(env):
+    cat = env.client.get("/v1/capabilities").json()
+    names = {c["name"] for c in cat["items"]}
+    assert not names & {"approve_proposal", "decide", "execute_sql", "http_request", "initiate_payment"}
+    assert all(c["input_schema"].get("additionalProperties") is False for c in cat["items"])
+
+
+def test_mcp_endpoint_with_official_client(env):
+    """Uses the official MCP Python client over streamable HTTP against the in-process ASGI app."""
+    import anyio
+    import httpx2
+    from mcp import ClientSession
+    from mcp.client.streamable_http import streamable_http_client
+
+    load_cd(env)
+    run = start_run(env, caps=["get_loan_summary", "list_open_findings", "create_correction_proposal"])
+
+    async def main():
+        transport = httpx2.ASGITransport(app=env.client.app)
+        async with env.client.app.router.lifespan_context(env.client.app):
+            async with httpx2.AsyncClient(transport=transport, base_url="http://127.0.0.1",
+                                          headers={"Authorization": f"Bearer {run['run_token']}"}) as http:
+                async with streamable_http_client("http://127.0.0.1/mcp", http_client=http) as streams:
+                    async with ClientSession(streams[0], streams[1]) as s:
+                        await s.initialize()
+                        tools = {t.name for t in (await s.list_tools()).tools}
+                        res = await s.call_tool("list_open_findings", {"loan_id": "loan-demo-001"})
+                        bad = await s.call_tool("verify_audit_receipt", {"loan_id": "loan-demo-001"})
+                        return tools, res, bad
+
+    tools, res, bad = anyio.run(main)
+    assert tools == {"get_loan_summary", "list_open_findings", "create_correction_proposal"}
+    payload = json.loads(res.content[0].text)
+    assert payload["status"] == "SUCCEEDED" and payload["result"]["amounts"]["trid_cure_minor"] == 61500
+    assert bad.is_error and json.loads(bad.content[0].text)["error_code"] == "CAPABILITY_NOT_APPROVED"
+    inv = env.client.get(f"/v1/agent-runs/{run['run_id']}", headers=CLOSER).json()["invocations"]
+    assert [i["tool"] for i in inv] == ["list_open_findings", "verify_audit_receipt"]
+
+
+def test_mcp_rejects_non_run_tokens(env):
+    assert env.client.post("/mcp", json={}).status_code == 503  # transport not started outside the app lifespan
+    with env.client as c:
+        r = c.post("/mcp", headers={**CLOSER, "Accept": "application/json, text/event-stream", "Content-Type": "application/json"},
+                   json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})
+        assert "get_loan_summary" not in r.text
+        assert r.status_code == 401 and r.headers["www-authenticate"].startswith("Bearer")
+        evil = c.post("/mcp", headers={**CLOSER, "Host": "evil.example", "Accept": "application/json, text/event-stream",
+                                       "Content-Type": "application/json"}, json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+        assert evil.status_code in (400, 421)

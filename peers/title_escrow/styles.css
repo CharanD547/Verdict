@@ -1,0 +1,75 @@
+:root { --brand: #6b3d12; --ink: #14222b; --muted: #52616b; --line: #cfd9df; --bg: #faf6f1; --ok: #1f6f43; --err: #a3271b; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+header.top { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; padding: 14px 20px; background: var(--brand); color: #fff; }
+header.top .muted { color: #f0dcc6; }
+.brand { font-weight: 700; font-size: 18px; letter-spacing: 0.01em; }
+.who { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+main { max-width: 980px; margin: 0 auto; padding: 16px; }
+.banner { margin: 0 0 12px; padding: 8px 12px; border: 1px dashed var(--brand); border-radius: 8px; background: #fff; font-weight: 600; }
+.panel { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin: 0 0 16px; }
+h2 { margin: 0 0 10px; font-size: 17px; }
+h3 { margin: 0 0 6px; font-size: 16px; }
+.muted { color: var(--muted); }
+.ok { color: var(--ok); font-weight: 600; }
+.error { color: var(--err); font-weight: 600; }
+button { font: 600 14px system-ui, sans-serif; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--brand); background: var(--brand); color: #fff; cursor: pointer; }
+button.secondary { background: transparent; color: inherit; border-color: currentColor; }
+button.task { background: #fff; color: var(--brand); }
+button:disabled { opacity: 0.6; cursor: default; }
+.task-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 10px 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-weight: 600; }
+.intro p, .confirmation p { max-width: 60ch; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.field-error { color: var(--err); }
+fieldset { border: 1px solid var(--line); border-radius: 8px; }
+
+/* Assistant layout, from the agentify-website skill's templates/assistant.css. */
+.assistant { margin-top: 16px; }
+#agent-app {
+  --ns-font: system-ui, sans-serif;
+  --ns-bg: #ffffff;
+  --ns-fg: #14222b;
+  --ns-primary: #6b3d12;
+  --ns-accent: #6b3d12;
+  --ns-border: #cfd9df;
+  --ns-panelbg: #ffffff;
+  --ns-msgbg: #f6efe6;
+  --ns-muted: #52616b;
+}
+.assistant-panels { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 16px; margin-top: 16px; }
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 560px; }
+#agent-app .ns-chat { background: var(--ns-bg); }
+#agent-app input[type="checkbox"], #agent-app input[type="radio"] { width: auto; }
+#agent-app .ns-header { flex-wrap: wrap; }
+#agent-app .ns-settings-body label { margin: 4px 0; font-weight: 400; }
+#agent-app .ns-w-label { font-family: inherit; }
+#agent-app .ns-widget label { margin: 0; }
+#agent-app .ns-w-radio label, #agent-app .ns-w-multi label, #agent-app .ns-w-toggle { font-weight: 400; }
+#agent-app .ns-w-toggle { font-size: 13px; }
+#agent-app button { margin: 0; }
+#agent-app .ns-w-choice { color: var(--ns-fg); }
+#agent-app .ns-devtoggle:not(.on):hover, #agent-app .ns-modal-close:hover { background: transparent; }
+#agent-app .ns-w-choice:disabled:hover { background: #fafbfc; }
+#agent-app .ns-consent { background: #fffbeb; }
+#agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
+#agent-app .ns-msg { overflow-wrap: break-word; }
+#agent-app .ns-consent-actions { flex-wrap: wrap; }
+#agent-app .ns-consent-actions button { white-space: nowrap; }
+body > dialog h2 { margin: 0 0 12px; font: 700 1.25em system-ui, sans-serif; }
+body > dialog button { margin-right: 8px; }
+.assistant-review { max-width: 640px; width: 85%; max-height: 85vh; overflow: auto; border: 1px solid #888; border-radius: 12px; padding: 24px; font: 16px system-ui, sans-serif; }
+.assistant-review dl { display: grid; grid-template-columns: fit-content(40%) 1fr; gap: 4px 16px; margin: 12px 0; }
+.assistant-review dt { font-weight: 600; }
+.assistant-review dd { margin: 0; overflow-wrap: anywhere; }
+.assistant-review details { margin: 12px 0; }
+.assistant-review pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.assistant-review .assistant-decline { background: transparent; color: inherit; border: 1px solid currentColor; }
+@media (max-width: 760px) {
+  .assistant-panels { grid-template-columns: 1fr; }
+  .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
+  .assistant-review dd { margin-bottom: 8px; }
+  .facts { grid-template-columns: 1fr; }
+}
