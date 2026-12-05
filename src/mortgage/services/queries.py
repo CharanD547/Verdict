@@ -13,7 +13,7 @@ from ..errors import NotFound
 from ..policy.firewall import TASK_KIND_ROLE, Principal, authorize, authorize_loan, role_allows
 from . import audit
 from .evaluations import get_evaluation
-from .loans import (DECIDE_BLOCKER_MESSAGES, DISCLOSURE_HELD, DISCLOSURE_HOLD, closing_workflow, decide_blocker, decode_loan_cursor,
+from .loans import (DECIDE_BLOCKER_MESSAGES, DEMO_DRAFT_RUN, DISCLOSURE_HELD, DISCLOSURE_HOLD, closing_workflow, decide_blocker, decode_loan_cursor,
                     get_loan_row, loan_filters, loan_page_data, loan_view, next_loan_cursor, page_rows, query_loan_page, run_loan_query)
 from .proposals import proposal_views
 from .tasks import PEER_ROLES, _view as task_view, format_task, submission_views
@@ -81,7 +81,7 @@ def portfolio_items(conn: Connection, p: Principal, rows: list[dict], now: str):
             "assigned_counterparties": sorted({task["assignee_principal_id"] for task in open_tasks}),
             "pending_proposal_count": sum(1 for proposal in pending if proposal["expires_at"] > now),
         }
-        if not p.demo_mode and snap:
+        if snap and (not p.demo_mode or row["run_id"] == DEMO_DRAFT_RUN):
             active_proposal = role_allows(p, "proposal.read") and any(
                 proposal["expires_at"] >= now and proposal["expected_version"] == item["version"]
                 and proposal["evaluation_id"] == item["latest_evaluation_id"] for proposal in pending

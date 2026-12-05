@@ -82,6 +82,7 @@ export class Api {
   members() { return this.get("/v1/organization/members"); }
   inviteStaff(body) { return this.post("/v1/organization/invitations", body); }
   createLoan(body, key) { return this.post("/v1/loans", body, { headers: idem(key) }); }
+  saveLoanEstimate(id, body, key) { return this.request("PATCH", "/v1/loans/" + enc(id), { body, headers: idem(key) }); }
   updateLoanDraft(id, body, key) { return this.request("PATCH", `/v1/loans/${enc(id)}`, { body, headers: idem(key) }); }
   receipt(taskId, submissionId) { return this.get(`/v1/tasks/${enc(taskId)}/submissions/${enc(submissionId)}`); }
   me() { return this.get("/v1/me"); }

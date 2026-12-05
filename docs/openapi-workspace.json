@@ -5120,7 +5120,7 @@
         ]
       },
       "post": {
-        "description": "Create a persistent synthetic fixed-rate purchase loan in a workspace organization.",
+        "description": "Create a persistent synthetic fixed-rate purchase loan in a workspace organization or an isolated demo session.",
         "operationId": "create_loan_v1_loans_post",
         "parameters": [
           {

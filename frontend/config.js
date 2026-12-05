@@ -9,4 +9,6 @@
  */
 window.VERDICT_CONFIG = {
   apiOrigin: "",
+  // Optional URL of the separate synthetic workspace for local previews.
+  demoWorkspaceUrl: "",
 };

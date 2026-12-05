@@ -33,11 +33,15 @@
 <main>
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero__film" aria-hidden="true">
-      <video id="film" poster="media/film/desktop-settled.jpg" muted playsinline preload="metadata" loop
+      <video id="film" poster="dossier/assets/film/desktop-start.jpg" muted playsinline preload="metadata"
              aria-label="The original Verdict production film: a closing dossier, its brass plate, and a held decision.">
         <source media="(max-width: 700px)" src="media/film/mobile.mp4" type="video/mp4">
         <source src="media/film/desktop.mp4" type="video/mp4">
       </video>
+      <picture class="hero__still">
+        <source media="(max-width: 700px)" srcset="media/film/mobile-settled.jpg">
+        <img src="media/film/desktop-settled.jpg" alt="">
+      </picture>
     </div>
     <div class="hero__grade" aria-hidden="true"></div>
     <div class="hero__inner">
@@ -50,6 +54,7 @@
         <div class="hero__actions">
           <a class="button button--primary" data-enter href="app.html">Enter the instrument <span aria-hidden="true">↗</span></a>
           <a class="button button--quiet" href="signin.html?tab=invite">Accept an invitation</a>
+          <a class="button button--quiet" data-local-demo hidden>Try the synthetic demo</a>
         </div>
         <p class="hero__fine" data-session-note>No public registration · accounts arrive by invitation · no funds are released</p>
       </div>
@@ -71,7 +76,7 @@
       <button type="button" data-film="toggle" aria-pressed="false">Pause</button>
       <span class="hero__rule" aria-hidden="true"></span>
       <button type="button" data-film="replay">Replay</button>
-      <a href="#instrument">Skip film</a>
+      <button type="button" data-film="skip">Skip film</button>
     </div>
   </section>
 

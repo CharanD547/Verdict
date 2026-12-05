@@ -25,6 +25,9 @@ DISCLOSURE_REFUSED = "REJECTED"
 DISCLOSURE_HOLD_SQL = "(" + ", ".join(f"'{state}'" for state in DISCLOSURE_HOLD_STATES) + ")"
 
 
+DEMO_DRAFT_RUN = "demo-draft"
+
+
 @dataclass
 class Ctx:
     db: Database
@@ -435,7 +438,7 @@ def loan_view(conn: Connection, p: Principal, loan: dict[str, Any], *, detail: b
         ver = get_version(conn, p.tenant_id, loan["loan_id"], loan["current_version"])
         view["snapshot_hash"] = ver["snapshot_hash"]
         view["snapshot"] = ver["snapshot"]
-        if not p.demo_mode:
+        if not p.demo_mode or loan["run_id"] == DEMO_DRAFT_RUN:
             pending = (role_allows(p, "proposal.read") and view["latest_evaluation_id"] is not None and one(
                 conn, """SELECT 1 FROM proposal WHERE tenant_id = :t AND loan_id = :l AND status = 'PENDING_REVIEW'
                        AND expected_version = :v AND evaluation_id = :e AND expires_at >= :n LIMIT 1""",

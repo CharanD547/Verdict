@@ -20,6 +20,7 @@ export function actionControl(next, loan, { primary = false } = {}) {
   }
   const id = loan.loan_id;
   if (next.raw === "UPLOAD_ARTIFACT" || next.raw === "UPLOAD_CLOSING_DISCLOSURE" || next.raw === "UPLOAD_ARTIFACT_RECOVERY") return `<a class="${cls}" href="#/loans/${esc(id)}/documents">${esc(actionLabel(next.raw))}</a>`;
+  if (next.raw === "ENTER_LOAN_ESTIMATE") return `<a class="${cls}" href="#/loans/${esc(id)}/estimate">Enter Loan Estimate</a>`;
   if (next.raw === "DECIDE_PROPOSAL") return `<a class="${cls}" href="#/approvals">${esc(actionLabel(next.raw))}</a>`;
   if (next.raw === "RUN_EVALUATION") return `<button class="${cls}" type="button" data-action="reconcile">${esc(actionLabel(next.raw))}</button>`;
   if (next.raw === "PROPOSE_CORRECTION") return `<button class="${cls}" type="button" data-action="prepare">${esc(actionLabel(next.raw))}</button>`;

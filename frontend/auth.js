@@ -1,10 +1,12 @@
 /* Shared access logic for both candidate sign-in pages.
  * The passphrase never leaves the request body and is never stored. */
 import { api } from "./lib/api.js";
+import "./lib/demo-link.js";
 
 const params = new URLSearchParams(location.search);
 const requested = params.get("next") || "app.html";
-const next = /^[a-z0-9._-]+\.html(#.*)?$/i.test(requested) ? requested : "app.html";
+const next = requested.startsWith("#/") ? "app.html" + requested
+  : /^[a-z0-9._-]+\.html(#.*)?$/i.test(requested) ? requested : "app.html";
 const notices = document.getElementById("notices");
 
 const NOTICES = {
@@ -151,7 +153,7 @@ document.getElementById("invite-form").addEventListener("submit", async (event) 
   try {
     const result = await api.acceptInvitation({ invitation_code: code, passphrase });
     if (result?.task_id) location.href = `app.html#/task/${encodeURIComponent(result.task_id)}`;
-    else location.href = "app.html";
+    else location.href = next;
   } catch (error) {
     restore();
     if (error.code === "INVITATION_EXPIRED" || error.status === 410) {

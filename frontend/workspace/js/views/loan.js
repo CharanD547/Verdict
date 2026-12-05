@@ -73,6 +73,7 @@ function nextStepsBanner(api, loan) {
     const step = loan.workflow
       ? (wf.actionable_by_me && wf.next_action ? named : null)
       : order.find(([action]) => allowed.has(action));
+    const enterEstimate = wf.next_action === "ENTER_LOAN_ESTIMATE" && wf.actionable_by_me;
     const role = wf.responsible_role;
     const waiting = step ? null
       : role && role !== "none"
@@ -82,10 +83,11 @@ function nextStepsBanner(api, loan) {
     mount(box,
       h("div", { class: "next-text" },
         h("p", { class: "kicker" }, h("span", { "aria-hidden": "true" }), "What happens next"),
-        h("h2", { id: "next-title" }, STATUS_TEXT[loan.readiness] || titleCase(loan.readiness)),
+        h("h2", { id: "next-title" }, enterEstimate ? "The loan is saved. Enter the Loan Estimate next." : STATUS_TEXT[loan.readiness] || titleCase(loan.readiness)),
         problems.length ? h("ul", { class: "next-problems" }, problems.map((p) => h("li", {}, p))) : null,
-        h("p", { class: "hint" }, step ? `Your next step: ${step[3]}.` : waiting || "Nothing for you to do on this loan right now.")),
-      step ? h("a", { class: "btn btn-primary btn-lg", href: `#/loans/${loanId}/${step[1]}` }, `${step[2]} →`) : null);
+        h("p", { class: "hint" }, enterEstimate ? "Enter it manually from the original estimate." : step ? `Your next step: ${step[3]}.` : waiting || "Nothing for you to do on this loan right now.")),
+      enterEstimate ? h("a", { class: "btn btn-primary btn-lg", href: "#/newloan/" + encodeURIComponent(loanId) }, "Enter Loan Estimate")
+        : step ? h("a", { class: "btn btn-primary btn-lg", href: `#/loans/${loanId}/${step[1]}` }, `${step[2]} →`) : null);
   }).catch(() => box.remove());
   return box;
 }

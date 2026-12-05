@@ -1,8 +1,6 @@
-/* Create the first case. Terms and the Loan Estimate only; the Closing
- * Disclosure is uploaded later from the case's Documents tab, where processing
- * state can be watched against the server rather than a timer. */
+/* Record the draft terms and enter the Loan Estimate here or later. */
 import {
-  api, comp, esc, canCreateLoan, titleCase, plainMoney, paint, errorNotice, sheet, toast, notice,
+  api, comp, esc, can, canCreateLoan, titleCase, plainMoney, paint, loading, errorNotice, sheet, toast, notice,
 } from "../core.js";
 import { LE_FEE_TEMPLATE, assertFee } from "../../../lib/contracts.js";
 import { toMinor } from "../../../lib/format.js";
@@ -35,36 +33,47 @@ const inputRow = (id, label, value, hint = "", type = "text") => `<label class="
   <span class="hint" id="${id}-hint">${esc(hint)}</span>
   <span class="error" data-error="${id}" role="alert"></span></label>`;
 
-export async function viewNewLoan() {
-  if (!canCreateLoan()) {
+export async function viewNewLoan(loanId) {
+  if (!(loanId ? can("loan.edit_draft") : canCreateLoan())) {
     paint(`<div class="page"><div class="quiet quiet--box"><p>This account cannot create a loan.</p>
       <p class="fine">The server grants loan creation to the closing specialist role. Visibility is not the boundary.</p>
       <a class="btn" href="#/loans">Back to loans</a></div></div>`);
     return;
   }
+  let loan = null;
+  if (loanId) {
+    paint(loading("Reading the draft"));
+    try { loan = await api.loan(loanId); } catch (error) { paint(errorNotice(error)); return; }
+    if (loan.workflow?.next_action !== "ENTER_LOAN_ESTIMATE" || !loan.workflow.actionable_by_me) {
+      paint(notice("Loan Estimate entry is unavailable", "<p>Open the case to see its current state.</p>", "bad"));
+      return;
+    }
+  }
   draft = freshDraft();
+  const caseDocs = loan ? "#/loans/" + encodeURIComponent(loan.loan_id) + "/documents" : "#/loans";
   const ledger = comp === "ledger";
   paint(`<div class="page newloan${ledger ? " newloan--l" : ""}">
     ${ledger ? `<header class="l-folio"><p>Verdict · new case</p><p>Loan Estimate first</p></header>` : ""}
     <header class="${ledger ? "l-lead l-lead--compact" : "i-head"}">
       <div class="${ledger ? "l-lead__copy" : ""}">
         <p class="kicker">New closing file</p>
-        <h1>${ledger ? "The estimate is the baseline. Enter it exactly." : "Start with the terms and the Loan Estimate."}</h1>
-        <p class="${ledger ? "deck" : "lede"}">A case is created when the terms and the disclosed estimate are recorded.
-          The Closing Disclosure is uploaded afterwards, from the case itself, and reconciled against this version.</p>
+        <h1>${loan ? "Enter the Loan Estimate" : "Create a loan without uploading a file"}</h1>
+        <p class="${ledger ? "deck" : "lede"}">${loan
+          ? "Enter the estimate for " + esc(loan.external_ref) + ". It becomes the baseline for reconciliation."
+          : "Enter the loan terms. You can record the Loan Estimate now or save a draft and add it later."}</p>
       </div>
       ${ledger
         ? `<aside class="l-lead__figs nl-leadfigs">
             <p><span>State</span><strong class="num--sm">Not recorded</strong></p>
             <p><span>Creates</span><strong class="num--sm">Version 1</strong></p>
-            <a class="linkish" href="#/loans">Cancel</a>
+            <a class="linkish" href="${caseDocs}">Cancel</a>
           </aside>`
-        : `<div class="i-head__act"><a class="btn btn--quiet" href="#/loans">Cancel</a></div>`}
+        : `<div class="i-head__act"><a class="btn btn--quiet" href="${caseDocs}">Cancel</a></div>`}
     </header>
 
     <form class="nl-grid" data-loan-form novalidate>
       <div class="nl-main">
-        <section class="panel nl-section">
+        <section class="panel nl-section" ${loan ? "hidden" : ""}>
           <div class="panel__head"><h2><span class="nl-n">01</span> Terms</h2><span>What was agreed</span></div>
           <div class="nl-fields">
             ${inputRow("reference", "Case reference", draft.reference, "Must begin SYN-. It is how the team finds the file.")}
@@ -74,6 +83,8 @@ export async function viewNewLoan() {
             ${inputRow("term", "Term (months)", draft.term, "360 for thirty years.")}
             ${inputRow("closing", "Scheduled closing", draft.closing, "YYYY-MM-DD.")}
           </div>
+          ${loan ? "" : `<div class="nl-submit"><button class="btn" type="submit" data-save-draft>Save terms only</button>
+            <span class="fine">Add the Loan Estimate later.</span></div>`}
         </section>
 
         <section class="panel nl-section">
@@ -99,8 +110,8 @@ export async function viewNewLoan() {
 
         <div id="loan-error" role="alert"></div>
         <div class="nl-submit">
-          <button class="btn btn--primary" type="submit" data-create>Create the case</button>
-          <span class="fine">Nothing is stored until the server confirms. The Closing Disclosure is uploaded next.</span>
+          <button class="btn btn--primary" type="submit" data-create>${loan ? "Save Loan Estimate" : "Create with Loan Estimate"}</button>
+          <span class="fine">No file is required. The server confirms when the entry is saved.</span>
         </div>
       </div>
 
@@ -108,7 +119,7 @@ export async function viewNewLoan() {
         <section class="panel">
           <p class="panel__k">What happens after</p>
           <ol class="nl-steps">
-            <li><span>1</span><p>The case is created at version 1 with the estimate as its baseline.</p></li>
+            <li><span>1</span><p>Save the loan terms and record the Loan Estimate before reconciling.</p></li>
             <li><span>2</span><p>Upload the lender's Closing Disclosure from the case Documents tab.</p></li>
             <li><span>3</span><p>Reconcile. The server computes each tolerance and the cure.</p></li>
             <li><span>4</span><p>Request evidence if needed; prepare a correction; a different approver decides.</p></li>
@@ -121,7 +132,7 @@ export async function viewNewLoan() {
       </aside>
     </form>
   </div>`);
-  wire();
+  wire(loan);
 }
 
 function readValue(id) { return document.querySelector(`#${id}`)?.value.trim() || ""; }
@@ -132,7 +143,7 @@ function setError(id, message) {
   document.querySelector(`#${id}`)?.toggleAttribute("aria-invalid", Boolean(message));
 }
 
-function wire() {
+function wire(existing) {
   draft.fees.forEach((fee, index) => {
     document.querySelector(`[data-fee="${index}"]`)?.addEventListener("input", (event) => {
       draft.fees[index].amount = event.target.value.trim();
@@ -141,6 +152,8 @@ function wire() {
   document.querySelector("[data-loan-form]")?.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (submitting) return;
+    const form = event.currentTarget;
+    const termsOnly = event.submitter?.hasAttribute("data-save-draft");
     const errorBox = document.querySelector("#loan-error");
     errorBox.innerHTML = "";
     ["reference", "principal", "rate", "payment", "term", "closing", "issued", "apr", "financeCharge", "amountFinanced"].forEach((id) => setError(id, ""));
@@ -151,30 +164,35 @@ function wire() {
       amountFinanced: readValue("amountFinanced"),
     };
     let invalid = false;
-    if (!/^SYN-[A-Za-z0-9-]{3,}$/.test(values.reference)) { setError("reference", "Use a reference beginning SYN-."); invalid = true; }
-    if (toMinor(values.principal) <= 0) { setError("principal", "Enter the loan amount."); invalid = true; }
-    if (!Number(values.rate) || Number(values.rate) > 30) { setError("rate", "Enter a rate between 0 and 30."); invalid = true; }
-    if (toMinor(values.payment) <= 0) { setError("payment", "Enter the monthly payment."); invalid = true; }
-    if (!/^\d{3,4}$/.test(values.term)) { setError("term", "Term is months, for example 360."); invalid = true; }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(values.closing)) { setError("closing", "Use YYYY-MM-DD."); invalid = true; }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(values.issued)) { setError("issued", "Use YYYY-MM-DD."); invalid = true; }
-    if (!Number(values.apr)) { setError("apr", "Enter the disclosed APR."); invalid = true; }
-    if (toMinor(values.amountFinanced) <= 0) { setError("amountFinanced", "Enter the estimate's amount financed."); invalid = true; }
-    if (toMinor(values.financeCharge) <= 0) { setError("financeCharge", "Enter the finance charge."); invalid = true; }
-    draft.fees.forEach((fee, index) => {
-      if (toMinor(fee.amount) < 0) { invalid = true; document.querySelector(`[data-fee="${index}"]`)?.setAttribute("aria-invalid", "true"); }
-    });
+    if (!existing) {
+      if (!/^SYN-[A-Za-z0-9-]{3,}$/.test(values.reference)) { setError("reference", "Use a reference beginning SYN-."); invalid = true; }
+      if (toMinor(values.principal) <= 0) { setError("principal", "Enter the loan amount."); invalid = true; }
+      if (!Number(values.rate) || Number(values.rate) > 30) { setError("rate", "Enter a rate between 0 and 30."); invalid = true; }
+      if (toMinor(values.payment) <= 0) { setError("payment", "Enter the monthly payment."); invalid = true; }
+      if (!/^\d{3,4}$/.test(values.term)) { setError("term", "Term is months, for example 360."); invalid = true; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(values.closing)) { setError("closing", "Use YYYY-MM-DD."); invalid = true; }
+    }
+    if (!termsOnly) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(values.issued)) { setError("issued", "Use YYYY-MM-DD."); invalid = true; }
+      if (!Number(values.apr)) { setError("apr", "Enter the disclosed APR."); invalid = true; }
+      if (toMinor(values.amountFinanced) <= 0) { setError("amountFinanced", "Enter the estimate's amount financed."); invalid = true; }
+      if (toMinor(values.financeCharge) <= 0) { setError("financeCharge", "Enter the finance charge."); invalid = true; }
+      draft.fees.forEach((fee, index) => {
+        if (toMinor(fee.amount) < 0) { invalid = true; document.querySelector(`[data-fee="${index}"]`)?.setAttribute("aria-invalid", "true"); }
+      });
+    }
     if (invalid) {
       errorBox.innerHTML = notice("Check the marked fields", "<p>The case was not sent to the server.</p>", "bad");
       document.querySelector('[aria-invalid="true"]')?.focus();
       return;
     }
 
-    const button = document.querySelector("[data-create]");
+    const button = event.submitter || document.querySelector("[data-create]");
+    const buttonLabel = button.textContent;
     submitting = true;
     button.disabled = true;
     button.setAttribute("aria-busy", "true");
-    button.textContent = "Creating…";
+    button.textContent = "Saving…";
     try {
       const body = {
         external_ref: values.reference,
@@ -185,7 +203,7 @@ function wire() {
           term_months: Number(values.term),
           closing_date: values.closing,
         },
-        loan_estimate: {
+        ...(!termsOnly && { loan_estimate: {
           revision: 1,
           issued_on: values.issued,
           disclosed: {
@@ -203,9 +221,17 @@ function wire() {
             payer: fee.payer,
             finance_charge: fee.finance_charge,
           })),
-        },
+        } }),
       };
-      const loan = await api.createLoan(body);
+      const loan = existing
+        ? await api.saveLoanEstimate(existing.loan_id, { expected_version: existing.version, loan_estimate: body.loan_estimate })
+        : await api.createLoan(body);
+      if (!form.isConnected) return;
+      if (existing || termsOnly) {
+        toast(existing ? "Loan Estimate saved on version " + loan.version : loan.external_ref + " created at version " + loan.version, "ok");
+        location.hash = "#/loans/" + encodeURIComponent(loan.loan_id) + "/documents";
+        return;
+      }
       const id = loan.loan_id || loan.id;
       toast(`${values.reference} created at version ${loan.version || 1}`, "ok");
       sheet({
@@ -223,12 +249,14 @@ function wire() {
         onCancel: async () => { location.hash = `#/loans/${id}/examine`; },
       });
     } catch (error) {
-      const box = document.querySelector("#loan-error");
-      box.innerHTML = errorNotice(error);
-      if (error.status === 409) box.insertAdjacentHTML("beforeend", `<p class="fine">That case reference already exists in this organisation. Change it and submit again.</p>`);
+      errorBox.innerHTML = errorNotice(error);
+      if (error.code === "LOAN_REF_EXISTS") errorBox.insertAdjacentHTML("beforeend", `<p class="fine">That case reference already exists in this organisation. Change it and submit again.</p>`);
+      if (error.code === "STALE_VERSION" && existing) {
+        errorBox.insertAdjacentHTML("beforeend", `<p><a href="#/loans/${esc(existing.loan_id)}/documents">Reread the case</a></p>`);
+      }
       button.disabled = false;
       button.removeAttribute("aria-busy");
-      button.textContent = "Create the case";
+      button.textContent = buttonLabel;
     } finally {
       submitting = false;
     }

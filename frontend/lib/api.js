@@ -93,6 +93,7 @@ export const api = {
   },
   loan: (id) => call("GET", `/loans/${id}`),
   createLoan: (body) => call("POST", "/loans", { body, idempotency: key("loan") }),
+  saveLoanEstimate: (id, body) => call("PATCH", "/loans/" + encodeURIComponent(id), { body, idempotency: key("loan-estimate") }),
   evaluations: (id) => call("GET", `/loans/${id}/evaluations`),
   evaluation: (evaluationId) => call("GET", `/evaluations/${evaluationId}`),
   evaluate: (id, body) => call("POST", `/loans/${id}/evaluations`, { body, idempotency: key("eval") }),

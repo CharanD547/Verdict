@@ -14,6 +14,7 @@ function parse() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   if (!parts.length) return { name: "overview", parts };
   if (parts[0] === "loans" && parts[1] === "new") return { name: "newloan", parts };
+  if (parts[0] === "loans" && parts[1] && parts[2] === "estimate") return { name: "newloan", id: parts[1], parts };
   if (parts[0] === "loans" && parts[1]) return { name: "loan", id: parts[1], tab: parts[2] || "examine", parts };
   if (parts[0] === "task") return { name: "task", id: parts[1] || null, parts };
   if (["overview", "loans", "tasks", "approvals", "activity", "settings"].includes(parts[0])) {
@@ -41,7 +42,7 @@ async function route() {
       case "overview": await viewOverview(); break;
       case "loans": await viewPortfolio(); break;
       case "loan": await viewInvestigation(current.id, current.tab); break;
-      case "newloan": await viewNewLoan(); break;
+      case "newloan": await viewNewLoan(current.id); break;
       case "tasks": await viewTasks(); break;
       case "task": await viewTask(current.id); break;
       case "approvals": await viewApprovals(); break;

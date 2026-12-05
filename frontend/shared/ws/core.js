@@ -41,7 +41,7 @@ export const can = (action) => actions().includes(action);
 export const isPeer = () => Boolean(me().peer) || role() === "counterparty";
 export const isAdmin = () => role() === "org_admin";
 export const canLoans = () => can("loan.read") || ["closer", "approver", "auditor"].includes(role());
-export const canCreateLoan = () => can("loan.create") || role() === "closer";
+export const canCreateLoan = () => can("loan.create");
 export const canDecide = () => role() === "approver" || can("proposal.decide");
 export const canManage = () => isAdmin() || can("organization.manage");
 export const canAudit = () => can("audit.read") || canLoans();

@@ -1,79 +1,66 @@
-/* The original production film introduces the instrument once.
- *
- * An authenticated visitor is not made to watch the introduction again: the
- * film settles to its poster frame and the primary control continues into the
- * workspace. Playback is always explicit and reversible, and reduced-motion
- * users receive the still.
- */
 import { api } from "./lib/api.js";
+import "./lib/demo-link.js";
 
 const film = document.getElementById("film");
 const toggle = document.querySelector('[data-film="toggle"]');
 const replay = document.querySelector('[data-film="replay"]');
-const enter = document.querySelector("[data-enter]");
-const fine = document.querySelector("[data-session-note]");
+const skip = document.querySelector('[data-film="skip"]');
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-let authenticated = false;
+let startup;
+let visitorControlledFilm = false;
 
 function paint() {
-  if (!film || !toggle) return;
   const playing = !film.paused && !film.ended;
   toggle.textContent = playing ? "Pause" : "Play";
   toggle.setAttribute("aria-pressed", String(playing));
 }
 
 function settle() {
-  film?.pause();
+  clearTimeout(startup);
+  document.body.dataset.intro = "settled";
+  film.pause();
   paint();
 }
 
-function play() {
-  film?.play().then(paint).catch(paint);
+function play({ restart = false } = {}) {
+  if (reduced.matches) return settle();
+  if (restart) film.currentTime = 0;
+  document.body.dataset.intro = "playing";
+  clearTimeout(startup);
+  startup = setTimeout(settle, 6000);
+  film.play().catch(settle);
 }
 
 async function session() {
   try {
     const me = await api.me();
-    if (!me || !me.principal_id) return;
-    authenticated = true;
+    if (!me?.principal_id) return;
     document.body.dataset.session = "live";
-    if (enter) enter.textContent = "Continue to the workspace";
-    if (fine) fine.textContent = `Signed in as ${me.display_name || "a member"} · ${me.role.replace(/_/g, " ")}`;
-    // No second screening: the film waits on its settling frame.
-    settle();
-  } catch {
-    /* signed out, or the API is not on this origin; the page still introduces */
-  }
+    document.querySelector("[data-enter]").textContent = "Continue to the workspace";
+    document.querySelector("[data-session-note]").textContent =
+      "Signed in as " + (me.display_name || "a member") + " · " + me.role.replace(/_/g, " ");
+    if (!visitorControlledFilm) settle();
+  } catch { /* The signed-out landing is available without an API session. */ }
 }
 
-if (film) {
-  paint();
-  if (!reduced.matches) {
-    film.play().catch(paint);
-  }
-  film.addEventListener("play", paint);
-  film.addEventListener("pause", paint);
-  film.addEventListener("ended", paint);
-  toggle?.addEventListener("click", () => {
-    if (film.paused) play();
-    else film.pause();
-  });
-  replay?.addEventListener("click", () => {
-    film.currentTime = 0;
-    play();
-  });
-  // The film is atmosphere, not a background that keeps decoding off-screen.
-  if ("IntersectionObserver" in window) {
-    new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting && !film.paused) film.pause();
-    }, { threshold: 0.05 }).observe(film);
-  }
-}
-
-reduced.addEventListener?.("change", () => {
-  if (reduced.matches) settle();
-  paint();
+film.addEventListener("playing", () => { clearTimeout(startup); paint(); });
+film.addEventListener("pause", paint);
+film.addEventListener("ended", settle);
+film.addEventListener("error", settle);
+toggle.addEventListener("click", () => {
+  visitorControlledFilm = true;
+  if (document.body.dataset.intro === "settled") play({ restart: true });
+  else if (film.paused) play();
+  else film.pause();
 });
+replay.addEventListener("click", () => { visitorControlledFilm = true; play({ restart: true }); });
+skip.addEventListener("click", () => { visitorControlledFilm = true; settle(); });
+document.querySelector(".skip").addEventListener("click", () => { visitorControlledFilm = true; settle(); });
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") settle(); });
+reduced.addEventListener?.("change", () => { if (reduced.matches) settle(); });
 
+if (matchMedia("(max-width: 700px)").matches) film.poster = "dossier/assets/film/mobile-start.jpg";
+if (location.hash || reduced.matches) settle();
+else play();
 session();

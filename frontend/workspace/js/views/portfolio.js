@@ -15,7 +15,7 @@ export async function render({ api, me, outlet, onCleanup, query }) {
       h("div", {}, h("p", { class: "eyebrow" }, "Portfolio"), h("h1", {}, "Loans"),
         h("p", { class: "lede-sm" }, "Readiness, blockers and cure exposure for each loan, computed by the server from the committed version.")),
       h("div", { class: "dash-actions" }, fresh.el,
-        me.actions.includes("loan.create") ? h("a", { class: "btn btn-primary", href: "#/newloan" }, "New loan") : null)),
+        me.actions.includes("loan.create") && me.loan_scope.includes("*") ? h("a", { class: "btn btn-primary", href: "#/newloan" }, "New loan") : null)),
     h("div", { class: "toolbar" }, search, readiness),
     body));
 
@@ -35,7 +35,7 @@ export async function render({ api, me, outlet, onCleanup, query }) {
     const rows = data.items.filter((i) => (!q || i.loan_id.includes(q) || i.external_ref.toLowerCase().includes(q)) && (!r || i.readiness === r));
     if (!data.items.length) {
       mount(body, h("div", { class: "state state-empty" }, h("h2", {}, "No loans yet"),
-        me.actions.includes("loan.create")
+        me.actions.includes("loan.create") && me.loan_scope.includes("*")
           ? h("div", {}, h("p", {}, "Start with a guided closing file: loan terms, then the Loan Estimate the closing disclosure is measured against."),
               h("a", { class: "btn btn-primary", href: "#/newloan" }, "Create the first loan"))
           : h("p", {}, "This identity is not assigned to any loan. A closer creates the first one.")));

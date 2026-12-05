@@ -202,19 +202,28 @@ def run(r: Run, org: str, admin_code: str) -> dict:
 
     # ── 1 · the introduction ──────────────────────────────────────────────────────────────
     ctx, page = r.page()
+    page.emulate_media(reduced_motion="no-preference")
     page.goto(f"{base}/")
     page.wait_for_selector("#film")
+    page.locator("#hero-title").wait_for(state="hidden")
     page.wait_for_function("() => { const v = document.getElementById('film'); return v && v.readyState >= 2; }", timeout=30000)
     film = page.evaluate("""() => { const v = document.getElementById('film');
         return { duration: v.duration, readyState: v.readyState, sources: [...v.querySelectorAll('source')].map(s => s.getAttribute('src')),
                  poster: v.getAttribute('poster') }; }""")
     assert film["duration"] > 8, film
     assert film["sources"] and all(s.startswith("media/film/") for s in film["sources"]), film
-    page.click('[data-film="toggle"]')  # playback is explicit and reversible
+    assert page.locator("#film").evaluate("v => !v.loop && getComputedStyle(v).objectFit === 'contain'")
     r.shot(page, "01-landing-introduction")
+    page.locator("#hero-title").wait_for(state="visible", timeout=20000)
+    assert page.locator("#film").evaluate("v => v.ended && v.currentTime >= v.duration - .05")
+    page.click('[data-film="replay"]')
+    page.locator("#hero-title").wait_for(state="hidden")
+    page.click('[data-film="skip"]')
+    page.locator("#hero-title").wait_for(state="visible")
+    r.shot(page, "01b-landing-revealed")
     dossier = page.evaluate("async () => { const response = await fetch('dossier/'); return { status: response.status, text: (await response.text()).length }; }")
     assert dossier["status"] == 200 and dossier["text"] > 20000, dossier
-    r.step("introduction", film_seconds=round(float(film["duration"]), 2), sources=film["sources"], dossier_bytes=dossier["text"])
+    r.step("introduction", copy_waited_for_film=True, replay_and_skip=True, film_seconds=round(float(film["duration"]), 2), sources=film["sources"], dossier_bytes=dossier["text"])
     page.goto(f"{base}/dossier/")
     page.wait_for_selector("#hero-stage", timeout=30000)
     r.shot(page, "02-production-dossier")
@@ -242,6 +251,32 @@ def run(r: Run, org: str, admin_code: str) -> dict:
     closer_ctx, closer = r.page()
     r.accept_invitation(closer, closer_code, "overview")
     r.go(closer, "loans/new", "[data-loan-form]")
+    closer.fill("#reference", "SYN-NO-UPLOAD-001")
+    closer.fill("#issued", "")
+    assert closer.locator('input[type="file"]').count() == 0
+    closer.click("[data-save-draft]")
+    closer.wait_for_url("**/documents", timeout=30000)
+    draft = jget(closer, "/v1/loans?q=SYN-NO-UPLOAD-001")["items"][0]
+    draft_path = f"/v1/loans/{draft['loan_id']}"
+    before = jget(closer, draft_path)
+    assert before["version"] == 1 and before["snapshot"]["disclosures"] == {"le": None, "cd": None}
+    assert not before["release_allowed"]
+    assert jget(closer, draft_path + "/artifacts")["items"] == []
+    closer.wait_for_selector(".docs", timeout=30000)
+    assert closer.locator("[data-upload-form]").count() == 0
+    r.shot(closer, "05a-terms-only")
+    closer.locator(".docs").get_by_role("link", name="Enter Loan Estimate").click()
+    closer.wait_for_selector("[data-loan-form]", timeout=30000)
+    assert closer.locator('input[type="file"]').count() == 0
+    closer.click("[data-create]")
+    closer.wait_for_url("**/documents", timeout=30000)
+    closer.wait_for_selector("[data-upload-form]", timeout=30000)
+    after = jget(closer, draft_path)
+    assert after["version"] == 2 and after["snapshot"]["disclosures"]["le"]
+    assert after["snapshot"]["disclosures"]["cd"] is None and not after["release_allowed"]
+    assert jget(closer, draft_path + "/artifacts")["items"] == []
+    r.step("terms_only_then_manual_estimate", created_version=1, estimate_version=2, artifacts=0, release_allowed=False)
+    r.go(closer, "loans/new", "[data-loan-form]")
     closer.fill("#reference", "SYN-2026-0001")
     closer.fill("#closing", "2026-12-15")
     closer.fill("#principal", "400000.00")
@@ -257,7 +292,7 @@ def run(r: Run, org: str, admin_code: str) -> dict:
     closer.wait_for_selector(".sheet [data-confirm]", timeout=60000)
     created = closer.inner_text(".sheet__body")
     assert "version 1" in created.lower(), created
-    loan = jget(closer, "/v1/loans?limit=5")["items"][0]
+    loan = jget(closer, "/v1/loans?q=SYN-2026-0001")["items"][0]
     loan_id = loan["loan_id"]
     assert loan["version"] == 1 and loan["external_ref"] == "SYN-2026-0001", loan
     r.step("loan_created", loan_id=loan_id, version=loan["version"], external_ref=loan["external_ref"])

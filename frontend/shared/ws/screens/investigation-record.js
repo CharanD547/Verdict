@@ -54,9 +54,12 @@ function documentPanel(doc, kind, loan) {
 
 export function documents(data) {
   const docs = data.loan.snapshot?.disclosures || {};
-  const canUpload = can("artifact.upload") && !data.loan.workflow?.peer;
+  const next = data.loan.workflow;
+  const mayEnterEstimate = next?.next_action === "ENTER_LOAN_ESTIMATE" && next.actionable_by_me;
+  const canUpload = Boolean(docs.le) && can("artifact.upload") && !next?.peer;
   return `<div class="docs${comp === "ledger" ? " docs--l" : ""}">
     ${intakePanel(data)}
+    ${mayEnterEstimate ? `<p><a class="btn btn--primary" href="#/loans/${esc(data.loan.loan_id)}/estimate">Enter Loan Estimate</a></p>` : ""}
     <div class="docs__pair">
       ${documentPanel(docs.le, "Loan Estimate", data.loan)}
       ${documentPanel(docs.cd, "Closing Disclosure", data.loan)}
