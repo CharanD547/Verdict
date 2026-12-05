@@ -32,8 +32,7 @@ setCaseReload((tab) => reload(tab));
 const state = { loanId: null, tab: "examine", selected: null, data: null };
 let stream = null;
 let live = { state: "connecting", cursor: null };
-let refreshing = false;
-let refreshQueued = false;
+let refreshContext = { inFlight: false, queued: false };
 let refreshTimer = null;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -68,9 +67,11 @@ function caseActions(data) {
 
 export async function viewInvestigation(loanId, tab = "examine") {
   stopLive();
+  const context = refreshContext;
   paint(loading("Reading the case and its evidence"));
   try {
     const data = await loanBundle(loanId);
+    if (context !== refreshContext) return;
     state.loanId = loanId;
     state.data = data;
     state.tab = TABS.some(([id]) => id === tab) ? tab : "examine";
@@ -79,6 +80,7 @@ export async function viewInvestigation(loanId, tab = "examine") {
     renderBody();
     startLive();
   } catch (error) {
+    if (context !== refreshContext) return;
     console.error(error);
     paint(`<div class="page">${errorNotice(error, { retry: "Try again" })}</div>`);
     wireRetry(() => viewInvestigation(loanId, tab));
@@ -93,6 +95,7 @@ export function leaveInvestigation() {
 /* ── live case ─────────────────────────────────────────────────────────── */
 
 function stopLive() {
+  refreshContext = { inFlight: false, queued: false };
   clearTimeout(refreshTimer);
   refreshTimer = null;
   if (stream) stream.stop();
@@ -137,14 +140,18 @@ function queueRefresh(delay = 380) {
 /* A live refresh must never fight the reader: the tab, the selected finding and
  * an expanded journey disclosure survive the repaint. */
 async function refreshCase(attempts = 4) {
-  if (!state.data || refreshing) { refreshQueued = true; return; }
-  refreshing = true;
+  if (!state.data || !stream) return;
+  const context = refreshContext;
+  if (context.inFlight) { context.queued = true; return; }
+  context.inFlight = true;
+  const loanId = state.loanId;
   const before = signature(state.data);
   let delay = 500;
   try {
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
       try {
-        const fresh = await loanBundle(state.loanId);
+        const fresh = await loanBundle(loanId);
+        if (context !== refreshContext) return;
         state.data = fresh;
         stream?.setCursor(fresh.loan.event_cursor);
         if (signature(fresh) !== before) repaint(fresh);
@@ -152,19 +159,21 @@ async function refreshCase(attempts = 4) {
         paintLive();
         return;
       } catch (error) {
+        if (context !== refreshContext) return;
         if (attempt === attempts) {
           live = { state: "reconnecting", cursor: live.cursor, note: "Case refresh failed; retrying" };
           paintLive();
           return;
         }
         await sleep(delay);
+        if (context !== refreshContext) return;
         delay *= 2;
       }
     }
   } finally {
-    refreshing = false;
-    if (refreshQueued) {
-      refreshQueued = false;
+    context.inFlight = false;
+    if (context === refreshContext && context.queued) {
+      context.queued = false;
       queueRefresh(200);
     }
   }

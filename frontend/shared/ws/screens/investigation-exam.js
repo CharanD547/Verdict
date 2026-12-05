@@ -220,7 +220,6 @@ function inspectPanel(data, selected, actions, evaluation) {
   const finding = selectedFinding(data, selected);
   if (!finding) return `<aside class="inspect"><p class="quiet">This case has no findings on the current version. Run reconciliation to check the documents.</p></aside>`;
   const task = relatedTask(data.tasks, finding);
-  const cureCovered = Boolean(evaluation?.evaluation_id) && Number(evaluation?.amounts?.trid_cure_shortfall_minor || 0) === 0;
 
   return `<aside class="inspect" aria-label="Evidence and action for the selected finding">
     <div class="inspect__head">
@@ -237,7 +236,7 @@ function inspectPanel(data, selected, actions, evaluation) {
       : `<section class="inspect__section"><h3>Related request</h3><p class="quiet">No counterparty request is attached to this finding.</p></section>`}
     <section class="inspect__section inspect__actions">
       <h3>Next action</h3>
-      ${finding.status === "FAIL" && actions.prepare && !cureCovered ? `<button class="btn btn--primary" type="button" data-action="prepare">${esc(actionLabel("PROPOSE_CORRECTION"))}</button>` : ""}
+      ${finding.blocking && actions.prepare ? `<button class="btn btn--primary" type="button" data-action="prepare">${esc(actionLabel("PROPOSE_CORRECTION"))}</button>` : ""}
       ${actions.request ? `<button class="btn" type="button" data-action="request">${esc(actionLabel("REQUEST_EVIDENCE"))}</button>` : ""}
       ${actions.ready ? `<button class="btn" type="button" data-action="ready">${esc(actionLabel("PROPOSE_READY_FOR_EXTERNAL_REVIEW"))}</button>` : ""}
       ${actions.decide || actions.pending && canDecide() ? `<a class="btn" href="#/approvals">Open approvals</a>` : ""}

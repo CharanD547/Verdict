@@ -1,5 +1,8 @@
 # Provenance and attribution
 
+The final integration review made small release-only repairs to navigation, live refresh isolation,
+and financial state presentation. See [the R18 handoff](docs/production/RELEASE-FRONTEND-HANDOFF.md).
+
 ## Where each part came from
 
 | Part | Source | Notes |

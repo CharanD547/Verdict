@@ -47,8 +47,8 @@ export function opsFrame({ loan, evaluation, proposals, why, next, journey, coun
       <div class="ops-figures" aria-label="Current financial status">
         <div class="ops-figure"><span>Required cure</span><strong class="num">${esc(plainMoney(amounts.trid_cure_minor))}</strong></div>
         <div class="ops-figure"><span>Credit recorded</span><strong class="num">${esc(plainMoney(loan.snapshot?.cure_credit_minor))}</strong></div>
-        <div class="ops-figure${amounts.trid_cure_shortfall_minor ? " is-bad" : " is-ok"}"><span>Shortfall</span><strong class="num">${esc(plainMoney(amounts.trid_cure_shortfall_minor ?? 0))}</strong></div>
-        <div class="ops-figure${amounts.finance_charge_understatement_minor ? " is-bad" : ""}"><span>Finance charge</span><strong class="num">${esc(plainMoney(amounts.finance_charge_understatement_minor ?? 0))}</strong></div>
+        <div class="ops-figure${amounts.trid_cure_shortfall_minor == null ? "" : amounts.trid_cure_shortfall_minor > 0 ? " is-bad" : " is-ok"}"><span>Shortfall</span><strong class="num">${esc(plainMoney(amounts.trid_cure_shortfall_minor))}</strong></div>
+        <div class="ops-figure${amounts.finance_charge_understatement_minor ? " is-bad" : ""}"><span>Finance charge</span><strong class="num">${esc(plainMoney(amounts.finance_charge_understatement_minor))}</strong></div>
         <div class="ops-figure"><span>APR</span><strong class="num">${esc(percent(apr.original_pct))}<em> / ${esc(percent(apr.computed_pct))}</em></strong></div>
       </div>
       <div class="ops-state">

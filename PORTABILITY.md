@@ -52,10 +52,9 @@ existing environment values win over the file.
   names for one instance (`localhost` and `127.0.0.1`) are two origins: pick one.
 * Artifact view links are HMAC-signed and short lived, so `VIEW_URL_SECRET` must be identical across
   every process that signs or verifies them.
-* Frontend served from another origin: set `window.VERDICT_CONFIG.apiOrigin` in `frontend/config.js`.
-  The client then sends `credentials: "include"`, which means that origin needs `CORS_ORIGINS` and a
-  cookie policy that permits it. This path is implemented but was **not** exercised in this release;
-  the verified configuration is one origin.
+* Keep the invite-only frontend, /v1, and SSE on one browser origin. A host may run upstream
+  services separately behind that origin. The frontend override changes API URLs, while the API's
+  cross-origin policy is for bearer requests and does not allow credentialed browser sessions.
 
 ## 4 · Runtime services
 

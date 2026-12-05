@@ -34,8 +34,7 @@ Written to be read before anyone relies on this tree. Each line distinguishes *v
 
 ## Identity
 
-* **No identity provider.** The only credential is a single-use invitation code (24 h). No MFA, no
-  password, no reset flow, no email delivery — an administrator hands codes over out of band. Sessions
+* **No identity provider.** An administrator hands out single-use invitation codes (24 h). Enrolled users sign in with local passphrases. There is no MFA, automated reset, or email delivery. Sessions
   are server-side and revocable; there is no SSO, SCIM or directory sync.
 * **No row-level security.** Tenant isolation is enforced in the service layer and tested, not by the
   database.
@@ -60,11 +59,10 @@ Written to be read before anyone relies on this tree. Each line distinguishes *v
 
 ## Interface
 
-* **No build step, no unit tests for the frontend.** `frontend/` is static ES modules; its coverage is
-  the three browser drivers in `tools/`. There is no component test suite, no visual regression suite,
-  and no i18n.
-* **One viewport per driver path.** The acceptance driver renders at 1440×900; the legacy workspace
-  driver also uses a mobile viewport. Other sizes were not reviewed.
+* **Static frontend.** The JavaScript modules need no build. Targeted Node tests cover API and
+  workspace invariants. Browser acceptance uses installed Chrome; there is no visual diff suite or i18n.
+* **Browser sizes.** The release driver covers desktop and the R18 driver checks 1440×900, 1280×800,
+  768×1024 and 390×844. Other browsers remain unverified.
 * **`/workspace/` is a testing fixture.** It is served by URL and linked from no product screen. It
   exists because two acceptance drivers assert against it; removing it means removing those tests.
 * **Expected console noise.** A signed-out `401` on `/v1/me`, a `404` for `/favicon.ico`, the

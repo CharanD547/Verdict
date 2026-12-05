@@ -27,6 +27,7 @@ let routing = false;
 async function route() {
   if (routing) return;
   routing = true;
+  const requestedHash = location.hash;
   // No screen keeps a live subscription once another route is painted.
   leaveInvestigation();
   const current = parse();
@@ -54,6 +55,8 @@ async function route() {
     wireRetry(() => route());
   } finally {
     routing = false;
+    // A hash change during an in-flight render still needs its own render.
+    if (location.hash !== requestedHash) await route();
   }
 }
 

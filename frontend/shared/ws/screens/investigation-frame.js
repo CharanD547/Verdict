@@ -57,8 +57,8 @@ export function frame(data, tab) {
     <div class="case-figures">
       <div class="cf"><span>Required cure</span><strong class="num">${esc(plainMoney(amounts.trid_cure_minor))}</strong><small>Server computation</small></div>
       <div class="cf"><span>Cure credit recorded</span><strong class="num">${esc(plainMoney(loan.snapshot?.cure_credit_minor))}</strong><small>Applied on this version</small></div>
-      <div class="cf${amounts.trid_cure_shortfall_minor ? " cf--bad" : ""}"><span>Shortfall</span><strong class="num">${esc(plainMoney(amounts.trid_cure_shortfall_minor ?? 0))}</strong><small>${amounts.trid_cure_shortfall_minor ? "Needs a correction" : "Covered"}</small></div>
-      <div class="cf${amounts.finance_charge_understatement_minor ? " cf--bad" : ""}"><span>Finance-charge understatement</span><strong class="num">${esc(plainMoney(amounts.finance_charge_understatement_minor ?? 0))}</strong><small>Separate from the fee cure</small></div>
+      <div class="cf${amounts.trid_cure_shortfall_minor ? " cf--bad" : ""}"><span>Shortfall</span><strong class="num">${esc(plainMoney(amounts.trid_cure_shortfall_minor))}</strong><small>${amounts.trid_cure_shortfall_minor == null ? "Awaiting reconciliation" : amounts.trid_cure_shortfall_minor > 0 ? "Needs a correction" : "Covered"}</small></div>
+      <div class="cf${amounts.finance_charge_understatement_minor ? " cf--bad" : ""}"><span>Finance-charge understatement</span><strong class="num">${esc(plainMoney(amounts.finance_charge_understatement_minor))}</strong><small>Separate from the fee cure</small></div>
       <div class="cf"><span>APR disclosed / computed</span><strong class="num num--sm">${esc(percent(apr.original_pct))} / ${esc(percent(apr.computed_pct))}</strong><small>Δ ${esc(String(apr.delta_pp ?? "—"))} pp</small></div>
     </div>`;
 
