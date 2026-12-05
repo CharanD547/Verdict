@@ -30,7 +30,7 @@ class Args(BaseModel):
 
 
 class LoanArgs(Args):
-    loan_id: str = Field(min_length=1, max_length=80, description="Loan id from the current case, e.g. loan-demo-001.")
+    loan_id: str = Field(min_length=1, max_length=80, description="Loan ID from the current authorized case.")
 
 
 class VersionedLoanArgs(LoanArgs):
@@ -53,6 +53,7 @@ class CreateTaskArgs(EvidenceRequestArgs):
 
 class ProposalArgs(VersionedLoanArgs):
     action_type: Literal["CORRECTION", "READY_FOR_EXTERNAL_REVIEW", "CHANGE_PAYMENT_DESTINATION"]
+    evaluation_id: str | None = Field(default=None, max_length=80, description="Exact evaluation ID returned by correction preview.")
     ops: list[ProposalOp] = Field(default_factory=list, max_length=10)
     reason: str = Field(default="", max_length=300)
 
@@ -203,7 +204,11 @@ def prepare_evidence_request(c: Ctx, a: EvidenceRequestArgs) -> dict[str, Any]:
 
 def create_counterparty_task(c: Ctx, a: CreateTaskArgs) -> dict[str, Any]:
     t = tasks.create_task(c, a.loan_id, {"kind": a.kind, "assignee_principal_id": a.assignee_principal_id, "finding_id": a.finding_id,
-                                         "instructions": a.instructions})
+                                         "instructions": a.instructions}, c.operation_key)
+    return task_commit_result(t)
+
+
+def task_commit_result(t: dict[str, Any]) -> dict[str, Any]:
     return {**t, "delivery": "SIMULATED (task inbox only; no message was sent)"}
 
 
@@ -248,7 +253,13 @@ def preview_financial_correction(c: Ctx, a: LoanArgs) -> dict[str, Any]:
 def create_correction_proposal(c: Ctx, a: ProposalArgs) -> dict[str, Any]:
     body = {"action_type": a.action_type, "expected_version": a.expected_version, "ops": [{k: v for k, v in o.model_dump().items() if v is not None} for o in a.ops],
             "reason": a.reason}
-    _status, view = proposals.create_proposal(c, a.loan_id, body, None)
+    if a.evaluation_id is not None:
+        body["evaluation_id"] = a.evaluation_id
+    _status, view = proposals.create_proposal(c, a.loan_id, body, c.operation_key)
+    return proposal_commit_result(view)
+
+
+def proposal_commit_result(view: dict[str, Any]) -> dict[str, Any]:
     return {"proposal_id": view["proposal_id"], "status": view["status"], "intent_hash": view["intent_hash"], "expected_version": view["expected_version"],
             "expires_at": view["expires_at"], "preview": view["preview"], "required_role": view["intent"]["required_role"],
             "next": "Waiting for a separate human approver. You cannot approve it.", "release_allowed": False}

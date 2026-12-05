@@ -113,7 +113,7 @@ def test_non_demo_boot_has_no_seeded_identity_or_demo_routes(env, tmp_path):
     db = Database(settings.database_url)
     with TestClient(create_app(settings, db)) as client:
         assert client.get("/healthz").status_code == 200
-        assert client.get("/readyz").status_code == 503
+        assert client.get("/readyz").status_code == 200
         assert client.get("/v1/loans", headers=CLOSER).status_code == 401
         assert client.post("/v1/demo/runs", headers=ADMIN, json={"run_id": "new"}).status_code == 404
     with db.read() as conn:

@@ -111,6 +111,123 @@
         "title": "AgentRunRequest",
         "type": "object"
       },
+      "ArtifactEvidence": {
+        "additionalProperties": true,
+        "properties": {
+          "artifact_id": {
+            "title": "Artifact Id",
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "loan_id": {
+            "title": "Loan Id",
+            "type": "string"
+          },
+          "mime": {
+            "title": "Mime",
+            "type": "string"
+          },
+          "processing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProcessingStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "view_url": {
+            "title": "View Url",
+            "type": "string"
+          },
+          "view_url_expires_in_seconds": {
+            "title": "View Url Expires In Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "artifact_id",
+          "loan_id",
+          "kind",
+          "mime",
+          "sha256",
+          "size_bytes",
+          "processing",
+          "fields",
+          "view_url",
+          "view_url_expires_in_seconds"
+        ],
+        "title": "ArtifactEvidence",
+        "type": "object"
+      },
+      "ArtifactReceipt": {
+        "additionalProperties": true,
+        "properties": {
+          "artifact_id": {
+            "title": "Artifact Id",
+            "type": "string"
+          },
+          "duplicate": {
+            "title": "Duplicate",
+            "type": "boolean"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "QUARANTINED",
+              "PARSED",
+              "APPLIED",
+              "EVIDENCE_ONLY",
+              "REJECTED"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "artifact_id",
+          "sha256",
+          "state",
+          "job_id",
+          "duplicate"
+        ],
+        "title": "ArtifactReceipt",
+        "type": "object"
+      },
       "ArtifactUpload": {
         "additionalProperties": false,
         "properties": {
@@ -197,6 +314,128 @@
           "contact_channel"
         ],
         "title": "AssistanceCaseRequest",
+        "type": "object"
+      },
+      "AuditPage": {
+        "additionalProperties": true,
+        "properties": {
+          "integrity_note": {
+            "title": "Integrity Note",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "integrity_note"
+        ],
+        "title": "AuditPage",
+        "type": "object"
+      },
+      "AuditReceipt": {
+        "additionalProperties": true,
+        "properties": {
+          "chain_id": {
+            "title": "Chain Id",
+            "type": "string"
+          },
+          "event_hash": {
+            "title": "Event Hash",
+            "type": "string"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "occurred_at_utc": {
+            "title": "Occurred At Utc",
+            "type": "string"
+          },
+          "prev_hash": {
+            "title": "Prev Hash",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "event_id",
+          "chain_id",
+          "seq",
+          "event_type",
+          "event_hash",
+          "prev_hash",
+          "occurred_at_utc"
+        ],
+        "title": "AuditReceipt",
+        "type": "object"
+      },
+      "AuditVerification": {
+        "additionalProperties": true,
+        "properties": {
+          "checked": {
+            "title": "Checked",
+            "type": "integer"
+          },
+          "first_bad_seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Bad Seq"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid",
+          "checked",
+          "first_bad_seq",
+          "reason"
+        ],
+        "title": "AuditVerification",
         "type": "object"
       },
       "AutomationAdvanceRequest": {
@@ -437,6 +676,37 @@
         "title": "ClosingConfirmedEvent",
         "type": "object"
       },
+      "ClosingWorkflow": {
+        "additionalProperties": false,
+        "properties": {
+          "actionable_by_me": {
+            "title": "Actionable By Me",
+            "type": "boolean"
+          },
+          "next_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Action"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "next_action",
+          "actionable_by_me"
+        ],
+        "title": "ClosingWorkflow",
+        "type": "object"
+      },
       "Consent": {
         "additionalProperties": false,
         "properties": {
@@ -535,6 +805,157 @@
         "title": "ConsentRevokeRequest",
         "type": "object"
       },
+      "CorrectionPreview": {
+        "additionalProperties": true,
+        "properties": {
+          "evaluation_id": {
+            "title": "Evaluation Id",
+            "type": "string"
+          },
+          "expected_version": {
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "loan_id": {
+            "title": "Loan Id",
+            "type": "string"
+          },
+          "policy_preview": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Preview"
+          },
+          "suggested_ops": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Suggested Ops",
+            "type": "array"
+          }
+        },
+        "required": [
+          "loan_id",
+          "expected_version",
+          "evaluation_id",
+          "suggested_ops",
+          "policy_preview"
+        ],
+        "title": "CorrectionPreview",
+        "type": "object"
+      },
+      "DashboardRecord": {
+        "additionalProperties": true,
+        "properties": {
+          "by_readiness": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Readiness",
+            "type": "object"
+          },
+          "detail_window": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Detail Window",
+            "type": "object"
+          },
+          "has_more_loans": {
+            "title": "Has More Loans",
+            "type": "boolean"
+          },
+          "held_count": {
+            "title": "Held Count",
+            "type": "integer"
+          },
+          "loan_count": {
+            "title": "Loan Count",
+            "type": "integer"
+          },
+          "open_blocking_finding_count": {
+            "title": "Open Blocking Finding Count",
+            "type": "integer"
+          },
+          "release_allowed": {
+            "const": false,
+            "title": "Release Allowed",
+            "type": "boolean"
+          },
+          "review_ready_count": {
+            "title": "Review Ready Count",
+            "type": "integer"
+          },
+          "total_cure_shortfall_minor": {
+            "title": "Total Cure Shortfall Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "loan_count",
+          "by_readiness",
+          "held_count",
+          "review_ready_count",
+          "open_blocking_finding_count",
+          "total_cure_shortfall_minor",
+          "has_more_loans",
+          "detail_window",
+          "release_allowed"
+        ],
+        "title": "DashboardRecord",
+        "type": "object"
+      },
+      "DecisionReceipt": {
+        "additionalProperties": true,
+        "properties": {
+          "audit_receipt": {
+            "$ref": "#/components/schemas/AuditReceipt"
+          },
+          "decision_id": {
+            "title": "Decision Id",
+            "type": "string"
+          },
+          "loan_id": {
+            "title": "Loan Id",
+            "type": "string"
+          },
+          "loan_version": {
+            "title": "Loan Version",
+            "type": "integer"
+          },
+          "proposal_id": {
+            "title": "Proposal Id",
+            "type": "string"
+          },
+          "proposal_status": {
+            "title": "Proposal Status",
+            "type": "string"
+          },
+          "release_allowed": {
+            "const": false,
+            "title": "Release Allowed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "decision_id",
+          "proposal_id",
+          "proposal_status",
+          "loan_id",
+          "loan_version",
+          "audit_receipt",
+          "release_allowed"
+        ],
+        "title": "DecisionReceipt",
+        "type": "object"
+      },
       "DecisionRequest": {
         "additionalProperties": false,
         "properties": {
@@ -605,6 +1026,129 @@
         "title": "DemoRunRequest",
         "type": "object"
       },
+      "ErrorEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "correlation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlation Id"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "correlation_id",
+          "details"
+        ],
+        "title": "ErrorEnvelope",
+        "type": "object"
+      },
+      "EvaluationRecord": {
+        "additionalProperties": true,
+        "properties": {
+          "amounts": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Amounts",
+            "type": "object"
+          },
+          "apr": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apr"
+          },
+          "calc_receipt_id": {
+            "title": "Calc Receipt Id",
+            "type": "string"
+          },
+          "demo_mode": {
+            "title": "Demo Mode",
+            "type": "boolean"
+          },
+          "evaluation_id": {
+            "title": "Evaluation Id",
+            "type": "string"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "is_current": {
+            "title": "Is Current",
+            "type": "boolean"
+          },
+          "loan_id": {
+            "title": "Loan Id",
+            "type": "string"
+          },
+          "loan_version": {
+            "title": "Loan Version",
+            "type": "integer"
+          },
+          "release_allowed": {
+            "const": false,
+            "title": "Release Allowed",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evaluation_id",
+          "loan_id",
+          "loan_version",
+          "is_current",
+          "status",
+          "amounts",
+          "apr",
+          "findings",
+          "calc_receipt_id",
+          "demo_mode",
+          "release_allowed"
+        ],
+        "title": "EvaluationRecord",
+        "type": "object"
+      },
       "EvaluationRequest": {
         "additionalProperties": false,
         "properties": {
@@ -631,17 +1175,57 @@
         "title": "EvaluationRequest",
         "type": "object"
       },
-      "HTTPValidationError": {
+      "Finding": {
+        "additionalProperties": true,
         "properties": {
-          "detail": {
-            "items": {
-              "$ref": "#/components/schemas/ValidationError"
-            },
-            "title": "Detail",
-            "type": "array"
+          "blocking": {
+            "title": "Blocking",
+            "type": "boolean"
+          },
+          "finding_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finding Id"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
           }
         },
-        "title": "HTTPValidationError",
+        "required": [
+          "rule_id",
+          "status",
+          "blocking",
+          "summary",
+          "finding_id",
+          "state"
+        ],
+        "title": "Finding",
         "type": "object"
       },
       "HardshipReportRequest": {
@@ -745,6 +1329,107 @@
         "title": "HardshipReportRequest",
         "type": "object"
       },
+      "InvocationReceipt": {
+        "additionalProperties": true,
+        "properties": {
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "invocation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invocation Id"
+          },
+          "receipt_source": {
+            "anyOf": [
+              {
+                "const": "DOMAIN_COMMIT",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Source"
+          },
+          "reconciliation": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reconciliation"
+          },
+          "replayed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replayed"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "status": {
+            "enum": [
+              "SUCCEEDED",
+              "REFUSED",
+              "DENIED",
+              "STALE",
+              "FAILED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "InvocationReceipt",
+        "type": "object"
+      },
       "InvocationRequest": {
         "additionalProperties": false,
         "properties": {
@@ -770,6 +1455,407 @@
           "tool"
         ],
         "title": "InvocationRequest",
+        "type": "object"
+      },
+      "LoanDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "allowed_actions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed Actions",
+            "type": "array"
+          },
+          "blocking_reasons": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Blocking Reasons",
+            "type": "array"
+          },
+          "closing_date": {
+            "title": "Closing Date",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "demo_mode": {
+            "title": "Demo Mode",
+            "type": "boolean"
+          },
+          "event_cursor": {
+            "title": "Event Cursor",
+            "type": "integer"
+          },
+          "external_ref": {
+            "title": "External Ref",
+            "type": "string"
+          },
+          "idempotent_replay": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotent Replay"
+          },
+          "latest_evaluation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Evaluation Id"
+          },
+          "loan_id": {
+            "title": "Loan Id",
+            "type": "string"
+          },
+          "product_type": {
+            "title": "Product Type",
+            "type": "string"
+          },
+          "readiness": {
+            "enum": [
+              "COLLECTING",
+              "EVALUATING",
+              "HELD",
+              "REVIEW_READY",
+              "READY_FOR_EXTERNAL_REVIEW"
+            ],
+            "title": "Readiness",
+            "type": "string"
+          },
+          "readiness_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Readiness Reason"
+          },
+          "release_allowed": {
+            "const": false,
+            "title": "Release Allowed",
+            "type": "boolean"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "snapshot": {
+            "additionalProperties": true,
+            "title": "Snapshot",
+            "type": "object"
+          },
+          "snapshot_hash": {
+            "title": "Snapshot Hash",
+            "type": "string"
+          },
+          "state_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Digest"
+          },
+          "unavailable_actions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Unavailable Actions",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "versions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Versions",
+            "type": "array"
+          },
+          "workflow": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClosingWorkflow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "loan_id",
+          "external_ref",
+          "product_type",
+          "currency",
+          "closing_date",
+          "version",
+          "readiness",
+          "readiness_reason",
+          "latest_evaluation_id",
+          "allowed_actions",
+          "unavailable_actions",
+          "blocking_reasons",
+          "release_allowed",
+          "demo_mode",
+          "run_id",
+          "state_digest",
+          "event_cursor",
+          "snapshot_hash",
+          "snapshot",
+          "versions"
+        ],
+        "title": "LoanDetail",
+        "type": "object"
+      },
+      "LoanPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LoanSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "total_matching": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Matching"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "LoanPage",
+        "type": "object"
+      },
+      "LoanSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "allowed_actions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed Actions",
+            "type": "array"
+          },
+          "blocking_reasons": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Blocking Reasons",
+            "type": "array"
+          },
+          "closing_date": {
+            "title": "Closing Date",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "demo_mode": {
+            "title": "Demo Mode",
+            "type": "boolean"
+          },
+          "external_ref": {
+            "title": "External Ref",
+            "type": "string"
+          },
+          "latest_evaluation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Evaluation Id"
+          },
+          "loan_id": {
+            "title": "Loan Id",
+            "type": "string"
+          },
+          "product_type": {
+            "title": "Product Type",
+            "type": "string"
+          },
+          "readiness": {
+            "enum": [
+              "COLLECTING",
+              "EVALUATING",
+              "HELD",
+              "REVIEW_READY",
+              "READY_FOR_EXTERNAL_REVIEW"
+            ],
+            "title": "Readiness",
+            "type": "string"
+          },
+          "readiness_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Readiness Reason"
+          },
+          "release_allowed": {
+            "const": false,
+            "title": "Release Allowed",
+            "type": "boolean"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "state_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Digest"
+          },
+          "unavailable_actions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Unavailable Actions",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "loan_id",
+          "external_ref",
+          "product_type",
+          "currency",
+          "closing_date",
+          "version",
+          "readiness",
+          "readiness_reason",
+          "latest_evaluation_id",
+          "allowed_actions",
+          "unavailable_actions",
+          "blocking_reasons",
+          "release_allowed",
+          "demo_mode",
+          "run_id",
+          "state_digest"
+        ],
+        "title": "LoanSummary",
+        "type": "object"
+      },
+      "ModelContract": {
+        "additionalProperties": false,
+        "properties": {
+          "deadline_at": {
+            "title": "Deadline At",
+            "type": "string"
+          },
+          "instructions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Instructions",
+            "type": "array"
+          },
+          "invocation_path": {
+            "title": "Invocation Path",
+            "type": "string"
+          },
+          "loan_id": {
+            "title": "Loan Id",
+            "type": "string"
+          },
+          "release_allowed": {
+            "const": false,
+            "default": false,
+            "title": "Release Allowed",
+            "type": "boolean"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "steps_remaining": {
+            "title": "Steps Remaining",
+            "type": "integer"
+          },
+          "tools": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Tools",
+            "type": "array"
+          }
+        },
+        "required": [
+          "run_id",
+          "loan_id",
+          "deadline_at",
+          "steps_remaining",
+          "tools",
+          "instructions",
+          "invocation_path"
+        ],
+        "title": "ModelContract",
         "type": "object"
       },
       "OutreachDraftRequest": {
@@ -809,6 +1895,80 @@
           "channel"
         ],
         "title": "OutreachDraftRequest",
+        "type": "object"
+      },
+      "PortfolioPage": {
+        "additionalProperties": true,
+        "properties": {
+          "has_more_loans": {
+            "title": "Has More Loans",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "release_allowed": {
+            "const": false,
+            "title": "Release Allowed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more_loans",
+          "release_allowed"
+        ],
+        "title": "PortfolioPage",
+        "type": "object"
+      },
+      "ProcessingStatus": {
+        "additionalProperties": true,
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "state": {
+            "enum": [
+              "QUARANTINED",
+              "PARSED",
+              "APPLIED",
+              "EVIDENCE_ONLY",
+              "REJECTED"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "reason"
+        ],
+        "title": "ProcessingStatus",
         "type": "object"
       },
       "ProposalOp": {
@@ -921,6 +2081,69 @@
         "title": "ProposalOp",
         "type": "object"
       },
+      "ProposalRecord": {
+        "additionalProperties": true,
+        "properties": {
+          "action_type": {
+            "title": "Action Type",
+            "type": "string"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "evaluation_id": {
+            "title": "Evaluation Id",
+            "type": "string"
+          },
+          "expected_version": {
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "intent_hash": {
+            "title": "Intent Hash",
+            "type": "string"
+          },
+          "loan_id": {
+            "title": "Loan Id",
+            "type": "string"
+          },
+          "proposal_id": {
+            "title": "Proposal Id",
+            "type": "string"
+          },
+          "release_allowed": {
+            "const": false,
+            "title": "Release Allowed",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "proposal_id",
+          "loan_id",
+          "action_type",
+          "status",
+          "expected_version",
+          "evaluation_id",
+          "intent_hash",
+          "decision",
+          "release_allowed"
+        ],
+        "title": "ProposalRecord",
+        "type": "object"
+      },
       "ProposalRequest": {
         "additionalProperties": false,
         "properties": {
@@ -965,6 +2188,59 @@
           "expected_version"
         ],
         "title": "ProposalRequest",
+        "type": "object"
+      },
+      "QueuePage": {
+        "additionalProperties": true,
+        "properties": {
+          "counts": {
+            "additionalProperties": true,
+            "title": "Counts",
+            "type": "object"
+          },
+          "counts_scope": {
+            "const": "page",
+            "title": "Counts Scope",
+            "type": "string"
+          },
+          "has_more_loans": {
+            "title": "Has More Loans",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "release_allowed": {
+            "const": false,
+            "title": "Release Allowed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more_loans",
+          "release_allowed",
+          "counts_scope",
+          "counts"
+        ],
+        "title": "QueuePage",
         "type": "object"
       },
       "RunTransitionRequest": {
@@ -1123,45 +2399,84 @@
         "title": "TaskRequest",
         "type": "object"
       },
-      "ValidationError": {
+      "WorkspaceIdentity": {
+        "additionalProperties": false,
         "properties": {
-          "ctx": {
-            "title": "Context",
-            "type": "object"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "loc": {
+          "actions": {
             "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
+              "type": "string"
             },
-            "title": "Location",
+            "title": "Actions",
             "type": "array"
           },
-          "msg": {
-            "title": "Message",
+          "display_name": {
+            "title": "Display Name",
             "type": "string"
           },
-          "type": {
-            "title": "Error Type",
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "loan_scope": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Loan Scope",
+            "type": "array"
+          },
+          "organization_id": {
+            "title": "Organization Id",
+            "type": "string"
+          },
+          "peer": {
+            "title": "Peer",
+            "type": "boolean"
+          },
+          "principal_id": {
+            "title": "Principal Id",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "tenant_id": {
+            "title": "Tenant Id",
             "type": "string"
           }
         },
         "required": [
-          "loc",
-          "msg",
-          "type"
+          "principal_id",
+          "tenant_id",
+          "organization_id",
+          "role",
+          "display_name",
+          "kind",
+          "run_id",
+          "loan_scope",
+          "actions",
+          "peer"
         ],
-        "title": "ValidationError",
+        "title": "WorkspaceIdentity",
         "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "VerdictBearer": {
+        "description": "Workspace operator or scoped agent-run token. Demo tokens are mode-isolated.",
+        "scheme": "bearer",
+        "type": "http"
       }
     }
   },
@@ -1189,6 +2504,26 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
         "summary": "Healthz",
@@ -1209,6 +2544,26 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
         "summary": "Worker Healthz",
@@ -1228,6 +2583,26 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
         "summary": "Readyz",
@@ -1256,22 +2631,6 @@
               ],
               "title": "Loan Id"
             }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "responses": {
@@ -1291,13 +2650,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "List Agent Runs",
         "tags": [
           "agents"
@@ -1305,24 +2679,6 @@
       },
       "post": {
         "operationId": "create_agent_run_v1_agent_runs_post",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -1346,13 +2702,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Create Agent Run",
         "tags": [
           "agents"
@@ -1370,22 +2741,6 @@
             "schema": {
               "title": "Run Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -1406,13 +2761,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Read Agent Run",
         "tags": [
           "agents"
@@ -1430,22 +2800,6 @@
             "schema": {
               "title": "Run Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -1466,13 +2820,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Read Offline Automation",
         "tags": [
           "agents"
@@ -1489,22 +2858,6 @@
             "schema": {
               "title": "Run Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -1535,13 +2888,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Advance Offline Automation",
         "tags": [
           "agents"
@@ -1560,22 +2928,6 @@
             "schema": {
               "title": "Run Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -1606,13 +2958,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Resume Offline Automation",
         "tags": [
           "agents"
@@ -1630,22 +2997,6 @@
             "schema": {
               "title": "Run Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -1676,13 +3027,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Cancel Agent Run",
         "tags": [
           "agents"
@@ -1717,22 +3083,6 @@
               ],
               "title": "Idempotency-Key"
             }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "requestBody": {
@@ -1750,9 +3100,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Invoke Capability V1 Agent Runs  Run Id  Invocations Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/InvocationReceipt"
                 }
               }
             },
@@ -1762,14 +3110,87 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Invoke Capability",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/v1/agent-runs/{run_id}/model-contract": {
+      "get": {
+        "description": "Get approved tools and stop conditions for a provider-neutral model client.",
+        "operationId": "model_contract_v1_agent_runs__run_id__model_contract_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelContract"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
+          }
+        },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
+        "summary": "Model Contract",
         "tags": [
           "agents"
         ]
@@ -1786,22 +3207,6 @@
             "schema": {
               "title": "Run Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -1832,13 +3237,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Transition Agent Run",
         "tags": [
           "agents"
@@ -1865,22 +3285,6 @@
               ],
               "title": "Status"
             }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "responses": {
@@ -1900,13 +3304,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "List Approvals",
         "tags": [
           "proposals"
@@ -1943,22 +3362,6 @@
               "title": "Sig",
               "type": "string"
             }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "responses": {
@@ -1974,13 +3377,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Artifact Content",
         "tags": [
           "evidence"
@@ -1999,22 +3417,6 @@
               "title": "Artifact Id",
               "type": "string"
             }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "responses": {
@@ -2022,9 +3424,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Artifact Evidence V1 Artifacts  Artifact Id  Evidence Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ArtifactEvidence"
                 }
               }
             },
@@ -2034,13 +3434,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Artifact Evidence",
         "tags": [
           "evidence"
@@ -2050,24 +3465,6 @@
     "/v1/assigned-tasks": {
       "get": {
         "operationId": "list_assigned_v1_assigned_tasks_get",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -2085,13 +3482,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "List Assigned",
         "tags": [
           "tasks"
@@ -2102,24 +3514,6 @@
       "post": {
         "description": "Verify a signed ClosingConfirmedExternalEvent, reconcile it against committed state, and open a servicing account.",
         "operationId": "ingest_closing_confirmation_v1_boarding_closing_confirmations_post",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -2143,13 +3537,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Ingest Closing Confirmation",
         "tags": [
           "boarding"
@@ -2195,11 +3604,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
         "summary": "List Capabilities",
@@ -2212,24 +3631,6 @@
       "get": {
         "description": "The nine PRD capabilities with their tier (R read / D draft / C human commit) and whether you may call them.",
         "operationId": "capability_tiers_v1_capability_tiers_get",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -2247,13 +3648,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Capability Tiers",
         "tags": [
           "workspace"
@@ -2263,32 +3679,12 @@
     "/v1/dashboard": {
       "get": {
         "operationId": "dashboard_v1_dashboard_get",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Dashboard V1 Dashboard Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/DashboardRecord"
                 }
               }
             },
@@ -2298,13 +3694,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Dashboard",
         "tags": [
           "workspace"
@@ -2315,24 +3726,6 @@
       "post": {
         "description": "Local synthetic mode only. Creates a fresh run of fixture loans; never deletes history.",
         "operationId": "demo_run_v1_demo_runs_post",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -2356,13 +3749,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Demo Run",
         "tags": [
           "demo"
@@ -2372,24 +3780,6 @@
     "/v1/demo/samples": {
       "get": {
         "operationId": "list_samples_v1_demo_samples_get",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -2407,13 +3797,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "List Samples",
         "tags": [
           "demo"
@@ -2431,22 +3836,6 @@
             "schema": {
               "title": "Sample Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -2467,13 +3856,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Get Sample",
         "tags": [
           "demo"
@@ -2492,6 +3896,26 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
         "summary": "Create Demo Session",
@@ -2512,22 +3936,6 @@
             "schema": {
               "title": "Loan Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -2558,13 +3966,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Simulate Closing Confirmation",
         "tags": [
           "demo"
@@ -2574,24 +3997,6 @@
     "/v1/directory": {
       "get": {
         "operationId": "directory_v1_directory_get",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -2609,13 +4014,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Directory",
         "tags": [
           "workspace"
@@ -2634,22 +4054,6 @@
               "title": "Evaluation Id",
               "type": "string"
             }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "responses": {
@@ -2657,9 +4061,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Read Evaluation V1 Evaluations  Evaluation Id  Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/EvaluationRecord"
                 }
               }
             },
@@ -2669,13 +4071,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Read Evaluation",
         "tags": [
           "evaluations"
@@ -2693,22 +4110,6 @@
             "schema": {
               "title": "Job Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -2729,13 +4130,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Read Job",
         "tags": [
           "jobs"
@@ -2744,6 +4160,7 @@
     },
     "/v1/loans": {
       "get": {
+        "description": "List authorized loans. Search matches literal text in a loan ID or synthetic reference.",
         "operationId": "list_loans_v1_loans_get",
         "parameters": [
           {
@@ -2776,19 +4193,43 @@
             }
           },
           {
-            "in": "header",
-            "name": "authorization",
+            "in": "query",
+            "name": "q",
             "required": false,
             "schema": {
               "anyOf": [
                 {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Authorization"
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "readiness",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "COLLECTING",
+                    "EVALUATING",
+                    "HELD",
+                    "REVIEW_READY",
+                    "READY_FOR_EXTERNAL_REVIEW"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Readiness"
             }
           }
         ],
@@ -2797,9 +4238,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response List Loans V1 Loans Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/LoanPage"
                 }
               }
             },
@@ -2809,13 +4248,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "List Loans",
         "tags": [
           "loans"
@@ -2834,22 +4288,6 @@
               "title": "Loan Id",
               "type": "string"
             }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "responses": {
@@ -2857,9 +4295,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Get Loan V1 Loans  Loan Id  Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/LoanDetail"
                 }
               }
             },
@@ -2869,13 +4305,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Get Loan",
         "tags": [
           "loans"
@@ -2893,22 +4344,6 @@
             "schema": {
               "title": "Loan Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -2929,13 +4364,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "List Artifacts",
         "tags": [
           "evidence"
@@ -2951,22 +4401,6 @@
             "schema": {
               "title": "Loan Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -2984,7 +4418,9 @@
           "202": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ArtifactReceipt"
+                }
               }
             },
             "description": "Successful Response"
@@ -2993,13 +4429,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Upload Artifact",
         "tags": [
           "evidence"
@@ -3041,22 +4492,6 @@
               "title": "Limit",
               "type": "integer"
             }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "responses": {
@@ -3064,9 +4499,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Audit Log V1 Loans  Loan Id  Audit Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/AuditPage"
                 }
               }
             },
@@ -3076,13 +4509,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Audit Log",
         "tags": [
           "audit"
@@ -3101,22 +4549,6 @@
               "title": "Loan Id",
               "type": "string"
             }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "responses": {
@@ -3132,13 +4564,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Audit Export",
         "tags": [
           "audit"
@@ -3157,22 +4604,6 @@
               "title": "Loan Id",
               "type": "string"
             }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "responses": {
@@ -3180,9 +4611,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Audit Verify V1 Loans  Loan Id  Audit Verify Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/AuditVerification"
                 }
               }
             },
@@ -3192,13 +4621,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Audit Verify",
         "tags": [
           "audit"
@@ -3218,22 +4662,6 @@
               "title": "Loan Id",
               "type": "string"
             }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "responses": {
@@ -3241,9 +4669,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Correction Preview V1 Loans  Loan Id  Correction Preview Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/CorrectionPreview"
                 }
               }
             },
@@ -3253,13 +4679,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Correction Preview",
         "tags": [
           "proposals"
@@ -3277,22 +4718,6 @@
             "schema": {
               "title": "Loan Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -3313,13 +4738,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "List Evaluations",
         "tags": [
           "evaluations"
@@ -3335,22 +4775,6 @@
             "schema": {
               "title": "Loan Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -3369,9 +4793,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Evaluate Loan V1 Loans  Loan Id  Evaluations Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/EvaluationRecord"
                 }
               }
             },
@@ -3381,13 +4803,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Evaluate Loan",
         "tags": [
           "evaluations"
@@ -3453,22 +4890,6 @@
               ],
               "title": "Last-Event-Id"
             }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "responses": {
@@ -3484,13 +4905,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Loan Events",
         "tags": [
           "events"
@@ -3521,22 +4957,6 @@
               "title": "Count",
               "type": "integer"
             }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "responses": {
@@ -3556,13 +4976,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Payment Schedule",
         "tags": [
           "servicing"
@@ -3580,22 +5015,6 @@
             "schema": {
               "title": "Loan Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -3616,13 +5035,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "List Proposals",
         "tags": [
           "proposals"
@@ -3655,22 +5089,6 @@
               ],
               "title": "Idempotency-Key"
             }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "requestBody": {
@@ -3687,7 +5105,9 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalRecord"
+                }
               }
             },
             "description": "Successful Response"
@@ -3696,13 +5116,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Create Proposal",
         "tags": [
           "proposals"
@@ -3721,22 +5156,6 @@
             "schema": {
               "title": "Loan Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -3757,13 +5176,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Loan Status",
         "tags": [
           "loans"
@@ -3781,22 +5215,6 @@
             "schema": {
               "title": "Loan Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -3817,13 +5235,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "List Loan Tasks",
         "tags": [
           "tasks"
@@ -3843,7 +5276,7 @@
           },
           {
             "in": "header",
-            "name": "authorization",
+            "name": "idempotency-key",
             "required": false,
             "schema": {
               "anyOf": [
@@ -3854,7 +5287,7 @@
                   "type": "null"
                 }
               ],
-              "title": "Authorization"
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -3881,13 +5314,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Create Task",
         "tags": [
           "tasks"
@@ -3915,22 +5363,6 @@
               "title": "Version",
               "type": "integer"
             }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "responses": {
@@ -3950,13 +5382,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Read Version",
         "tags": [
           "loans"
@@ -3966,32 +5413,12 @@
     "/v1/me": {
       "get": {
         "operationId": "me_v1_me_get",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Me V1 Me Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/WorkspaceIdentity"
                 }
               }
             },
@@ -4001,13 +5428,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Me",
         "tags": [
           "workspace"
@@ -4017,24 +5459,6 @@
     "/v1/ops/metrics": {
       "get": {
         "operationId": "get_metrics_v1_ops_metrics_get",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -4052,13 +5476,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Get Metrics",
         "tags": [
           "ops"
@@ -4070,19 +5509,72 @@
         "operationId": "portfolio_v1_portfolio_get",
         "parameters": [
           {
-            "in": "header",
-            "name": "authorization",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
             "required": false,
             "schema": {
               "anyOf": [
                 {
+                  "maxLength": 512,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Authorization"
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "readiness",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "COLLECTING",
+                    "EVALUATING",
+                    "HELD",
+                    "REVIEW_READY",
+                    "READY_FOR_EXTERNAL_REVIEW"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Readiness"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
             }
           }
         ],
@@ -4091,9 +5583,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Portfolio V1 Portfolio Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/PortfolioPage"
                 }
               }
             },
@@ -4103,13 +5593,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Portfolio",
         "tags": [
           "workspace"
@@ -4128,22 +5633,6 @@
               "title": "Proposal Id",
               "type": "string"
             }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "responses": {
@@ -4151,9 +5640,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Read Proposal V1 Proposals  Proposal Id  Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ProposalRecord"
                 }
               }
             },
@@ -4163,13 +5650,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Read Proposal",
         "tags": [
           "proposals"
@@ -4204,22 +5706,6 @@
               ],
               "title": "Idempotency-Key"
             }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "requestBody": {
@@ -4236,7 +5722,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionReceipt"
+                }
               }
             },
             "description": "Successful Response"
@@ -4245,13 +5733,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Decide",
         "tags": [
           "proposals"
@@ -4260,7 +5763,7 @@
     },
     "/v1/queue": {
       "get": {
-        "description": "Open work in the caller's scope: what is stopped, who it waits on, and whether the caller can act now.",
+        "description": "Open work by authorized loan page, with status and actionable filters.",
         "operationId": "work_queue_v1_queue_get",
         "parameters": [
           {
@@ -4274,19 +5777,55 @@
             }
           },
           {
-            "in": "header",
-            "name": "authorization",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
             "required": false,
             "schema": {
               "anyOf": [
                 {
+                  "maxLength": 512,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Authorization"
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "readiness",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "COLLECTING",
+                    "EVALUATING",
+                    "HELD",
+                    "REVIEW_READY",
+                    "READY_FOR_EXTERNAL_REVIEW"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Readiness"
             }
           }
         ],
@@ -4295,9 +5834,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Work Queue V1 Queue Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/QueuePage"
                 }
               }
             },
@@ -4307,13 +5844,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Work Queue",
         "tags": [
           "workspace"
@@ -4323,24 +5875,6 @@
     "/v1/servicing/accounts": {
       "get": {
         "operationId": "servicing_accounts_v1_servicing_accounts_get",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -4358,13 +5892,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Servicing Accounts",
         "tags": [
           "servicing"
@@ -4382,22 +5931,6 @@
             "schema": {
               "title": "Account Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -4418,13 +5951,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Servicing Account",
         "tags": [
           "servicing"
@@ -4442,22 +5990,6 @@
             "schema": {
               "title": "Account Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -4484,13 +6016,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Grant Consent",
         "tags": [
           "servicing"
@@ -4515,22 +6062,6 @@
                 }
               ],
               "title": "Idempotency-Key"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -4557,13 +6088,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Create Case",
         "tags": [
           "servicing"
@@ -4581,22 +6127,6 @@
             "schema": {
               "title": "Case Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -4617,13 +6147,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Read Case",
         "tags": [
           "servicing"
@@ -4641,22 +6186,6 @@
             "schema": {
               "title": "Case Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -4687,13 +6216,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Review Case",
         "tags": [
           "servicing"
@@ -4718,22 +6262,6 @@
                 }
               ],
               "title": "Idempotency-Key"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -4760,13 +6288,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Request Callback",
         "tags": [
           "servicing"
@@ -4784,22 +6327,6 @@
             "schema": {
               "title": "Consent Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -4830,13 +6357,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Revoke Consent",
         "tags": [
           "servicing"
@@ -4861,22 +6403,6 @@
                 }
               ],
               "title": "Idempotency-Key"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -4903,13 +6429,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Submit Hardship",
         "tags": [
           "servicing"
@@ -4919,24 +6460,6 @@
     "/v1/servicing/outreach-drafts": {
       "post": {
         "operationId": "draft_outreach_v1_servicing_outreach_drafts_post",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4960,13 +6483,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Draft Outreach",
         "tags": [
           "servicing"
@@ -5002,11 +6540,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
         "summary": "Task Kind",
@@ -5027,22 +6575,6 @@
               "title": "Task Id",
               "type": "string"
             }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "responses": {
@@ -5062,13 +6594,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Read Task",
         "tags": [
           "tasks"
@@ -5103,22 +6650,6 @@
               ],
               "title": "Idempotency-Key"
             }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "requestBody": {
@@ -5144,13 +6675,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
           }
         },
+        "security": [
+          {
+            "VerdictBearer": []
+          }
+        ],
         "summary": "Submit Task",
         "tags": [
           "tasks"

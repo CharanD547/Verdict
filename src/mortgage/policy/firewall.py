@@ -25,6 +25,9 @@ class Principal:
     display_name: str = ""
     kind: str = "human"
     run_id: str | None = None
+    demo_mode: bool = True
+    task_scope_id: str | None = None
+    credential_digest: str | None = field(default=None, repr=False, compare=False)
 
     def can_see_loan(self, loan_id: str) -> bool:
         return "*" in self.loan_scope or loan_id in self.loan_scope
@@ -37,13 +40,13 @@ class Principal:
 
 ROLE_ACTIONS: dict[str, frozenset[str]] = {
     "closer": frozenset({
-        "loan.read", "artifact.upload", "artifact.read", "evaluation.run", "evaluation.read",
-        "proposal.create", "proposal.read", "task.create", "task.read_any", "audit.read", "events.read", "job.read",
+        "organization.read", "loan.read", "loan.create", "loan.edit_draft", "artifact.upload", "artifact.read", "evaluation.run", "evaluation.read",
+        "proposal.create", "proposal.read", "task.create", "task.invite", "task.read_any", "audit.read", "events.read", "job.read",
         "agent.run", "agent.read", "directory.read", "boarding.ingest", "servicing.read",
     }),
-    "approver": frozenset({"loan.read", "artifact.read", "evaluation.read", "proposal.read", "proposal.decide", "audit.read", "events.read",
+    "approver": frozenset({"organization.read", "loan.read", "artifact.read", "evaluation.read", "proposal.read", "proposal.decide", "audit.read", "events.read",
                            "job.read", "agent.read", "servicing.read"}),
-    "auditor": frozenset({"loan.read", "artifact.read", "evaluation.read", "proposal.read", "audit.read", "audit.verify", "events.read",
+    "auditor": frozenset({"organization.read", "loan.read", "artifact.read", "evaluation.read", "proposal.read", "audit.read", "audit.verify", "events.read",
                           "job.read", "agent.read", "servicing.read"}),
     # Human servicing staff for boarded loans. Intake and drafts only: no action here changes loan terms or payments.
     "servicing_specialist": frozenset({
@@ -52,6 +55,7 @@ ROLE_ACTIONS: dict[str, frozenset[str]] = {
     }),
     "title_peer": frozenset({"task.read_assigned", "task.submit", "agent.run", "agent.read"}),
     "insurance_peer": frozenset({"task.read_assigned", "task.submit", "agent.run", "agent.read"}),
+    "org_admin": frozenset({"organization.read", "organization.manage"}),
     "demo_admin": frozenset({"demo.seed"}),
     # Service principal for the Closing Coordinator Agent. It coordinates, requests evaluations and proposes;
     # it never uploads lender documents and never decides.
@@ -62,13 +66,17 @@ ROLE_ACTIONS: dict[str, frozenset[str]] = {
 }
 
 # Actions only an authenticated human may take, whatever role a service principal is given.
-HUMAN_ONLY_ACTIONS = frozenset({"proposal.decide", "artifact.upload", "agent.run", "demo.seed", "boarding.ingest", "case.review",
-                                "consent.write"})
+HUMAN_ONLY_ACTIONS = frozenset({"loan.create", "loan.edit_draft", "proposal.decide", "artifact.upload", "agent.run", "demo.seed", "boarding.ingest", "case.review",
+                                "consent.write", "organization.manage", "task.invite"})
 
 TASK_KIND_ROLE = {"INSURANCE_BINDER": "insurance_peer", "TITLE_FEE_REVISION": "title_peer"}
 
 
 def role_allows(principal: Principal, action: str) -> bool:
+    if principal.demo_mode and action in {"organization.read", "organization.manage", "task.invite"}:
+        return False
+    if principal.task_scope_id is not None:
+        return action in {"task.read_assigned", "task.submit"}
     if action in HUMAN_ONLY_ACTIONS and (principal.kind != "human" or principal.run_id is not None):
         return False
     return action in ROLE_ACTIONS.get(principal.role, frozenset())

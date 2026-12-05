@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import base64
+import re
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import Connection
+from sqlalchemy import Connection, bindparam, text
 
 from ..canonical import DOMAIN_SNAPSHOT, domain_hash
 from ..db import Database, Settings, all_rows, clock, dumps, execute, insert, loads, one
-from ..errors import Conflict, NotFound
+from ..errors import Conflict, Invalid, NotFound
 from ..policy.firewall import Principal, role_allows
 from . import audit, events
 
@@ -25,6 +27,7 @@ class Ctx:
     correlation_id: str
     # An automation lease (automation.lease.Lease). When set, run writes commit only while it is current.
     fence: Any = None
+    operation_key: str | None = None
 
     @property
     def tenant_id(self) -> str:
@@ -99,6 +102,7 @@ def create_loan(conn: Connection, ctx: Ctx, snapshot: dict[str, Any], run_id: st
 def new_version(
     conn: Connection, ctx: Ctx, loan_id: str, snapshot: dict[str, Any], *, cause: str, causation_id: str | None = None,
     actor_ref: str | None = None,
+    queue_evaluation: bool = True,
 ) -> int:
     """Write version N+1. Invalidates readiness and stales pending proposals."""
     loan = lock_loan(conn, ctx.db, ctx.tenant_id, loan_id)
@@ -119,8 +123,9 @@ def new_version(
     events.emit(conn, ctx.db, tenant_id=ctx.tenant_id, loan_id=loan_id, event_type="readiness.changed", loan_version=v,
                 actor_ref=ctx.principal.ref(), correlation_id=ctx.correlation_id, causation_id=causation_id,
                 payload={"readiness": "COLLECTING", "cause": cause})
-    events.enqueue_job(conn, tenant_id=ctx.tenant_id, kind="evaluate_loan", payload={"loan_id": loan_id, "version": v},
-                       dedupe_key=f"evaluate:{ctx.tenant_id}:{loan_id}:{v}", correlation_id=ctx.correlation_id)
+    if queue_evaluation:
+        events.enqueue_job(conn, tenant_id=ctx.tenant_id, kind="evaluate_loan", payload={"loan_id": loan_id, "version": v},
+                           dedupe_key=f"evaluate:{ctx.tenant_id}:{loan_id}:{v}", correlation_id=ctx.correlation_id)
     return v
 
 
@@ -165,7 +170,7 @@ def _latest_eval(conn: Connection, tenant_id: str, loan: dict[str, Any]) -> dict
     return None
 
 
-def capabilities(conn: Connection, p: Principal, loan: dict[str, Any], ev: dict[str, Any] | None,
+def capabilities(p: Principal, loan: dict[str, Any], ev: dict[str, Any] | None,
                  *, disclosure_hold: bool, can_decide: bool = False) -> tuple[list[str], list[dict[str, Any]]]:
     """Server-derived allowed actions + blocking reasons. The UI only renders these."""
     blocking: list[dict[str, Any]] = []
@@ -234,9 +239,13 @@ def decidable_proposals(conn: Connection, p: Principal, loan: dict[str, Any], *,
     """Split this loan's pending proposals into (decidable by p, not decidable with a reason)."""
     if not role_allows(p, "proposal.read"):
         return [], []
-    now = clock.iso()
+    return split_proposals(p, loan, pending_proposals(conn, p.tenant_id, loan["loan_id"]),
+                           disclosure_hold=disclosure_hold, now=clock.iso())
+
+
+def split_proposals(p: Principal, loan: dict, proposals: list[dict], *, disclosure_hold: bool, now: str):
     ok, blocked = [], []
-    for prop in pending_proposals(conn, p.tenant_id, loan["loan_id"]):
+    for prop in proposals:
         code = decide_blocker(p, prop, loan, disclosure_hold=disclosure_hold, now=now)
         if code is None:
             ok.append(prop)
@@ -246,11 +255,164 @@ def decidable_proposals(conn: Connection, p: Principal, loan: dict[str, Any], *,
     return ok, blocked
 
 
+def page_rows(conn: Connection, sql: str, tenant_id: str, ids: list[str]):
+    if not ids:
+        return []
+    query = text(sql).bindparams(bindparam("ids", expanding=True))
+    return [dict(row) for row in conn.execute(query, {"t": tenant_id, "ids": ids}).mappings()]
+
+
+LATEST_DISCLOSURE_STATE = """(SELECT pr.state FROM artifact a
+    JOIN artifact_processing pr ON pr.tenant_id = a.tenant_id AND pr.artifact_id = a.artifact_id
+    WHERE a.tenant_id = l.tenant_id AND a.loan_id = l.loan_id AND a.kind = 'closing_disclosure'
+    ORDER BY a.received_at DESC, a.artifact_id DESC LIMIT 1)"""
+
+
+def decode_loan_cursor(cursor: str | None) -> str:
+    if cursor is None:
+        return ""
+    try:
+        after = base64.b64decode(cursor, altchars=b"-_", validate=True).decode("utf-8")
+    except ValueError as exc:
+        raise Invalid("invalid loan cursor", code="INVALID_CURSOR") from exc
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,255}", after):
+        raise Invalid("invalid loan cursor", code="INVALID_CURSOR")
+    return after
+
+
+def next_loan_cursor(rows: list[dict], limit: int) -> str | None:
+    if len(rows) <= limit:
+        return None
+    return base64.urlsafe_b64encode(rows[limit - 1]["loan_id"].encode()).decode()
+
+
+def loan_filters(p: Principal, *, readiness=None, search=None):
+    where = "l.tenant_id = :t"
+    params = {"t": p.tenant_id}
+    if "*" not in p.loan_scope:
+        where += " AND l.loan_id IN :scope"
+        params["scope"] = p.loan_scope
+    if readiness:
+        disclosure = f"COALESCE({LATEST_DISCLOSURE_STATE}, 'APPLIED')"
+        if readiness == "HELD":
+            where += f" AND (l.readiness = :readiness OR {disclosure} <> 'APPLIED')"
+        else:
+            where += f" AND l.readiness = :readiness AND {disclosure} = 'APPLIED'"
+        params["readiness"] = readiness
+    if search and search.strip():
+        where += " AND (LOWER(l.external_ref) LIKE :q ESCAPE '!' OR LOWER(l.loan_id) LIKE :q ESCAPE '!')"
+        escaped = search.strip().lower().replace("!", "!!").replace("%", "!%").replace("_", "!_")
+        params["q"] = f"%{escaped}%"
+    return where, params
+
+
+def run_loan_query(conn, sql, params):
+    statement = text(sql)
+    if "scope" in params:
+        statement = statement.bindparams(bindparam("scope", expanding=True))
+    return conn.execute(statement, params).mappings()
+
+
+def query_loan_page(conn, where, params, *, after, limit):
+    return [dict(row) for row in run_loan_query(
+        conn, f"SELECT l.* FROM loan l WHERE {where} AND l.loan_id > :after ORDER BY l.loan_id LIMIT :limit",
+        {**params, "after": after, "limit": limit},
+    )]
+
+
+def loan_page_data(conn: Connection, p: Principal, loans: list[dict], *, snapshots: bool = False):
+    ids = [loan["loan_id"] for loan in loans]
+    snapshot_column = ", v.snapshot_json" if snapshots else ""
+    states = {row["loan_id"]: row for row in page_rows(conn, f"""SELECT l.loan_id,
+        {LATEST_DISCLOSURE_STATE} AS disclosure_state, v.snapshot_hash,
+        e.evaluation_id, e.result_json {snapshot_column}
+        FROM loan l LEFT JOIN loan_version v ON v.tenant_id = l.tenant_id AND v.loan_id = l.loan_id
+             AND v.version = l.current_version
+        LEFT JOIN evaluation e ON e.tenant_id = l.tenant_id AND e.loan_id = l.loan_id
+             AND e.evaluation_id = l.latest_evaluation_id AND e.loan_version = l.current_version
+        WHERE l.tenant_id = :t AND l.loan_id IN :ids""", p.tenant_id, ids)}
+    proposals: dict[str, list[dict]] = {}
+    if snapshots or role_allows(p, "proposal.read"):
+        for proposal in page_rows(conn, """SELECT proposal_id, loan_id, action_type, created_by, created_at,
+                expires_at, expected_version, evaluation_id FROM proposal
+                WHERE tenant_id = :t AND loan_id IN :ids AND status = 'PENDING_REVIEW'
+                ORDER BY created_at""", p.tenant_id, ids):
+            proposals.setdefault(proposal["loan_id"], []).append(proposal)
+
+    now = clock.iso()
+    for loan in loans:
+        state = states[loan["loan_id"]]
+        pending = proposals.get(loan["loan_id"], [])
+        hold = state["disclosure_state"] not in (None, "APPLIED")
+        ev = {"evaluation_id": state["evaluation_id"], "result": loads(state["result_json"])} if state["evaluation_id"] and not hold else None
+        visible = pending if role_allows(p, "proposal.read") else []
+        decidable, blocked = split_proposals(p, loan, visible, disclosure_hold=hold, now=now)
+        view = format_loan(p, loan, ev, hold, decidable, blocked)
+        view["state_digest"] = digest_of(state["snapshot_hash"]) if state["snapshot_hash"] else None
+        yield view, ev["result"] if ev else {}, loads(state.get("snapshot_json")) or {}, pending
+
+
 def loan_view(conn: Connection, p: Principal, loan: dict[str, Any], *, detail: bool = False) -> dict[str, Any]:
     disclosure_hold = unresolved_disclosure(conn, p.tenant_id, loan["loan_id"])
     ev = None if disclosure_hold else _latest_eval(conn, p.tenant_id, loan)
     decidable, undecidable = decidable_proposals(conn, p, loan, disclosure_hold=disclosure_hold)
-    actions, blocking = capabilities(conn, p, loan, ev, disclosure_hold=disclosure_hold, can_decide=bool(decidable))
+    view = format_loan(p, loan, ev, disclosure_hold, decidable, undecidable)
+    view["state_digest"] = state_digest(conn, p.tenant_id, loan["loan_id"], loan["current_version"])
+    if detail:
+        ver = get_version(conn, p.tenant_id, loan["loan_id"], loan["current_version"])
+        view["event_cursor"] = loan["last_event_seq"]
+        view["snapshot_hash"] = ver["snapshot_hash"]
+        view["snapshot"] = ver["snapshot"]
+        if not p.demo_mode:
+            pending = (role_allows(p, "proposal.read") and view["latest_evaluation_id"] is not None and one(
+                conn, """SELECT 1 FROM proposal WHERE tenant_id = :t AND loan_id = :l AND status = 'PENDING_REVIEW'
+                       AND expected_version = :v AND evaluation_id = :e AND expires_at >= :n LIMIT 1""",
+                t=p.tenant_id, l=loan["loan_id"], v=loan["current_version"], e=view["latest_evaluation_id"], n=clock.iso()
+            ) is not None)
+            view["workflow"] = closing_workflow(view, p, ver["snapshot"], pending=pending)
+        view["versions"] = [
+            {"version": r["version"], "cause": r["cause"], "snapshot_hash": r["snapshot_hash"], "created_by": r["created_by"], "created_at": r["created_at"]}
+            for r in all_rows(conn, "SELECT version, cause, snapshot_hash, created_by, created_at FROM loan_version WHERE tenant_id = :t AND loan_id = :l ORDER BY version",
+                              t=p.tenant_id, l=loan["loan_id"])
+        ]
+    return view
+
+
+def closing_workflow(view: dict, p: Principal, snapshot: dict, *, pending: bool) -> dict:
+    """Describe actionable UI progression using the same read state and policy as the loan view."""
+    disclosures = snapshot.get("disclosures") or {}
+    actions = set(view["allowed_actions"])
+    if view["readiness_reason"] == DISCLOSURE_HOLD:
+        stage, suggested = "DISCLOSURE_PROCESSING_OR_REVIEW", "REVIEW_DISCLOSURE_EVIDENCE"
+        allowed = role_allows(p, "artifact.read")
+    elif disclosures.get("le") is None or disclosures.get("cd") is None:
+        if disclosures.get("le") is None:
+            stage, suggested = "LOAN_ESTIMATE_REQUIRED", "ENTER_LOAN_ESTIMATE"
+            allowed = role_allows(p, "loan.edit_draft")
+        else:
+            stage, suggested = "CLOSING_DISCLOSURE_REQUIRED", "UPLOAD_CLOSING_DISCLOSURE"
+            allowed = "UPLOAD_ARTIFACT" in actions
+    elif view["readiness"] == "READY_FOR_EXTERNAL_REVIEW":
+        stage, suggested, allowed = "EXTERNAL_REVIEW_READY", None, False
+    elif pending:
+        stage, suggested = "INDEPENDENT_APPROVAL", "DECIDE_PROPOSAL"
+        allowed = suggested in actions
+    elif not view["latest_evaluation_id"]:
+        stage, suggested = "RECONCILIATION_REQUIRED", "RUN_EVALUATION"
+        allowed = suggested in actions
+    elif view["readiness"] == "REVIEW_READY":
+        stage, suggested = "REVIEW_READY", "PROPOSE_READY_FOR_EXTERNAL_REVIEW"
+        allowed = suggested in actions
+    else:
+        stage = "EXCEPTION_REVIEW"
+        suggested = next((action for action in ("REQUEST_EVIDENCE", "PROPOSE_CORRECTION") if action in actions), None)
+        allowed = suggested is not None
+    return {"stage": stage, "next_action": suggested if allowed else None, "actionable_by_me": allowed}
+
+
+def format_loan(p: Principal, loan: dict, ev: dict | None, disclosure_hold: bool,
+                decidable: list[dict], undecidable: list[dict]) -> dict:
+    actions, blocking = capabilities(p, loan, ev, disclosure_hold=disclosure_hold, can_decide=bool(decidable))
     view = {
         "loan_id": loan["loan_id"],
         "external_ref": loan["external_ref"],
@@ -265,18 +427,7 @@ def loan_view(conn: Connection, p: Principal, loan: dict[str, Any], *, detail: b
         "unavailable_actions": undecidable,
         "blocking_reasons": blocking,
         "release_allowed": False,
-        "demo_mode": True,
+        "demo_mode": p.demo_mode,
         "run_id": loan["run_id"],
     }
-    view["state_digest"] = state_digest(conn, p.tenant_id, loan["loan_id"], loan["current_version"])
-    if detail:
-        ver = get_version(conn, p.tenant_id, loan["loan_id"], loan["current_version"])
-        view["event_cursor"] = loan["last_event_seq"]
-        view["snapshot_hash"] = ver["snapshot_hash"]
-        view["snapshot"] = ver["snapshot"]
-        view["versions"] = [
-            {"version": r["version"], "cause": r["cause"], "snapshot_hash": r["snapshot_hash"], "created_by": r["created_by"], "created_at": r["created_at"]}
-            for r in all_rows(conn, "SELECT version, cause, snapshot_hash, created_by, created_at FROM loan_version WHERE tenant_id = :t AND loan_id = :l ORDER BY version",
-                              t=p.tenant_id, l=loan["loan_id"])
-        ]
     return view

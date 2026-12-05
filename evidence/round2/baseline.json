@@ -1,0 +1,63 @@
+{
+  "workloads": {
+    "blocked_1_ops": {
+      "status": 403,
+      "statements": 16,
+      "field_evidence_selects": 1,
+      "lookup_sql": "SELECT fe.field_id, fe.integrity, fe.sensitivity FROM field_evidence fe JOIN artifact a ON a.tenant_id = fe.tenant_id AN"
+    },
+    "blocked_10_ops": {
+      "status": 403,
+      "statements": 25,
+      "field_evidence_selects": 10,
+      "lookup_sql": "SELECT fe.field_id, fe.integrity, fe.sensitivity FROM field_evidence fe JOIN artifact a ON a.tenant_id = fe.tenant_id AN"
+    },
+    "blocked_20_ops": {
+      "status": 403,
+      "statements": 35,
+      "field_evidence_selects": 20,
+      "lookup_sql": "SELECT fe.field_id, fe.integrity, fe.sensitivity FROM field_evidence fe JOIN artifact a ON a.tenant_id = fe.tenant_id AN"
+    },
+    "blocked_50_ops_over_5_requests": {
+      "statements": 125,
+      "field_evidence_selects": 50
+    },
+    "duplicate_field_refs": {
+      "status": 403,
+      "statements": 17,
+      "field_evidence_selects": 2,
+      "lookup_sql": "SELECT fe.field_id, fe.integrity, fe.sensitivity FROM field_evidence fe JOIN artifact a ON a.tenant_id = fe.tenant_id AN"
+    },
+    "unauthorized_10_ops": {
+      "status": 404,
+      "statements": 8,
+      "field_evidence_selects": 0,
+      "lookup_sql": null
+    },
+    "valid_correction_create": {
+      "status": 201,
+      "statements": 26,
+      "field_evidence_selects": 0,
+      "lookup_sql": null
+    },
+    "valid_correction_decide": {
+      "status": 200,
+      "statements": 44,
+      "field_evidence_selects": 0,
+      "lookup_sql": null
+    }
+  },
+  "evidence_summary": {
+    "processing": {
+      "state": "APPLIED",
+      "reason": null
+    },
+    "fields": 70,
+    "integrities": [
+      "untrusted"
+    ]
+  },
+  "field_ids": 70,
+  "database": "sqlite (temporary)",
+  "note": "Statement counts include BEGIN/COMMIT and every SQL statement the request issues; field_evidence_selects counts only the field lookup queries."
+}

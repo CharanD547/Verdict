@@ -26,13 +26,13 @@ from ..services import agents, sessions
 from ..services.loans import Ctx
 
 
-def _principal(db: Database, request: Any) -> Principal:
+def _principal(db: Database, request: Any, *, demo_mode: bool | None = None) -> Principal:
     header = request.headers.get("authorization", "") if request is not None else ""
     token = header.removeprefix("Bearer ").strip() if header.startswith("Bearer ") else ""
     if not token.startswith("run_"):
         raise Unauthenticated("MCP requires an agent-run token (Authorization: Bearer run_...)")
     with db.read() as conn:
-        return sessions.resolve_token(conn, token)
+        return sessions.resolve_token(conn, token, demo_mode=demo_mode)
 
 
 def _split_host_header(raw_host: str) -> tuple[str, str | None] | None:
@@ -85,21 +85,12 @@ def host_allowed(host: str, patterns: list[str]) -> bool:
     return False
 
 
-def authenticate_http(db: Database, headers: dict[str, str]) -> Principal:
+def authenticate_http(db: Database, headers: dict[str, str], *, demo_mode: bool | None = None) -> Principal:
     """Resolve and validate the run-scoped bearer credential before MCP transport sees the request."""
     class _Req:
         def __init__(self, h: dict[str, str]):
             self.headers = h
-    return _principal(db, _Req(headers))
-
-
-def http_auth_error(db: Database, headers: dict[str, str]) -> DomainError | None:
-    """Reject missing, non-run, revoked or expired credentials before the MCP session sees the request."""
-    try:
-        authenticate_http(db, headers)
-    except DomainError as exc:
-        return exc
-    return None
+    return _principal(db, _Req(headers), demo_mode=demo_mode)
 
 
 def _text(payload: dict[str, Any], is_error: bool) -> types.CallToolResult:
@@ -109,7 +100,7 @@ def _text(payload: dict[str, Any], is_error: bool) -> types.CallToolResult:
 
 def build(db: Database, settings: Settings, allowed_hosts: list[str]) -> StreamableHTTPSessionManager:
     async def list_tools(ctx, params) -> types.ListToolsResult:
-        p = _principal(db, ctx.request)
+        p = _principal(db, ctx.request, demo_mode=settings.demo_mode)
         with db.read() as conn:
             run = one(conn, "SELECT agent_kind, approved_capabilities_json FROM agent_run WHERE tenant_id = :t AND run_id = :r",
                       t=p.tenant_id, r=p.run_id)
@@ -126,7 +117,7 @@ def build(db: Database, settings: Settings, allowed_hosts: list[str]) -> Streama
 
     async def call_tool(ctx, params: types.CallToolRequestParams) -> types.CallToolResult:
         try:
-            p = _principal(db, ctx.request)
+            p = _principal(db, ctx.request, demo_mode=settings.demo_mode)
         except DomainError as exc:
             return _text({"ok": False, "code": exc.code, "message": exc.message}, True)
         meta = params.meta.model_dump() if params.meta is not None and hasattr(params.meta, "model_dump") else (params.meta or {})

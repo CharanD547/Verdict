@@ -23,8 +23,8 @@ uv run python tools/run_scenarios.py      # all scenarios → evidence/ (+ indep
 python3 tools/verify_audit.py evidence/audit-loan-demo-001.json   # stdlib-only verifier
 ```
 
-**Merged frontend + backend demo:** `uv run python tools/serve_demo.py` then open
-<http://127.0.0.1:8000/> (redirects to the original Closing Engine dossier, `/dossier/`). The earlier film remains at `/v3-performance/`. One process serves the API (`/v1`), the `frontend/`
+**Merged frontend + backend demo:** `uv run python tools/serve_demo.py --port 8030` then open
+<http://127.0.0.1:8030/> (redirects to the Verdict dossier intro, `/dossier/`). The legacy Closing Engine film remains at `/v3-performance/`. Browser verifiers run against this demo with `MORTGAGE_LENDER=http://127.0.0.1:8030`. One process serves the API (`/v1`), the `frontend/`
 pages (same origin) and an embedded worker, on a local database where Scenario A's
 closing disclosure has already been ingested and evaluated. The V3 case section reads
 its figures from the API and adds a live panel (findings, propose → approve/reject,

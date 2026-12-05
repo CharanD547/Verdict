@@ -2,13 +2,296 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from datetime import date
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class ErrorEnvelope(Strict):
+    code: str
+    message: str
+    correlation_id: str | None
+    details: dict[str, Any]
+
+
+class WorkspaceIdentity(Strict):
+    principal_id: str
+    tenant_id: str
+    organization_id: str
+    role: str
+    display_name: str
+    kind: str
+    run_id: str | None
+    loan_scope: list[str]
+    actions: list[str]
+    peer: bool
+
+
+LoanReadiness = Literal["COLLECTING", "EVALUATING", "HELD", "REVIEW_READY", "READY_FOR_EXTERNAL_REVIEW"]
+
+
+class LoanSummary(Strict):
+    loan_id: str
+    external_ref: str
+    product_type: str
+    currency: str
+    closing_date: str
+    version: int
+    readiness: LoanReadiness
+    readiness_reason: str | None
+    latest_evaluation_id: str | None
+    allowed_actions: list[str]
+    unavailable_actions: list[dict[str, Any]]
+    blocking_reasons: list[dict[str, Any]]
+    release_allowed: Literal[False]
+    demo_mode: bool
+    run_id: str
+    state_digest: str | None
+
+
+class ClosingWorkflow(Strict):
+    stage: str
+    next_action: str | None
+    actionable_by_me: bool
+
+
+class LoanDetail(LoanSummary):
+    event_cursor: int
+    snapshot_hash: str
+    snapshot: dict[str, Any]
+    versions: list[dict[str, Any]]
+    idempotent_replay: bool | None = None
+    workflow: ClosingWorkflow | None = None
+
+
+class LoanPage(Strict):
+    items: list[LoanSummary]
+    next_cursor: str | None
+    total_matching: int | None = None
+
+
+class ModelContract(Strict):
+    run_id: str
+    loan_id: str
+    deadline_at: str
+    steps_remaining: int
+    tools: list[dict[str, Any]]
+    instructions: list[str]
+    invocation_path: str
+    release_allowed: Literal[False] = False
+
+
+class ServerRecord(BaseModel):
+    model_config = ConfigDict(extra="allow", strict=True)
+
+
+ArtifactState = Literal["QUARANTINED", "PARSED", "APPLIED", "EVIDENCE_ONLY", "REJECTED"]
+
+
+class ArtifactReceipt(ServerRecord):
+    artifact_id: str
+    sha256: str
+    state: ArtifactState
+    job_id: str | None
+    duplicate: bool
+
+
+class ProcessingStatus(ServerRecord):
+    state: ArtifactState
+    reason: str | None
+
+
+class ArtifactEvidence(ServerRecord):
+    artifact_id: str
+    loan_id: str
+    kind: str
+    mime: str
+    sha256: str
+    size_bytes: int
+    processing: ProcessingStatus | None
+    fields: list[dict[str, Any]]
+    view_url: str
+    view_url_expires_in_seconds: int
+
+
+class Finding(ServerRecord):
+    rule_id: str
+    status: str
+    blocking: bool
+    summary: str
+    finding_id: str | None
+    state: str | None
+
+
+class EvaluationRecord(ServerRecord):
+    evaluation_id: str
+    loan_id: str
+    loan_version: int
+    is_current: bool
+    status: str
+    amounts: dict[str, int | None]
+    apr: dict[str, Any] | None
+    findings: list[Finding]
+    calc_receipt_id: str
+    demo_mode: bool
+    release_allowed: Literal[False]
+
+
+class CorrectionPreview(ServerRecord):
+    loan_id: str
+    expected_version: int
+    evaluation_id: str
+    suggested_ops: list[dict[str, Any]]
+    policy_preview: dict[str, Any] | None
+
+
+class ProposalRecord(ServerRecord):
+    proposal_id: str
+    loan_id: str
+    action_type: str
+    status: str
+    expected_version: int
+    evaluation_id: str
+    intent_hash: str
+    decision: dict[str, Any] | None
+    release_allowed: Literal[False]
+
+
+class AuditReceipt(ServerRecord):
+    event_id: str
+    chain_id: str
+    seq: int
+    event_type: str
+    event_hash: str
+    prev_hash: str
+    occurred_at_utc: str
+
+
+class AuditVerification(ServerRecord):
+    valid: bool
+    checked: int
+    first_bad_seq: int | None
+    reason: str | None
+
+
+class InvocationReceipt(ServerRecord):
+    status: Literal["SUCCEEDED", "REFUSED", "DENIED", "STALE", "FAILED"]
+    invocation_id: str | None = None
+    tool: str | None = None
+    error_code: str | None = None
+    result: dict[str, Any] | None = None
+    receipt_source: Literal["DOMAIN_COMMIT"] | None = None
+    reconciliation: dict[str, Any] | None = None
+    replayed: bool | None = None
+
+
+class DecisionReceipt(ServerRecord):
+    decision_id: str
+    proposal_id: str
+    proposal_status: str
+    loan_id: str
+    loan_version: int
+    audit_receipt: AuditReceipt
+    release_allowed: Literal[False]
+
+
+class DashboardRecord(ServerRecord):
+    loan_count: int
+    by_readiness: dict[str, int]
+    held_count: int
+    review_ready_count: int
+    open_blocking_finding_count: int
+    total_cure_shortfall_minor: int
+    has_more_loans: bool
+    detail_window: dict[str, int]
+    release_allowed: Literal[False]
+
+
+class PortfolioPage(ServerRecord):
+    items: list[dict[str, Any]]
+    next_cursor: str | None
+    has_more_loans: bool
+    release_allowed: Literal[False]
+
+
+class QueuePage(PortfolioPage):
+    counts_scope: Literal["page"]
+    counts: dict[str, Any]
+
+
+class AuditPage(ServerRecord):
+    items: list[dict[str, Any]]
+    next_cursor: int | None
+    integrity_note: str
+
+
+MinorAmount = Annotated[int, Field(ge=0, le=999_999_999_999)]
+DecimalRate = Annotated[str, Field(pattern=r"^[0-9]{1,3}(\.[0-9]{1,8})?$")]
+
+
+class LoanTerms(Strict):
+    closing_date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    principal_minor: MinorAmount = Field(gt=0)
+    note_rate_pct: DecimalRate
+    payment_minor: MinorAmount = Field(gt=0)
+    term_months: int = Field(ge=1, le=600)
+
+    @field_validator("closing_date")
+    @classmethod
+    def valid_date(cls, value: str) -> str:
+        return date.fromisoformat(value).isoformat()
+
+
+class EstimateFee(Strict):
+    fee_key: str = Field(pattern=r"^[a-z0-9_]{1,70}$")
+    label: str = Field(min_length=1, max_length=100)
+    section: str = Field(min_length=1, max_length=20)
+    amount_minor: MinorAmount
+    tolerance_category: str
+    payer: str
+    provider_choice: str
+    finance_charge: bool
+
+
+class EstimateDisclosure(Strict):
+    apr_pct: DecimalRate
+    finance_charge_minor: MinorAmount
+    amount_financed_minor: MinorAmount
+
+
+class LoanEstimate(Strict):
+    revision: int = Field(ge=1, le=999)
+    issued_on: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    fees: list[EstimateFee] = Field(min_length=1, max_length=80)
+    disclosed: EstimateDisclosure
+
+    @field_validator("issued_on")
+    @classmethod
+    def valid_date(cls, value: str) -> str:
+        return date.fromisoformat(value).isoformat()
+
+
+class LoanCreate(Strict):
+    external_ref: str = Field(pattern=r"^SYN-[A-Z0-9-]{1,54}$")
+    terms: LoanTerms
+    loan_estimate: LoanEstimate | None = None
+
+
+class LoanDraftUpdate(Strict):
+    expected_version: int = Field(ge=1)
+    terms: LoanTerms | None = None
+    loan_estimate: LoanEstimate | None = None
+
+    @model_validator(mode="after")
+    def require_update(self) -> "LoanDraftUpdate":
+        if self.terms is None and self.loan_estimate is None:
+            raise ValueError("provide terms or a Loan Estimate to update")
+        return self
 
 
 class EvaluationRequest(Strict):

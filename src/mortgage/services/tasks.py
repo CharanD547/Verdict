@@ -31,7 +31,21 @@ DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MAX_TTL = 14 * 24 * 3600
 
 
-def create_task(ctx: Ctx, loan_id: str, body: dict[str, Any]) -> dict[str, Any]:
+def create_task(ctx: Ctx, loan_id: str, body: dict[str, Any], idem_key: str | None = None) -> dict[str, Any]:
+    authorize_loan(ctx.principal, "task.create", loan_id)
+    request_hash = domain_hash(DOMAIN_REQUEST, {"route": "tasks.create", "loan_id": loan_id, "body": body}) if idem_key else None
+    with ctx.db.tx() as conn:
+        if idem_key:
+            prior = idempotency.lookup(conn, ctx, idem_key, request_hash)
+            if prior:
+                return prior[1]
+        result = create_request(conn, ctx, loan_id, body)
+        if idem_key:
+            idempotency.store(conn, ctx, idem_key, "tasks.create", request_hash, 201, result)
+        return result
+
+
+def create_request(conn, ctx: Ctx, loan_id: str, body: dict[str, Any], *, invited_fee_key: str | None = None) -> dict:
     authorize_loan(ctx.principal, "task.create", loan_id)
     kind = body.get("kind")
     assignee = body.get("assignee_principal_id")
@@ -40,50 +54,59 @@ def create_task(ctx: Ctx, loan_id: str, body: dict[str, Any]) -> dict[str, Any]:
         raise Invalid(f"kind must be one of {sorted(PERMITTED_FIELDS)} and assignee_principal_id is required")
     if not isinstance(ttl, int) or not 60 <= ttl <= MAX_TTL:
         raise Invalid("expires_in_seconds must be 60..1209600")
-    with ctx.db.tx() as conn:
-        quotas.lock_tenant(conn, ctx.tenant_id)
-        loan = lock_loan(conn, ctx.db, ctx.tenant_id, loan_id)
-        member = one(conn, "SELECT role FROM membership WHERE tenant_id = :t AND principal_id = :p AND active = 1", t=ctx.tenant_id, p=assignee)
-        if member is None or member["role"] != TASK_KIND_ROLE[kind]:
-            raise Invalid(f"assignee must be an active {TASK_KIND_ROLE[kind]} in this tenant", code="INVALID_ASSIGNEE")
-        finding_id = body.get("finding_id")
-        if finding_id is not None:
-            f = one(conn, "SELECT state FROM finding WHERE tenant_id = :t AND finding_id = :f AND loan_id = :l", t=ctx.tenant_id, f=finding_id, l=loan_id)
-            if f is None:
-                raise NotFound("finding not found")
-            if f["state"] == "OPEN":
-                execute(conn, "UPDATE finding SET state = 'EVIDENCE_REQUESTED', updated_at = :n WHERE tenant_id = :t AND finding_id = :f",
-                        n=clock.iso(), t=ctx.tenant_id, f=finding_id)
-        quotas.check(conn, ctx.settings, ctx.tenant_id, "task")
-        task_id = new_id("task")
-        now = clock.now()
-        insert(conn, "task", {
-            "tenant_id": ctx.tenant_id, "task_id": task_id, "loan_id": loan_id, "kind": kind, "assignee_principal_id": assignee,
-            "permitted_fields_json": dumps(sorted(PERMITTED_FIELDS[kind])), "finding_id": finding_id,
-            "expected_version": loan["current_version"],
-            "instructions": str(body.get("instructions", ""))[:1000], "state": "CREATED",
-            "expires_at": clock.iso(now + timedelta(seconds=ttl)), "created_by": ctx.principal.principal_id,
-            "created_at": clock.iso(now), "updated_at": clock.iso(now),
-        })
-        for ev in ("task.created", "task.invited"):
-            env = audit.append(conn, ctx.db, tenant_id=ctx.tenant_id, loan_id=loan_id, event_type=ev, actor_ref=ctx.principal.ref(),
-                               correlation_id=ctx.correlation_id, details={"task_id": task_id, "kind": kind, "assignee": assignee,
-                                                                           "invitation": "SIMULATED (no message sent)" if ev == "task.invited" else None})
-            events.emit(conn, ctx.db, tenant_id=ctx.tenant_id, loan_id=loan_id, event_type=ev, loan_version=loan["current_version"],
-                        actor_ref=ctx.principal.ref(), correlation_id=ctx.correlation_id, causation_id=env["event_id"], payload={"task_id": task_id})
-        execute(conn, "UPDATE task SET state = 'INVITED' WHERE tenant_id = :t AND task_id = :k", t=ctx.tenant_id, k=task_id)
-        return _view(conn, ctx.tenant_id, task_id, peer=False)
+    quotas.lock_tenant(conn, ctx.tenant_id)
+    loan = lock_loan(conn, ctx.db, ctx.tenant_id, loan_id)
+    member = one(conn, "SELECT role, task_scope_id FROM membership WHERE tenant_id = :t AND principal_id = :p AND active = 1", t=ctx.tenant_id, p=assignee)
+    if member is None or member["role"] != TASK_KIND_ROLE[kind] or member["task_scope_id"] is not None:
+        raise Invalid(f"assignee must be an active {TASK_KIND_ROLE[kind]} in this tenant", code="INVALID_ASSIGNEE")
+    if invited_fee_key is not None:
+        snapshot = get_version(conn, ctx.tenant_id, loan_id, loan["current_version"])["snapshot"]
+        fees = ((snapshot.get("disclosures") or {}).get("cd") or {}).get("fees", [])
+        if invited_fee_key not in {fee["fee_key"] for fee in fees}:
+            raise Invalid("the selected fee is unavailable on this disclosure", code="INVALID_TASK_FEE")
+    finding_id = body.get("finding_id")
+    if finding_id is not None:
+        f = one(conn, "SELECT state FROM finding WHERE tenant_id = :t AND finding_id = :f AND loan_id = :l", t=ctx.tenant_id, f=finding_id, l=loan_id)
+        if f is None:
+            raise NotFound("finding not found")
+        if f["state"] == "OPEN":
+            execute(conn, "UPDATE finding SET state = 'EVIDENCE_REQUESTED', updated_at = :n WHERE tenant_id = :t AND finding_id = :f",
+                    n=clock.iso(), t=ctx.tenant_id, f=finding_id)
+    quotas.check(conn, ctx.settings, ctx.tenant_id, "task")
+    task_id = new_id("task")
+    now = clock.now()
+    insert(conn, "task", {
+        "tenant_id": ctx.tenant_id, "task_id": task_id, "loan_id": loan_id, "kind": kind, "assignee_principal_id": assignee,
+        "permitted_fields_json": dumps(sorted(PERMITTED_FIELDS[kind])), "finding_id": finding_id,
+        "expected_version": loan["current_version"],
+        "instructions": str(body.get("instructions", ""))[:1000], "state": "CREATED",
+        "expires_at": clock.iso(now + timedelta(seconds=ttl)), "created_by": ctx.principal.principal_id,
+        "invited_fee_key": invited_fee_key,
+        "created_at": clock.iso(now), "updated_at": clock.iso(now),
+    })
+    for ev in ("task.created", "task.invited"):
+        env = audit.append(conn, ctx.db, tenant_id=ctx.tenant_id, loan_id=loan_id, event_type=ev, actor_ref=ctx.principal.ref(),
+                           correlation_id=ctx.correlation_id, details={"task_id": task_id, "kind": kind, "assignee": assignee,
+                                                                       "invitation": "SIMULATED (no message sent)" if ev == "task.invited" else None})
+        events.emit(conn, ctx.db, tenant_id=ctx.tenant_id, loan_id=loan_id, event_type=ev, loan_version=loan["current_version"],
+                    actor_ref=ctx.principal.ref(), correlation_id=ctx.correlation_id, causation_id=env["event_id"], payload={"task_id": task_id})
+    execute(conn, "UPDATE task SET state = 'INVITED' WHERE tenant_id = :t AND task_id = :k", t=ctx.tenant_id, k=task_id)
+    return _view(conn, ctx.tenant_id, task_id, peer=False)
 
 
-def _view(conn, tenant_id: str, task_id: str, *, peer: bool) -> dict[str, Any]:
+def _view(conn, tenant_id: str, task_id: str, *, peer: bool, restricted: bool = False) -> dict[str, Any]:
     t = one(conn, "SELECT * FROM task WHERE tenant_id = :t AND task_id = :k", t=tenant_id, k=task_id)
-    loan = one(conn, "SELECT external_ref FROM loan WHERE tenant_id = :t AND loan_id = :l", t=tenant_id, l=t["loan_id"])
+    loan = None if restricted else one(conn, "SELECT external_ref FROM loan WHERE tenant_id = :t AND loan_id = :l", t=tenant_id, l=t["loan_id"])
     state = "EXPIRED" if t["state"] in ("CREATED", "INVITED") and clock.iso() > t["expires_at"] else t["state"]
     view = {
         "task_id": t["task_id"], "kind": t["kind"], "state": state, "permitted_fields": loads(t["permitted_fields_json"]),
-        "instructions": t["instructions"], "expires_at": t["expires_at"], "loan_ref": loan["external_ref"],
+        "instructions": t["instructions"], "expires_at": t["expires_at"],
         "simulated_counterparty": True,
     }
+    if loan is not None:
+        view["loan_ref"] = loan["external_ref"]
+    if restricted and t["invited_fee_key"] is not None:
+        view["requested_fee_key"] = t["invited_fee_key"]
     if not peer:
         view.update({"loan_id": t["loan_id"], "assignee_principal_id": t["assignee_principal_id"], "finding_id": t["finding_id"]})
     return view
@@ -92,10 +115,12 @@ def _view(conn, tenant_id: str, task_id: str, *, peer: bool) -> dict[str, Any]:
 PEER_ROLES = ("title_peer", "insurance_peer")
 
 
-def peer_may_access(conn, principal, assignee_principal_id: str) -> bool:
+def peer_may_access(conn, principal, assignee_principal_id: str, *, task_id: str | None = None) -> bool:
     """A counterparty task belongs to the assignee's organization: its people and its agents, same peer role only."""
     if principal.role not in PEER_ROLES:
         return False
+    if principal.task_scope_id is not None:
+        return task_id == principal.task_scope_id and assignee_principal_id == principal.principal_id
     if assignee_principal_id == principal.principal_id:
         return True
     m = one(conn, "SELECT role, organization_id FROM membership WHERE tenant_id = :t AND principal_id = :p AND active = 1",
@@ -109,10 +134,10 @@ def get_task(ctx: Ctx, task_id: str) -> dict[str, Any]:
         if t is None:
             raise NotFound("task not found")
         if ctx.principal.role in PEER_ROLES:
-            if not peer_may_access(conn, ctx.principal, t["assignee_principal_id"]):
+            if not peer_may_access(conn, ctx.principal, t["assignee_principal_id"], task_id=task_id):
                 raise NotFound("task not found")
             authorize(ctx.principal, "task.read_assigned")
-            return _view(conn, ctx.tenant_id, task_id, peer=True)
+            return _view(conn, ctx.tenant_id, task_id, peer=True, restricted=ctx.principal.task_scope_id is not None)
         authorize_loan(ctx.principal, "task.read_any", t["loan_id"])
         return _view(conn, ctx.tenant_id, task_id, peer=False)
 
@@ -164,13 +189,15 @@ def submit(ctx: Ctx, task_id: str, body: dict[str, Any], idem_key: str | None) -
                 return prior
         head = one(conn, "SELECT loan_id, assignee_principal_id FROM task WHERE tenant_id = :t AND task_id = :k",
                    t=ctx.tenant_id, k=task_id)
-        if head is None or not peer_may_access(conn, ctx.principal, head["assignee_principal_id"]):
+        if head is None or not peer_may_access(conn, ctx.principal, head["assignee_principal_id"], task_id=task_id):
             raise NotFound("task not found")
         loan = lock_loan(conn, ctx.db, ctx.tenant_id, head["loan_id"])
         t = one(conn, "SELECT * FROM task WHERE tenant_id = :t AND task_id = :k" + ctx.db.for_update(), t=ctx.tenant_id, k=task_id)
         if t["state"] != "INVITED":
             raise Conflict(f"task is {t['state']}; duplicate or late submission ignored", code="TASK_NOT_OPEN", details={"state": t["state"]})
         fields = _schema_check(t["kind"], body.get("fields"))
+        if t["invited_fee_key"] is not None and fields.get("fee_key") != t["invited_fee_key"]:
+            raise Invalid("submit evidence for the fee named on this request", code="EVIDENCE_SCOPE")
         now = clock.iso()
         if now > t["expires_at"]:
             execute(conn, "UPDATE task SET state = 'EXPIRED', updated_at = :n WHERE tenant_id = :t AND task_id = :k", n=now, t=ctx.tenant_id, k=task_id)
@@ -213,6 +240,8 @@ def submit(ctx: Ctx, task_id: str, body: dict[str, Any], idem_key: str | None) -
                             payload={"task_id": task_id, "submission_id": sub_id})
             response = {"submission_id": sub_id, "task_id": task_id, "state": state, "reasons": reasons,
                         "evidence_applied_to_version": applied_version, "committed_state_changed": False}
+            if ctx.principal.task_scope_id is not None:
+                response.pop("evidence_applied_to_version")
             if idem_key:
                 idempotency.store(conn, ctx, idem_key, "tasks.submit", req_hash, 201, response)
             return 201, response

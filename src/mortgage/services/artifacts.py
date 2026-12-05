@@ -16,7 +16,6 @@ import os
 import re
 import subprocess
 import sys
-from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -24,15 +23,16 @@ from typing import Any
 
 from sqlalchemy import Connection
 
-from ..arbiter.types import Fee, InputError, require_decimal, require_minor
+from ..arbiter.types import InputError, normalize_disclosure
 from ..canonical import sha256_bytes
 from ..db import all_rows, clock, dumps, execute, insert, loads, new_id, one
-from ..errors import Forbidden, Invalid, NotFound
+from ..errors import Conflict, Forbidden, Invalid, NotFound
 from ..policy.firewall import authorize_loan
 from . import audit, events, quotas
 from .loans import (
     DISCLOSURE_HOLD,
     Ctx,
+    get_loan_row,
     get_version,
     latest_disclosure,
     lock_loan,
@@ -180,6 +180,12 @@ def upload(ctx: Ctx, store: ObjectStore, loan_id: str, body: dict[str, Any]) -> 
     except (binascii.Error, ValueError) as exc:
         raise Invalid("content_base64 is not valid base64", code="ARTIFACT_MALFORMED") from exc
     screen(data, mime, ctx.settings.max_artifact_bytes)
+    if kind == "closing_disclosure" and not ctx.settings.demo_mode:
+        with ctx.db.read() as conn:
+            loan = get_loan_row(conn, ctx.tenant_id, loan_id)
+            baseline = get_version(conn, ctx.tenant_id, loan_id, loan["current_version"])["snapshot"]["disclosures"].get("le")
+            if baseline is None:
+                raise Conflict("enter the Loan Estimate before uploading a Closing Disclosure", code="ESTIMATE_REQUIRED")
     digest, key = store.put(data)
     with ctx.db.tx() as conn:
         quotas.lock_tenant(conn, ctx.tenant_id)
@@ -221,36 +227,6 @@ def upload(ctx: Ctx, store: ObjectStore, loan_id: str, body: dict[str, Any]) -> 
 
 class PermanentIngestError(Exception):
     pass
-
-
-def _typed_disclosure(cd: Any) -> dict[str, Any]:
-    if not isinstance(cd, dict) or not isinstance(cd.get("fees"), list) or not isinstance(cd.get("disclosed"), dict):
-        raise InputError("closing disclosure requires fees and disclosed terms")
-    fees = []
-    for raw in cd["fees"]:
-        if not isinstance(raw, dict) or any(
-            raw.get(key) is not None and not isinstance(raw[key], str)
-            for key in ("tolerance_category", "payer", "provider_choice", "label", "section")
-        ):
-            raise InputError("invalid fee field type")
-        fees.append(asdict(Fee.from_dict(raw)))
-    if len({fee["fee_key"] for fee in fees}) != len(fees):
-        raise InputError("duplicate fee key")
-    disclosed = {}
-    for key in ("apr_pct", "finance_charge_minor", "amount_financed_minor"):
-        value = cd["disclosed"].get(key)
-        if value is not None:
-            if key == "apr_pct":
-                require_decimal(value, key)
-            else:
-                require_minor(value, key)
-            disclosed[key] = value
-    result = {"fees": fees, "disclosed": disclosed}
-    if cd.get("revision") is not None:
-        result["revision"] = require_minor(cd["revision"], "revision")
-    if isinstance(cd.get("issued_on"), str):
-        result["issued_on"] = cd["issued_on"]
-    return result
 
 
 def _field(ctx_tenant: str, artifact_id: str, pointer: str, value: Any, *, sensitivity: str,
@@ -316,7 +292,7 @@ def ingest(ctx: Ctx, store: ObjectStore, artifact_id: str) -> dict[str, Any]:
             state = "REJECTED"
         elif art["kind"] == "closing_disclosure":
             try:
-                cd = _typed_disclosure(obj.get("closing_disclosure"))
+                cd = normalize_disclosure(obj.get("closing_disclosure"))
                 extracted = {"/loan_external_ref": obj["loan_external_ref"]}
                 for k in ("revision", "issued_on"):
                     if k in cd:

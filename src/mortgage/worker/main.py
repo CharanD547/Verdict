@@ -45,6 +45,7 @@ class Worker:
                  worker_id: str | None = None, lease_seconds: int = 30) -> None:
         self.db = db
         self.settings = settings
+        self.tenant_mode = "demo" if settings.demo_mode else "workspace"
         self.store = artifacts.open_store(settings)
         self.worker_id = worker_id or f"{socket.gethostname()}-{new_id('w')}"
         self.lease_seconds = lease_seconds
@@ -64,8 +65,13 @@ class Worker:
             now_dt = clock.now()
             now = clock.iso(now_dt)
             lease = clock.iso(now_dt + timedelta(seconds=self.lease_seconds))
-            cands = all_rows(conn, """SELECT job_id FROM job WHERE (state = 'QUEUED' AND run_after <= :now)
-                                      OR (state = 'RUNNING' AND lease_expires_at < :now) ORDER BY created_at LIMIT 5""" + lock, now=now)
+            cands = all_rows(conn, """SELECT job_id FROM job WHERE
+                                      ((state = 'QUEUED' AND run_after <= :now)
+                                      OR (state = 'RUNNING' AND lease_expires_at < :now))
+                                      AND EXISTS (SELECT 1 FROM tenant t WHERE t.tenant_id = job.tenant_id
+                                                  AND t.operation_mode = :mode)
+                                      ORDER BY created_at LIMIT 5""" + lock,
+                             now=now, mode=self.tenant_mode)
             for c in cands:
                 n = execute(conn, """UPDATE job SET state = 'RUNNING', lease_owner = :w, lease_expires_at = :lease, attempt = attempt + 1,
                                      updated_at = :now WHERE job_id = :j AND ((state = 'QUEUED' AND run_after <= :now)
@@ -152,7 +158,9 @@ class Worker:
         with self.db.tx() as conn:
             lock = "" if self.db.is_sqlite else " FOR UPDATE SKIP LOCKED"
             row = one(conn, """SELECT * FROM outbox WHERE state = 'PENDING' AND claim_token IS NULL
-                AND (run_after IS NULL OR run_after <= :now) ORDER BY created_at, outbox_id LIMIT 1""" + lock, now=now)
+                AND (run_after IS NULL OR run_after <= :now)
+                AND EXISTS (SELECT 1 FROM tenant t WHERE t.tenant_id = outbox.tenant_id AND t.operation_mode = :mode)
+                ORDER BY created_at, outbox_id LIMIT 1""" + lock, now=now, mode=self.tenant_mode)
             if row is None:
                 return None
             lease = clock.iso(clock.now() + timedelta(seconds=self.lease_seconds))
@@ -184,7 +192,8 @@ class Worker:
     def _recover_deliveries(self, limit: int) -> None:
         with self.db.read() as conn:
             expired = all_rows(conn, """SELECT * FROM outbox WHERE state = 'PENDING' AND claim_expires_at < :now
-                ORDER BY claim_expires_at LIMIT :n""", now=clock.iso(), n=limit)
+                AND EXISTS (SELECT 1 FROM tenant t WHERE t.tenant_id = outbox.tenant_id AND t.operation_mode = :mode)
+                ORDER BY claim_expires_at LIMIT :n""", now=clock.iso(), n=limit, mode=self.tenant_mode)
         for row in expired:
             self._finish_delivery(row, "UNCERTAIN", error="delivery claim expired before outcome was recorded")
 
@@ -223,7 +232,9 @@ class Worker:
         """Resolve UNCERTAIN deliveries by provider readback. Never re-sends."""
         fixed = 0
         with self.db.read() as conn:
-            rows = all_rows(conn, "SELECT * FROM outbox WHERE state = 'UNCERTAIN' ORDER BY updated_at, outbox_id LIMIT :n", n=limit)
+            rows = all_rows(conn, """SELECT * FROM outbox WHERE state = 'UNCERTAIN'
+                AND EXISTS (SELECT 1 FROM tenant t WHERE t.tenant_id = outbox.tenant_id AND t.operation_mode = :mode)
+                ORDER BY updated_at, outbox_id LIMIT :n""", n=limit, mode=self.tenant_mode)
         for r in rows:
             adapter = self.adapters.get(r["destination"])
             try:
@@ -249,10 +260,12 @@ class Worker:
         now = clock.iso()
         counts = {"proposals": 0, "tasks": 0}
         with self.db.read() as conn:
-            proposals = all_rows(conn, "SELECT * FROM proposal WHERE status = 'PENDING_REVIEW' AND expires_at < :n ORDER BY expires_at LIMIT :l",
-                                 n=now, l=limit)
-            tasks = all_rows(conn, "SELECT * FROM task WHERE state IN ('CREATED', 'INVITED') AND expires_at < :n ORDER BY expires_at LIMIT :l",
-                             n=now, l=limit)
+            proposals = all_rows(conn, """SELECT * FROM proposal WHERE status = 'PENDING_REVIEW' AND expires_at < :n
+                AND EXISTS (SELECT 1 FROM tenant t WHERE t.tenant_id = proposal.tenant_id AND t.operation_mode = :mode)
+                ORDER BY expires_at LIMIT :l""", n=now, l=limit, mode=self.tenant_mode)
+            tasks = all_rows(conn, """SELECT * FROM task WHERE state IN ('CREATED', 'INVITED') AND expires_at < :n
+                AND EXISTS (SELECT 1 FROM tenant t WHERE t.tenant_id = task.tenant_id AND t.operation_mode = :mode)
+                ORDER BY expires_at LIMIT :l""", n=now, l=limit, mode=self.tenant_mode)
         for p in proposals:
             with self.db.tx() as conn:
                 tx_now = clock.iso()
@@ -293,8 +306,10 @@ class Worker:
         and lease acquisition) so a concurrent run creation, lease acquisition or sibling sweeper cannot
         race retirement. Loan versions, evaluations, decisions and the audit chain are immutable and stay.
         """
-        now = clock.iso()
         counts = {"ended": 0, "kept_live": 0}
+        if self.tenant_mode != "demo":
+            return counts
+        now = clock.iso()
         with self.db.read() as conn:
             due = all_rows(conn, """SELECT session_id, tenant_id FROM demo_session WHERE expires_at < :n AND ended_at IS NULL
                                     ORDER BY expires_at LIMIT :l""", n=now, l=limit)
@@ -436,8 +451,6 @@ def main(argv: list[str] | None = None) -> None:  # pragma: no cover - process e
     args = ap.parse_args(argv)
     configure_logging()
     settings = Settings.from_env()
-    if not settings.demo_mode:
-        raise SystemExit("The synthetic worker requires DEMO_MODE=true.")
     db = Database(settings.database_url)
     if args.check:
         health = worker_health(db)

@@ -91,7 +91,9 @@ def run_evaluation(conn: Connection, ctx: Ctx, loan_id: str, expected_version: i
 
 
 def get_evaluation(conn: Connection, tenant_id: str, evaluation_id: str) -> dict[str, Any]:
-    row = one(conn, "SELECT * FROM evaluation WHERE tenant_id = :t AND evaluation_id = :e", t=tenant_id, e=evaluation_id)
+    row = one(conn, """SELECT e.*, t.operation_mode FROM evaluation e
+                      JOIN tenant t ON t.tenant_id = e.tenant_id WHERE e.tenant_id = :t AND e.evaluation_id = :e""",
+              t=tenant_id, e=evaluation_id)
     if row is None:
         raise NotFound("evaluation not found")
     result = loads(row["result_json"])
@@ -122,7 +124,7 @@ def get_evaluation(conn: Connection, tenant_id: str, evaluation_id: str) -> dict
         "findings": findings,
         "allowed_actions": result["recommended_actions"] if is_current else [],
         "release_allowed": False,
-        "demo_mode": True,
+        "demo_mode": row["operation_mode"] == "demo",
         "inputs_hash": row["inputs_hash"],
         "result_hash": row["result_hash"],
         "calc_receipt_id": calc_receipt_id(row["result_hash"]),

@@ -7,7 +7,7 @@ strings at the boundary. Floats are never accepted.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from decimal import Decimal, InvalidOperation
 from enum import StrEnum
 from typing import Any
@@ -101,6 +101,36 @@ class Fee:
         if self.provider_choice is None:
             missing.append("provider_choice")
         return missing
+
+
+def normalize_disclosure(cd: Any) -> dict[str, Any]:
+    if not isinstance(cd, dict) or not isinstance(cd.get("fees"), list) or not isinstance(cd.get("disclosed"), dict):
+        raise InputError("disclosure requires fees and disclosed terms")
+    fees = []
+    for raw in cd["fees"]:
+        if not isinstance(raw, dict) or any(
+            raw.get(key) is not None and not isinstance(raw[key], str)
+            for key in ("tolerance_category", "payer", "provider_choice", "label", "section")
+        ):
+            raise InputError("invalid fee field type")
+        fees.append(asdict(Fee.from_dict(raw)))
+    if len({fee["fee_key"] for fee in fees}) != len(fees):
+        raise InputError("duplicate fee key")
+    disclosed = {}
+    for key in ("apr_pct", "finance_charge_minor", "amount_financed_minor"):
+        value = cd["disclosed"].get(key)
+        if value is not None:
+            if key == "apr_pct":
+                require_decimal(value, key)
+            else:
+                require_minor(value, key)
+            disclosed[key] = value
+    result = {"fees": fees, "disclosed": disclosed}
+    if cd.get("revision") is not None:
+        result["revision"] = require_minor(cd["revision"], "revision")
+    if isinstance(cd.get("issued_on"), str):
+        result["issued_on"] = cd["issued_on"]
+    return result
 
 
 @dataclass(frozen=True)

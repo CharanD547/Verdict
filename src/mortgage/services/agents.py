@@ -23,16 +23,15 @@ from datetime import timedelta
 from typing import Any
 
 from .. import gateway
-from ..canonical import DOMAIN_REQUEST, domain_hash
+from ..canonical import DOMAIN_REQUEST, CanonicalizationError, domain_hash
 from ..db import all_rows, clock, dumps, execute, insert, loads, new_id, one
 from ..errors import Conflict, DomainError, Forbidden, Invalid, NotFound
-from ..policy.firewall import Principal, authorize, authorize_loan
+from ..policy.firewall import Principal, authorize, authorize_loan, role_allows
 from . import audit, events, quotas
 from .loans import Ctx, get_loan_row, lock_loan
-from .sessions import issue_token, revoke_run_tokens
+from .sessions import RUN_AUTHORIZER_ROLES, issue_token, revoke_run_tokens, verify_delegation, verify_workspace_credential
 
 TERMINAL = {"COMPLETED", "FAILED", "CANCELLED", "BLOCKED", "STALE"}
-AGENT_KIND_AUTHORIZER = {"closing_coordinator": "closer", "external_mcp": "closer", "title_escrow": "title_peer", "hazard_insurance": "insurance_peer"}
 AGENT_KIND_SERVICE_ROLE = {"closing_coordinator": "agent", "external_mcp": "agent", "title_escrow": "title_peer", "hazard_insurance": "insurance_peer"}
 MAX_STEPS_LIMIT = 60
 MAX_DURATION_LIMIT = 3600
@@ -100,9 +99,9 @@ def create_run(ctx: Ctx, body: dict[str, Any]) -> dict[str, Any]:
     p = ctx.principal
     authorize(p, "agent.run")
     kind = body.get("agent_kind")
-    if kind not in AGENT_KIND_AUTHORIZER:
-        raise Invalid(f"agent_kind must be one of {sorted(AGENT_KIND_AUTHORIZER)}")
-    if p.role != AGENT_KIND_AUTHORIZER[kind]:
+    if kind not in RUN_AUTHORIZER_ROLES:
+        raise Invalid(f"agent_kind must be one of {sorted(RUN_AUTHORIZER_ROLES)}")
+    if p.role != RUN_AUTHORIZER_ROLES[kind]:
         raise Forbidden(f"role '{p.role}' may not authorize a {kind} agent", code="AGENT_KIND_NOT_PERMITTED")
     loan_id = body.get("loan_id")
     if kind in ("closing_coordinator", "external_mcp"):
@@ -126,12 +125,20 @@ def create_run(ctx: Ctx, body: dict[str, Any]) -> dict[str, Any]:
     if not 1 <= max_steps <= MAX_STEPS_LIMIT or not 30 <= max_duration <= MAX_DURATION_LIMIT:
         raise Invalid(f"max_steps must be 1..{MAX_STEPS_LIMIT} and max_duration_seconds 30..{MAX_DURATION_LIMIT}")
     inference = _clean_inference(body.get("inference"))
+    if inference.get("mode") == "external_model":
+        required = {"get_loan_summary", "list_open_findings", "get_evidence_field",
+                    "preview_financial_correction", "create_correction_proposal"}
+        if not loan_id or not required.issubset(requested):
+            raise Invalid("external_model mode requires a loan and the closing model capabilities", code="MODEL_CAPABILITIES_REQUIRED")
     network = str(body.get("network_name") or "")[:120]
     if not network:
         raise Invalid("network_name is required")
     now = clock.now()
     deadline = clock.iso(now + timedelta(seconds=max_duration))
     with ctx.db.tx() as conn:
+        if not ctx.settings.demo_mode:
+            verify_delegation(conn, ctx.tenant_id, {"authorized_by": p.principal_id, "authority_token_hash": p.credential_digest,
+                                                  "loan_id": loan_id, "agent_kind": kind}, lock=True)
         quotas.lock_tenant(conn, ctx.tenant_id)
         version = None
         if loan_id:
@@ -156,6 +163,7 @@ def create_run(ctx: Ctx, body: dict[str, Any]) -> dict[str, Any]:
             "inference_json": dumps(inference), "state": "CREATED", "state_reason": None, "loan_version_at_start": version,
             "max_steps": max_steps, "steps_used": 0, "deadline_at": deadline, "correlation_id": ctx.correlation_id,
             "outcome_json": None, "created_at": clock.iso(now), "updated_at": clock.iso(now),
+            "authority_token_hash": p.credential_digest,
         })
         execute(conn, "UPDATE agent_run SET state = 'AUTHORIZED', updated_at = :n WHERE tenant_id = :t AND run_id = :r", n=clock.iso(), t=ctx.tenant_id, r=run_id)
         _audit(conn, ctx, loan_id, "agent.run.authorized", {"run_id": run_id, "agent_kind": kind, "network": network,
@@ -174,6 +182,29 @@ def get_run(ctx: Ctx, run_id: str) -> dict[str, Any]:
         if not _can_view(conn, ctx.principal, view):
             raise NotFound("agent run not found")
         return view
+
+
+def model_contract(ctx: Ctx, run_id: str) -> dict[str, Any]:
+    run = get_run(ctx, run_id)
+    if run["inference"].get("mode") != "external_model" or not run["loan_id"]:
+        raise Conflict("a loan-scoped external_model run is required", code="MODEL_MODE_REQUIRED")
+    approved = set(run["approved_capabilities"])
+    return {
+        "run_id": run_id,
+        "loan_id": run["loan_id"],
+        "deadline_at": run["deadline_at"],
+        "steps_remaining": 0 if run["terminal"] else max(0, run["max_steps"] - run["steps_used"]),
+        "tools": [cap.describe() for cap in gateway.capabilities_for(run["agent_kind"]) if cap.name in approved],
+        "instructions": [
+            "Read the authorized loan, findings and supporting evidence before drafting.",
+            "Explain financial results using the deterministic receipts, without independently calculating authoritative amounts.",
+            "Use preview_financial_correction and its exact expected_version, evaluation_id and suggested_ops.",
+            "Use one stable Idempotency-Key for each write and stop if the outcome is uncertain.",
+            "Stop after creating a correction proposal. A separate human must approve.",
+        ],
+        "invocation_path": f"/v1/agent-runs/{run_id}/invocations",
+        "release_allowed": False,
+    }
 
 
 def list_runs(ctx: Ctx, loan_id: str | None) -> dict[str, Any]:
@@ -224,8 +255,12 @@ class _RunGuardedDatabase:
     run and refuses once the run has ended, so a cancel either precedes a write entirely or
     follows its commit; a write can never commit after the run was cancelled."""
 
-    def __init__(self, db, tenant_id: str, run_id: str, fence: Any = None) -> None:
+    def __init__(self, db, tenant_id: str, run_id: str, fence: Any = None, *, demo_mode: bool,
+                 write: bool, closing_operation: str | None) -> None:
         self._db, self._tenant_id, self._run_id, self._fence = db, tenant_id, run_id, fence
+        self._demo_mode = demo_mode
+        self._write = write
+        self._closing_operation = closing_operation
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._db, name)
@@ -233,14 +268,27 @@ class _RunGuardedDatabase:
     @contextmanager
     def tx(self) -> Iterator[Any]:
         with self._db.tx() as conn:
-            row = one(conn, "SELECT state FROM agent_run WHERE tenant_id = :t AND run_id = :r" + self._db.for_update(),
+            row = one(conn, "SELECT * FROM agent_run WHERE tenant_id = :t AND run_id = :r" + self._db.for_update(),
                       t=self._tenant_id, r=self._run_id)
             if self._fence is not None:
                 self._fence.check(conn)
             if row is None or row["state"] in TERMINAL:
                 raise Conflict("the run ended before this write could commit", code="RUN_TERMINAL",
                                details={"state": row["state"] if row else None})
+            if clock.iso() >= row["deadline_at"]:
+                raise Conflict("the run deadline elapsed before the write", code="DEADLINE_EXCEEDED")
+            if self._write and row["model_proposal_receipt"]:
+                raise Forbidden("a model proposal is already awaiting independent review", code="HUMAN_APPROVAL_BOUNDARY")
+            if not self._demo_mode:
+                verify_delegation(conn, self._tenant_id, row, lock=True)
             yield conn
+            if self._closing_operation and one(conn, """SELECT 1 FROM idempotency_record
+                    WHERE tenant_id = :t AND principal_id = :p AND idem_key = :k
+                    AND route = 'proposals.create' AND status_code = 201""",
+                    t=self._tenant_id, p=row["agent_principal_id"], k=self._closing_operation):
+                execute(conn, """UPDATE agent_run SET model_proposal_receipt = :k, state = 'WAITING_FOR_HUMAN', updated_at = :n
+                                WHERE tenant_id = :t AND run_id = :r""",
+                        k=self._closing_operation, n=clock.iso(), t=self._tenant_id, r=self._run_id)
 
 
 def _lock_run(conn, ctx: Ctx, run_id: str) -> dict[str, Any]:
@@ -260,6 +308,11 @@ def transition(ctx: Ctx, run_id: str, body: dict[str, Any]) -> dict[str, Any]:
         run = _lock_run(conn, ctx, run_id)
         if ctx.principal.run_id != run_id and ctx.principal.principal_id != run["authorized_by"]:
             raise NotFound("agent run not found")
+        if not ctx.settings.demo_mode:
+            if ctx.principal.run_id:
+                verify_delegation(conn, ctx.tenant_id, run, lock=True)
+            else:
+                verify_workspace_credential(conn, ctx.principal, lock=True)
         if ctx.fence is not None:
             ctx.fence.check(conn)
         if run["state"] in TERMINAL:
@@ -278,8 +331,16 @@ def cancel(ctx: Ctx, run_id: str, reason: str) -> dict[str, Any]:
         authorizer = one(conn, "SELECT organization_id FROM membership WHERE tenant_id = :t AND principal_id = :p", t=ctx.tenant_id, p=run["authorized_by"])
         human_same_org = (ctx.principal.kind == "human" and not ctx.principal.run_id and authorizer is not None
                           and authorizer["organization_id"] == ctx.principal.organization_id)
+        if not ctx.settings.demo_mode and human_same_org:
+            human_same_org = role_allows(ctx.principal, "agent.run") and (
+                run["loan_id"] is None or ctx.principal.can_see_loan(run["loan_id"]))
         if not (human_same_org or ctx.principal.run_id == run_id):
             raise NotFound("agent run not found")
+        if not ctx.settings.demo_mode:
+            if human_same_org:
+                verify_workspace_credential(conn, ctx.principal, lock=True)
+            else:
+                verify_delegation(conn, ctx.tenant_id, run, lock=True)
         if run["state"] in TERMINAL:
             raise Conflict(f"run is {run['state']}", code="RUN_TERMINAL", details={"state": run["state"]})
         _finish(conn, ctx, run, "CANCELLED", (reason or "cancelled")[:300])
@@ -297,6 +358,24 @@ def _status_for(exc: DomainError) -> str:
     return "REFUSED"
 
 
+DOMAIN_COMMITS = {
+    "create_counterparty_task": ("tasks.create", gateway.task_commit_result),
+    "create_correction_proposal": ("proposals.create", gateway.proposal_commit_result),
+}
+
+
+def _domain_commit(conn, ctx: Ctx, tool: str, operation_key: str | None) -> dict | None:
+    if operation_key is None:
+        return None
+    route, serialize = DOMAIN_COMMITS[tool]
+    record = one(conn, """SELECT response_json FROM idempotency_record WHERE tenant_id = :t
+                          AND principal_id = :p AND idem_key = :key AND route = :route AND status_code = 201""",
+                 t=ctx.tenant_id, p=ctx.principal.principal_id, key=operation_key, route=route)
+    if record is None:
+        return None
+    return serialize(loads(record["response_json"]))
+
+
 def invoke(ctx: Ctx, run_id: str, body: dict[str, Any], idem_key: str | None) -> dict[str, Any]:
     """Execute one capability for a run. Returns a structured receipt; never raises for tool-level outcomes."""
     p = ctx.principal
@@ -307,36 +386,72 @@ def invoke(ctx: Ctx, run_id: str, body: dict[str, Any], idem_key: str | None) ->
     raw_args = body.get("arguments") if body.get("arguments") is not None else {}
     if idem_key is not None and not re.fullmatch(r"[A-Za-z0-9._:-]{1,120}", idem_key):
         raise Invalid("invalid Idempotency-Key")
-    args_hash = domain_hash(DOMAIN_REQUEST, {"tool": tool, "arguments": raw_args})
+    try:
+        args_hash = domain_hash(DOMAIN_REQUEST, {"tool": tool, "arguments": raw_args})
+    except CanonicalizationError as exc:
+        raise Invalid("capability arguments must use exact values, without floating-point numbers") from exc
 
+    operation_key = None
+    if isinstance(tool, str) and tool in DOMAIN_COMMITS and idem_key:
+        operation_key = "agent:" + domain_hash(DOMAIN_REQUEST, {"run": run_id, "key": idem_key})
     with ctx.db.tx() as conn:
         run = _lock_run(conn, ctx, run_id)
+        if not ctx.settings.demo_mode:
+            verify_delegation(conn, ctx.tenant_id, run, lock=True)
         if ctx.fence is not None:
             ctx.fence.check(conn)
+        cap = gateway.CAPABILITIES.get(tool) if isinstance(tool, str) else None
+        external_model = loads(run["inference_json"]).get("mode") == "external_model"
+        is_write = cap is not None and cap.classification == "write"
+        if external_model and is_write and not idem_key:
+            raise Invalid("model writes require an Idempotency-Key", code="IDEMPOTENCY_KEY_REQUIRED")
         if idem_key:
             prior = one(conn, "SELECT * FROM agent_invocation WHERE tenant_id = :t AND run_id = :r AND idempotency_key = :k",
                         t=ctx.tenant_id, r=run_id, k=idem_key)
             if prior:
                 if prior["args_hash"] != args_hash:
                     raise Conflict("Idempotency-Key reused with different arguments", code="IDEMPOTENCY_MISMATCH")
-                return {**_receipt(prior), "replayed": True}
+                replay = {**_receipt(prior), "replayed": True}
+                if prior["error_code"] in {"TIMEOUT_OUTCOME_UNKNOWN", "INTERNAL"}:
+                    confirmed = _domain_commit(conn, ctx, tool, operation_key)
+                    if confirmed is not None:
+                        replay["reconciliation"] = {"receipt_source": "DOMAIN_COMMIT", "result": confirmed}
+                return replay
+            claim = one(conn, """SELECT args_hash FROM agent_invocation_claim
+                                WHERE tenant_id = :t AND run_id = :r AND idempotency_key = :k""",
+                        t=ctx.tenant_id, r=run_id, k=idem_key)
+            if claim:
+                if claim["args_hash"] != args_hash:
+                    raise Conflict("Idempotency-Key reused with different arguments", code="IDEMPOTENCY_MISMATCH")
+                confirmed = _domain_commit(conn, ctx, tool, operation_key)
+                if confirmed is not None:
+                    return {"status": "SUCCEEDED", "tool": tool, "classification": "write",
+                            "replayed": True, "receipt_source": "DOMAIN_COMMIT", "result": confirmed}
+                raise Conflict("Invocation has no final receipt yet. Check the run and domain records before retrying.",
+                               code="INVOCATION_OUTCOME_UNKNOWN")
         if run["state"] in TERMINAL:
             raise Conflict(f"run is {run['state']}", code="RUN_TERMINAL", details={"state": run["state"], "reason": run["state_reason"]})
+        if is_write and run["model_proposal_receipt"]:
+            raise Forbidden("a model proposal is already awaiting independent review", code="HUMAN_APPROVAL_BOUNDARY")
         if clock.iso() > run["deadline_at"]:
             _finish(conn, ctx, run, "FAILED", "DEADLINE_EXCEEDED")
             return {"status": "FAILED", "error_code": "DEADLINE_EXCEEDED", "run_state": "FAILED"}
         if run["steps_used"] >= run["max_steps"]:
             _finish(conn, ctx, run, "FAILED", "STEP_BUDGET_EXHAUSTED")
             return {"status": "FAILED", "error_code": "STEP_BUDGET_EXHAUSTED", "run_state": "FAILED"}
+        if idem_key:
+            insert(conn, "agent_invocation_claim", {
+                "tenant_id": ctx.tenant_id, "run_id": run_id, "idempotency_key": idem_key, "args_hash": args_hash,
+            })
         seq = run["steps_used"] + 1
-        execute(conn, "UPDATE agent_run SET steps_used = :s, state = 'RUNNING', updated_at = :n WHERE tenant_id = :t AND run_id = :r",
-                s=seq, n=clock.iso(), t=ctx.tenant_id, r=run_id)
+        state = "WAITING_FOR_HUMAN" if run["model_proposal_receipt"] else "RUNNING"
+        execute(conn, "UPDATE agent_run SET steps_used = :s, state = :state, updated_at = :n WHERE tenant_id = :t AND run_id = :r",
+                s=seq, state=state, n=clock.iso(), t=ctx.tenant_id, r=run_id)
         approved = set(loads(run["approved_capabilities_json"]))
         loan_scope = run["loan_id"]
 
     started = time.perf_counter()
     status, error_code, result, classification, loan_id = "SUCCEEDED", None, {}, "read", loan_scope
-    cap = gateway.CAPABILITIES.get(tool) if isinstance(tool, str) else None
     try:
         if cap is None:
             raise DomainError(f"unknown capability {tool!r}", code="UNKNOWN_CAPABILITY", status=404)
@@ -345,7 +460,11 @@ def invoke(ctx: Ctx, run_id: str, body: dict[str, Any], idem_key: str | None) ->
             raise Forbidden(f"capability {tool} was not approved for this run", code="CAPABILITY_NOT_APPROVED")
         args = gateway.parse_args(cap, raw_args)
         loan_id = gateway.loan_id_of(args) or loan_scope
-        guarded = dataclasses.replace(ctx, db=_RunGuardedDatabase(ctx.db, ctx.tenant_id, run_id, ctx.fence))
+        stop_key = operation_key if external_model and tool == "create_correction_proposal" else None
+        guarded = dataclasses.replace(ctx, operation_key=operation_key, db=_RunGuardedDatabase(
+            ctx.db, ctx.tenant_id, run_id, ctx.fence, demo_mode=ctx.settings.demo_mode,
+            write=is_write, closing_operation=stop_key,
+        ))
         future = _pool.submit(cap.handler, guarded, args)
         try:
             result = future.result(timeout=cap.timeout_seconds)
@@ -381,6 +500,10 @@ def invoke(ctx: Ctx, run_id: str, body: dict[str, Any], idem_key: str | None) ->
             "args_hash": args_hash, "status": status, "result_json": dumps(result), "error_code": error_code, "loan_version": version,
             "idempotency_key": idem_key, "duration_ms": duration, "audit_event_id": audit_id, "created_at": clock.iso(),
         })
+        if idem_key:
+            execute(conn, """DELETE FROM agent_invocation_claim
+                             WHERE tenant_id = :t AND run_id = :r AND idempotency_key = :k""",
+                    t=ctx.tenant_id, r=run_id, k=idem_key)
         if run["state"] in TERMINAL and status == "SUCCEEDED" and classification == "write":
             # The write committed before the run ended; the ended run's summary must list it.
             execute(conn, "UPDATE agent_run SET outcome_json = :o WHERE tenant_id = :t AND run_id = :r",
@@ -390,7 +513,7 @@ def invoke(ctx: Ctx, run_id: str, body: dict[str, Any], idem_key: str | None) ->
                 _finish(conn, ctx, run, "BLOCKED", f"policy denied {tool}")
             elif status == "STALE" and classification == "write":
                 _finish(conn, ctx, run, "STALE", f"{error_code} on {tool}; start a new run from current state")
-            elif status == "SUCCEEDED" and tool == "create_counterparty_task":
+            elif status == "SUCCEEDED" and tool == "create_counterparty_task" and not run["model_proposal_receipt"]:
                 execute(conn, "UPDATE agent_run SET state = 'WAITING_FOR_EVIDENCE', updated_at = :n WHERE tenant_id = :t AND run_id = :r",
                         n=clock.iso(), t=ctx.tenant_id, r=run_id)
             elif status == "SUCCEEDED" and tool == "create_correction_proposal":

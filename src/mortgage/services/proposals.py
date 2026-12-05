@@ -15,7 +15,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import Connection
+from sqlalchemy import Connection, bindparam, text
 from sqlalchemy.exc import IntegrityError
 
 from ..canonical import DOMAIN_INTENT, DOMAIN_REQUEST, domain_hash
@@ -32,16 +32,24 @@ DECISION_REASON_CODES = {"VERIFIED_CORRECTION", "EVIDENCE_INSUFFICIENT", "POLICY
 
 
 def _field_lookup(conn: Connection, tenant_id: str, loan_id: str, ops: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    out = {}
-    for op in ops:
-        fid = op.get("source_field_id")
-        if isinstance(fid, str):
-            row = one(conn, """SELECT fe.field_id, fe.integrity, fe.sensitivity FROM field_evidence fe
-                               JOIN artifact a ON a.tenant_id = fe.tenant_id AND a.artifact_id = fe.artifact_id
-                               WHERE fe.tenant_id = :t AND fe.field_id = :f AND a.loan_id = :l""", t=tenant_id, f=fid, l=loan_id)
-            if row:
-                out[fid] = row
-    return out
+    """Resolve every referenced field for this loan in one query.
+
+    The same scope join as before (a field only resolves through an artifact of this loan) keeps
+    integrity, sensitivity and authorization evidence unchanged. Duplicate references are looked up
+    once; missing ids stay missing, so the firewall still reports SOURCE_FIELD_NOT_FOUND.
+    """
+    ids = sorted({fid for op in ops if isinstance(fid := op.get("source_field_id"), str)})
+    if not ids:
+        return {}
+    # ops are schema-bounded (20 via the API, 10 via the agent gateway), so one IN list is safe.
+    rows = conn.execute(
+        text("""SELECT fe.field_id, fe.integrity, fe.sensitivity FROM field_evidence fe
+                JOIN artifact a ON a.tenant_id = fe.tenant_id AND a.artifact_id = fe.artifact_id
+                WHERE fe.tenant_id = :t AND fe.field_id IN :ids AND a.loan_id = :l""")
+        .bindparams(bindparam("ids", expanding=True)),
+        {"t": tenant_id, "ids": ids, "l": loan_id},
+    ).mappings()
+    return {row["field_id"]: dict(row) for row in rows}
 
 
 def record_block(ctx: Ctx, loan_id: str, action_type: str, reasons: list[str], intent_digest: str, version: int) -> dict[str, Any]:
@@ -86,6 +94,10 @@ def create_proposal(ctx: Ctx, loan_id: str, body: dict[str, Any], idem_key: str 
         raise PolicyDenied("proposal denied by policy firewall", details={"reasons": reasons, "outcome": "BLOCKED", "receipt": audit.receipt(env)})
 
     with ctx.db.tx() as conn:
+        if idem_key:
+            prior = idempotency.lookup(conn, ctx, idem_key, req_hash)
+            if prior:
+                return prior
         loan = lock_loan(conn, ctx.db, ctx.tenant_id, loan_id)
         if unresolved_disclosure(conn, ctx.tenant_id, loan_id):
             raise Conflict("the latest closing disclosure has not been accepted", code=DISCLOSURE_HOLD)

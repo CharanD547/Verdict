@@ -63,7 +63,7 @@ In addition, with `APP_ENV=production`:
 | `HSTS` | `true` in production | `Strict-Transport-Security: max-age=31536000` |
 | `SERVE_FRONTEND` | `false` | Serve the workspace and the film from the API process |
 | `FRONTEND_OVERLAY_DIR` | unset | Rendered files with the deployment's origins, served in front of `frontend/` (see section 3) |
-| `FRONTEND_HOME` | `/v3-performance/` | Where `/` redirects: the public homepage, which plays the film |
+| `FRONTEND_HOME` | `/dossier/` | Where `/` redirects: the public homepage, which plays the Verdict dossier intro |
 | `EMBED_WORKER` | `false` | Run the worker inside the API process (single-process SQLite only) |
 | `RATE_LIMIT_PER_MINUTE` | `600` | Per credential, per API process |
 | `SESSION_CREATION_PER_MINUTE` | `20` | New sessions per client address per minute, shared by all processes |

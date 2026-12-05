@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import asyncio
 import base64
-import binascii
 import json
 import re
 import threading
@@ -18,32 +17,41 @@ from typing import Any
 from fastapi import Depends, FastAPI, Header, Path, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response, StreamingResponse
-from sqlalchemy import bindparam, text
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from .. import automation, gateway
+from .. import gateway
 from ..config import ConfigError, check_frontend_home, describe, inline_script_hashes, page_policy
 from ..contracts import (
-    AgentRunRequest,
+    ArtifactEvidence,
+    ArtifactReceipt,
+    AuditPage,
+    AuditVerification,
+    CorrectionPreview,
+    DecisionReceipt,
+    EvaluationRecord,
+    ProposalRecord,
     ArtifactUpload,
     AssistanceCaseRequest,
-    AutomationAdvanceRequest,
     CallbackRequest,
-    CancelRequest,
     CaseReviewRequest,
     ClosingConfirmedEvent,
     ConsentGrantRequest,
     ConsentRevokeRequest,
     DecisionRequest,
+    DashboardRecord,
     DemoRunRequest,
+    ErrorEnvelope,
+    LoanReadiness,
     EvaluationRequest,
     HardshipReportRequest,
-    InvocationRequest,
     OutreachDraftRequest,
     ProposalRequest,
-    RunTransitionRequest,
+    PortfolioPage,
+    QueuePage,
     SimulateConfirmationRequest,
     SubmissionRequest,
     TaskRequest,
+    WorkspaceIdentity,
 )
 from ..db import ROOT, Database, Settings, all_rows, clock, execute, loads, new_id, one
 from ..errors import (
@@ -59,9 +67,12 @@ from ..metrics import metrics
 from ..policy import rule_pack
 from ..policy.firewall import Principal, authorize, authorize_loan
 from ..seed import bootstrap, seed_run
-from ..services import agents, artifacts, audit, boarding, proposals, queries, servicing, sessions, tasks
+from ..services import artifacts, audit, boarding, proposals, queries, servicing, sessions, tasks
 from ..services.evaluations import get_evaluation, run_evaluation
-from ..services.loans import Ctx, get_loan_row, loan_view
+from ..services.loans import Ctx, get_loan_row
+from . import accounts as account_routes
+from . import agents as agent_routes
+from . import loans as loan_routes
 
 CORR_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 MAX_EVENT_CURSOR = 2_147_483_647
@@ -71,7 +82,7 @@ PUBLIC_AGENT_FILE_RE = re.compile(r"(/agent-manifest\.json|\.network\.json|/link
 SANDBOX_WORKER_CSP = "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'"
 # Everything else an agent does goes through invocations, where capabilities, steps and records are enforced.
 RUN_TOKEN_ROUTES = frozenset({"/v1/me", "/v1/capabilities", "/v1/agent-runs/{run_id}", "/v1/agent-runs/{run_id}/invocations",
-                              "/v1/agent-runs/{run_id}/transitions", "/v1/agent-runs/{run_id}/cancel",
+                              "/v1/agent-runs/{run_id}/transitions", "/v1/agent-runs/{run_id}/cancel", "/v1/agent-runs/{run_id}/model-contract",
                               "/v1/agent-runs/{run_id}/automation"})
 
 
@@ -90,9 +101,8 @@ class EdgeHeaders:
     """Outermost ASGI layer.
 
     Rejects requests whose Host is not a trusted host (DNS-rebinding and host-header attacks).
-    Drops every Cookie header: this API authenticates with bearer tokens only, and the browser
-    runtime mirrors BYOK model-provider setups (keys included) into a cookie on loopback hosts,
-    which must never reach a route, a log or a stored record. Adds the public CORS header to
+    Strips all browser cookies except the exact workspace session cookie on workspace API routes.
+    Model-provider cookies must never reach a route, a log or a stored record. Adds the public CORS header to
     published agent files only, the sandbox CSP to the runtime's worker script, and the page CSP,
     HSTS, Referrer-Policy and Permissions-Policy to everything else.
     """
@@ -114,8 +124,15 @@ class EdgeHeaders:
                 await JSONResponse({"code": "UNTRUSTED_HOST", "message": "this host is not served here", "details": {}},
                                    status_code=421)(scope, receive, send)
             return
-        scope["headers"] = [(k, v) for k, v in scope.get("headers", []) if k.lower() != b"cookie"]
+        original_headers = scope.get("headers", [])
+        scope["headers"] = [(k, v) for k, v in original_headers if k.lower() != b"cookie"]
         path = scope.get("path", "")
+        if self.settings and not self.settings.demo_mode and scope["type"] == "http" and path.startswith("/v1/"):
+            cookie_name = account_routes.accounts.COOKIE.encode() + b"="
+            candidates = [part.strip() for key, value in original_headers if key.lower() == b"cookie"
+                          for part in value.split(b";") if part.strip().startswith(cookie_name)]
+            if len(candidates) == 1 and re.fullmatch(rb"web_[A-Za-z0-9_-]{43}", candidates[0][len(cookie_name):]):
+                scope["headers"].append((b"cookie", candidates[0]))
         public = bool(PUBLIC_AGENT_FILE_RE.search(path))
         worker = path.endswith("/runtime/sandbox-worker.js")
         s = self.settings
@@ -131,6 +148,8 @@ class EdgeHeaders:
                 if s is not None:
                     headers.append((b"referrer-policy", b"no-referrer"))
                     headers.append((b"permissions-policy", PERMISSIONS_POLICY.encode()))
+                    if not s.demo_mode and path.startswith("/v1/") and not any(k.lower() == b"cache-control" for k, _ in headers):
+                        headers.append((b"cache-control", b"no-store"))
                     if s.hsts:
                         headers.append((b"strict-transport-security", b"max-age=31536000"))
                     ctype = next((v for k, v in headers if k.lower() == b"content-type"), b"")
@@ -155,11 +174,14 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
     check_frontend_home(settings.frontend_home, home_errors)
     if home_errors:
         raise ConfigError(home_errors)
+    owns_database = db is None
     db = db or Database(settings.database_url)
     if settings.demo_mode:
         bootstrap(db)
     else:
         db.migrate()
+        with db.tx() as conn:
+            rule_pack.load_packs(conn)
     configure_logging()
     log.info("configuration", extra={"config": describe(settings)})
 
@@ -174,7 +196,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
         mcp_manager = mcp_state["manager"] = mcp_server.build(db, settings, mcp_hosts)
         stop = threading.Event()
         thread = None
-        if settings.demo_mode and settings.embed_worker:
+        if settings.embed_worker:
             from ..worker.main import Worker
             thread = threading.Thread(target=Worker(db, settings).run_forever, kwargs={"poll_seconds": 0.5, "stop": stop},
                                       name="embedded-worker", daemon=True)
@@ -187,14 +209,18 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
             stop.set()
             if thread is not None:
                 await asyncio.to_thread(thread.join, 2)
+            if owns_database and (thread is None or not thread.is_alive()):
+                db.engine.dispose()
 
     app = FastAPI(
         lifespan=lifespan,
-        title="Mortgage Closing Control Plane (synthetic demo)",
+        title="Mortgage Closing Control Plane (synthetic demo)" if settings.demo_mode else "Verdict Persistent Closing Workspace",
         version="0.1.0",
         description="RFC-001 B0–B2 vertical slice. Synthetic data only. Money = integer minor units; rates = decimal strings "
                     "in percentage points. No lender release, disclosure delivery or payment is ever performed.",
         # The interactive docs load third-party scripts; production serves only /openapi.json.
+        responses={422: {"model": ErrorEnvelope, "description": "Request rejected by schema or domain validation"},
+                   "default": {"model": ErrorEnvelope, "description": "Structured application error"}},
         docs_url=None if settings.app_env == "production" else "/docs",
         redoc_url=None if settings.app_env == "production" else "/redoc",
     )
@@ -206,7 +232,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
 
         # Bearer tokens only (no cookies), exact origins only: the counterparty agent sites.
         app.add_middleware(CORSMiddleware, allow_origins=list(settings.allowed_cors_origins), allow_credentials=False,
-                           allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Correlation-ID"],
+                           allow_methods=["GET", "POST"] if settings.demo_mode else ["GET", "POST", "PATCH"], allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Correlation-ID"],
                            expose_headers=["X-Correlation-ID"], max_age=600)
     frontend_dirs = [d for d in (settings.frontend_overlay_dir, ROOT / "frontend") if d is not None and d.is_dir()]
     app.add_middleware(EdgeHeaders, settings=settings,
@@ -230,7 +256,8 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
         return response
 
     def error_body(request: Request, code: str, message: str, details: dict[str, Any] | None = None) -> dict[str, Any]:
-        return {"code": code, "message": message, "correlation_id": getattr(request.state, "correlation_id", None), "details": details or {}}
+        return ErrorEnvelope(code=code, message=message, correlation_id=getattr(request.state, "correlation_id", None),
+                             details=details or {}).model_dump()
 
     @app.exception_handler(DomainError)
     async def domain_error(request: Request, exc: DomainError):
@@ -269,23 +296,33 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
                 # Roll back this attempt, matching admit_session's "refused attempt is not counted".
                 raise RateLimited("rate limit exceeded", details={"limit": limit, "window_seconds": 60})
 
-    def principal(request: Request, authorization: str | None = Header(default=None)) -> Principal:
-        if not settings.demo_mode:
-            raise Unauthenticated("demo identities are disabled")
-        token = (authorization or "").removeprefix("Bearer ").strip() if (authorization or "").startswith("Bearer ") else ""
-        if token.startswith(sessions.TOKEN_PREFIXES):
+    bearer = HTTPBearer(auto_error=False, scheme_name="VerdictBearer",
+                        description="Workspace operator or scoped agent-run token. Demo tokens are mode-isolated.")
+    browser_auth = (lambda: None) if settings.demo_mode else account_routes.browser_cookie
+
+    def principal(request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+                  browser_token: str | None = Depends(browser_auth)) -> Principal:
+        token = credentials.credentials.strip() if credentials else ""
+        if not settings.demo_mode and "authorization" not in request.headers and browser_token and browser_token.startswith("web_"):
+            if request.method not in ("GET", "HEAD", "OPTIONS"):
+                account_routes.guard_browser_write(request)
             with db.read() as conn:
-                p = sessions.resolve_token(conn, token)
-        elif token.startswith("demo:") and settings.static_demo_tokens:
+                p = sessions.resolve_token(conn, browser_token, demo_mode=False)
+        elif token.startswith(sessions.TOKEN_PREFIXES):
+            with db.read() as conn:
+                p = sessions.resolve_token(conn, token, demo_mode=settings.demo_mode)
+        elif token.startswith("demo:") and settings.demo_mode and settings.static_demo_tokens:
             pid = token.removeprefix("demo:").strip()
             with db.read() as conn:
                 m = one(conn, """SELECT m.*, p.display_name, p.kind FROM membership m JOIN principal p ON p.principal_id = m.principal_id
-                                 WHERE m.principal_id = :p AND m.active = 1""", p=pid)
+                                 JOIN tenant t ON t.tenant_id = m.tenant_id
+                                 WHERE m.principal_id = :p AND m.active = 1
+                                 AND t.operation_mode = 'demo' AND p.idp_subject LIKE 'demo:%'""", p=pid)
             if m is None:
                 raise Unauthenticated("unknown or inactive identity")
             p = Principal(pid, m["tenant_id"], m["role"], m["organization_id"], tuple(loads(m["loan_scope_json"])), m["display_name"], kind=m["kind"])
         else:
-            raise Unauthenticated("bearer credential required (session token, agent-run token, or local demo:<principal_id>)")
+            raise Unauthenticated("a valid bearer credential is required")
         route = request.scope.get("route")
         if p.run_id and getattr(route, "path", None) not in RUN_TOKEN_ROUTES:
             raise Forbidden("an agent-run credential may only call its run's capability gateway", code="RUN_TOKEN_GATEWAY_ONLY")
@@ -293,7 +330,14 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
         return p
 
     def ctx(request: Request, p: Principal = Depends(principal)) -> Ctx:
-        return Ctx(db, settings, p, request.state.correlation_id)
+        path = request.url.path
+        business_write = (request.method not in ("GET", "HEAD", "OPTIONS")
+                          and not path.startswith(("/v1/organization/", "/v1/agent-runs"))
+                          and not path.endswith("/counterparty-invitations"))
+        database = db
+        if business_write and not p.demo_mode and p.run_id is None:
+            database = sessions.WorkspaceWriteDatabase(db, p)
+        return Ctx(database, settings, p, request.state.correlation_id)
 
     def json_response(status: int, body: dict[str, Any]) -> JSONResponse:
         return JSONResponse(body, status_code=status)
@@ -309,7 +353,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
         try:
             with db.read() as conn:
                 packs = [r["rule_pack_id"] for r in all_rows(conn, "SELECT rule_pack_id FROM rule_pack")]
-                ok = settings.demo_mode and bool(packs) and all(rule_pack.get_pack(conn, p) for p in packs)
+                ok = bool(packs) and all(rule_pack.get_pack(conn, p) for p in packs)
         except Exception:  # pragma: no cover
             ok, packs = False, []
         return JSONResponse({"status": "ready" if ok else "not_ready", "rule_packs": packs}, status_code=200 if ok else 503)
@@ -353,47 +397,17 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
             gauges["worker_heartbeat_age_seconds"] = round((now - clock.parse(max(beats))).total_seconds(), 3)
         return Response(metrics.prometheus(gauges), media_type="text/plain; version=0.0.4; charset=utf-8")
 
-    # ------------------------------------------------------------------ loans
-
-    @app.get("/v1/loans", tags=["loans"])
-    def list_loans(c: Ctx = Depends(ctx), cursor: str | None = Query(default=None, max_length=512),
-                   limit: int = Query(default=25, ge=1, le=100)) -> dict[str, Any]:
-        authorize(c.principal, "loan.read")
-        after = ""
-        if cursor is not None:
-            try:
-                after = base64.b64decode(cursor, altchars=b"-_", validate=True).decode("utf-8")
-            except (ValueError, binascii.Error) as exc:
-                raise Invalid("invalid loan cursor", code="INVALID_CURSOR") from exc
-            if not re.fullmatch(r"[A-Za-z0-9._-]{1,255}", after):
-                raise Invalid("invalid loan cursor", code="INVALID_CURSOR")
-        query = "SELECT * FROM loan WHERE tenant_id = :t AND loan_id > :a"
-        params: dict[str, Any] = {"t": c.tenant_id, "a": after, "n": limit + 1}
-        if "*" not in c.principal.loan_scope:
-            query += " AND loan_id IN :scope"
-            params["scope"] = c.principal.loan_scope
-        statement = text(query + " ORDER BY loan_id LIMIT :n")
-        if "scope" in params:
-            statement = statement.bindparams(bindparam("scope", expanding=True))
-        with db.read() as conn:
-            visible = [dict(row) for row in conn.execute(statement, params).mappings()]
-            items = [loan_view(conn, c.principal, r) for r in visible[:limit]]
-        nxt = base64.urlsafe_b64encode(visible[limit - 1]["loan_id"].encode()).decode() if len(visible) > limit else None
-        return {"items": items, "next_cursor": nxt}
-
-    @app.get("/v1/loans/{loan_id}", tags=["loans"])
-    def get_loan(loan_id: str, c: Ctx = Depends(ctx)) -> dict[str, Any]:
-        authorize_loan(c.principal, "loan.read", loan_id)
-        with db.read() as conn:
-            return loan_view(conn, c.principal, get_loan_row(conn, c.tenant_id, loan_id), detail=True)
+    app.include_router(loan_routes.router(ctx, workspace=not settings.demo_mode))
+    if not settings.demo_mode:
+        app.include_router(account_routes.router(db, ctx))
 
     # ------------------------------------------------------------------ artifacts
 
-    @app.post("/v1/loans/{loan_id}/artifacts", status_code=202, tags=["evidence"])
+    @app.post("/v1/loans/{loan_id}/artifacts", status_code=202, tags=["evidence"], response_model=ArtifactReceipt)
     def upload_artifact(loan_id: str, body: ArtifactUpload, c: Ctx = Depends(ctx)) -> JSONResponse:
         return json_response(202, artifacts.upload(c, state.store, loan_id, body.model_dump()))
 
-    @app.get("/v1/artifacts/{artifact_id}/evidence", tags=["evidence"])
+    @app.get("/v1/artifacts/{artifact_id}/evidence", tags=["evidence"], response_model=ArtifactEvidence)
     def artifact_evidence(artifact_id: str, c: Ctx = Depends(ctx)) -> dict[str, Any]:
         return artifacts.evidence(c, artifact_id)
 
@@ -407,13 +421,13 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
 
     # ------------------------------------------------------------------ evaluations
 
-    @app.post("/v1/loans/{loan_id}/evaluations", tags=["evaluations"])
+    @app.post("/v1/loans/{loan_id}/evaluations", tags=["evaluations"], response_model=EvaluationRecord)
     def evaluate_loan(loan_id: str, body: EvaluationRequest, c: Ctx = Depends(ctx)) -> dict[str, Any]:
         authorize_loan(c.principal, "evaluation.run", loan_id)
         with db.tx() as conn:
             return run_evaluation(conn, c, loan_id, body.expected_version, body.rule_pack_id)
 
-    @app.get("/v1/evaluations/{evaluation_id}", tags=["evaluations"])
+    @app.get("/v1/evaluations/{evaluation_id}", tags=["evaluations"], response_model=EvaluationRecord)
     def read_evaluation(evaluation_id: str, c: Ctx = Depends(ctx)) -> dict[str, Any]:
         with db.read() as conn:
             row = one(conn, "SELECT loan_id FROM evaluation WHERE tenant_id = :t AND evaluation_id = :e", t=c.tenant_id, e=evaluation_id)
@@ -431,17 +445,17 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
             ids = all_rows(conn, "SELECT proposal_id FROM proposal WHERE tenant_id = :t AND loan_id = :l ORDER BY created_at", t=c.tenant_id, l=loan_id)
             return {"items": [proposals.proposal_view(conn, c.tenant_id, r["proposal_id"]) for r in ids]}
 
-    @app.post("/v1/loans/{loan_id}/proposals", status_code=201, tags=["proposals"])
+    @app.post("/v1/loans/{loan_id}/proposals", status_code=201, tags=["proposals"], response_model=ProposalRecord)
     def create_proposal(loan_id: str, body: ProposalRequest, c: Ctx = Depends(ctx),
                         idempotency_key: str | None = Header(default=None)) -> JSONResponse:
         status, resp = proposals.create_proposal(c, loan_id, body.as_service_body(), idempotency_key)
         return json_response(status, resp)
 
-    @app.get("/v1/proposals/{proposal_id}", tags=["proposals"])
+    @app.get("/v1/proposals/{proposal_id}", tags=["proposals"], response_model=ProposalRecord)
     def read_proposal(proposal_id: str, c: Ctx = Depends(ctx)) -> dict[str, Any]:
         return proposals.get_proposal(c, proposal_id)
 
-    @app.post("/v1/proposals/{proposal_id}/decisions", tags=["proposals"])
+    @app.post("/v1/proposals/{proposal_id}/decisions", tags=["proposals"], response_model=DecisionReceipt)
     def decide(proposal_id: str, body: DecisionRequest, c: Ctx = Depends(ctx),
                idempotency_key: str | None = Header(default=None)) -> JSONResponse:
         status, resp = proposals.decide(c, proposal_id, body.model_dump(exclude_none=True), idempotency_key)
@@ -450,8 +464,9 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
     # ------------------------------------------------------------------ tasks
 
     @app.post("/v1/loans/{loan_id}/tasks", status_code=201, tags=["tasks"])
-    def create_task(loan_id: str, body: TaskRequest, c: Ctx = Depends(ctx)) -> JSONResponse:
-        return json_response(201, tasks.create_task(c, loan_id, body.model_dump()))
+    def create_task(loan_id: str, body: TaskRequest, c: Ctx = Depends(ctx),
+                    idempotency_key: str | None = Header(default=None)) -> JSONResponse:
+        return json_response(201, tasks.create_task(c, loan_id, body.model_dump(), idempotency_key))
 
     @app.get("/v1/tasks/{task_id}", tags=["tasks"])
     def read_task(task_id: str, c: Ctx = Depends(ctx)) -> dict[str, Any]:
@@ -465,7 +480,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
 
     # ------------------------------------------------------------------ audit / jobs / events
 
-    @app.get("/v1/loans/{loan_id}/audit", tags=["audit"])
+    @app.get("/v1/loans/{loan_id}/audit", tags=["audit"], response_model=AuditPage)
     def audit_log(loan_id: str, c: Ctx = Depends(ctx), cursor: int = Query(default=0, ge=0),
                   limit: int = Query(default=100, ge=1, le=500)) -> dict[str, Any]:
         authorize_loan(c.principal, "audit.read", loan_id)
@@ -477,7 +492,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
         return {"items": items, "next_cursor": items[-1]["seq"] if len(rows) > limit else None,
                 "integrity_note": "Hash chain is tamper evidence only; not WORM storage or legal authorization."}
 
-    @app.get("/v1/loans/{loan_id}/audit/verify", tags=["audit"])
+    @app.get("/v1/loans/{loan_id}/audit/verify", tags=["audit"], response_model=AuditVerification)
     def audit_verify(loan_id: str, c: Ctx = Depends(ctx)) -> dict[str, Any]:
         authorize_loan(c.principal, "audit.read", loan_id)
         with db.read() as conn:
@@ -537,25 +552,29 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
 
     # ------------------------------------------------------------------ workspace read models
 
-    @app.get("/v1/me", tags=["workspace"])
+    @app.get("/v1/me", tags=["workspace"], response_model=WorkspaceIdentity)
     def me(c: Ctx = Depends(ctx)) -> dict[str, Any]:
         return queries.whoami(c.principal)
 
-    @app.get("/v1/dashboard", tags=["workspace"])
+    @app.get("/v1/dashboard", tags=["workspace"], response_model=DashboardRecord)
     def dashboard(c: Ctx = Depends(ctx)) -> dict[str, Any]:
         with db.read() as conn:
             return queries.dashboard(conn, c.principal)
 
-    @app.get("/v1/queue", tags=["workspace"])
-    def work_queue(mine: bool = Query(default=False), c: Ctx = Depends(ctx)) -> dict[str, Any]:
-        """Open work in the caller's scope: what is stopped, who it waits on, and whether the caller can act now."""
+    @app.get("/v1/queue", tags=["workspace"], response_model=QueuePage)
+    def work_queue(mine: bool = Query(default=False), limit: int = Query(default=500, ge=1, le=500),
+                   cursor: str | None = Query(default=None, max_length=512), readiness: LoanReadiness | None = None,
+                   c: Ctx = Depends(ctx)) -> dict[str, Any]:
+        """Open work by authorized loan page, with status and actionable filters."""
         with db.read() as conn:
-            return queries.work_queue(conn, c.principal, mine=mine)
+            return queries.work_queue(conn, c.principal, mine=mine, limit=limit, cursor=cursor, readiness=readiness)
 
-    @app.get("/v1/portfolio", tags=["workspace"])
-    def portfolio(c: Ctx = Depends(ctx)) -> dict[str, Any]:
+    @app.get("/v1/portfolio", tags=["workspace"], response_model=PortfolioPage)
+    def portfolio(limit: int = Query(default=500, ge=1, le=500), cursor: str | None = Query(default=None, max_length=512),
+                  readiness: LoanReadiness | None = None, q: str | None = Query(default=None, max_length=100),
+                  c: Ctx = Depends(ctx)) -> dict[str, Any]:
         with db.read() as conn:
-            return queries.portfolio(conn, c.principal)
+            return queries.portfolio(conn, c.principal, limit=limit, cursor=cursor, readiness=readiness, search=q)
 
     @app.get("/v1/loans/{loan_id}/artifacts", tags=["evidence"])
     def list_artifacts(loan_id: str, c: Ctx = Depends(ctx)) -> dict[str, Any]:
@@ -597,7 +616,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
         return {"loan_id": loan_id, "version": v["version"], "snapshot_hash": v["snapshot_hash"], "cause": v["cause"],
                 "created_by": v["created_by"], "created_at": v["created_at"], "snapshot": v["snapshot"]}
 
-    @app.get("/v1/loans/{loan_id}/correction-preview", tags=["proposals"])
+    @app.get("/v1/loans/{loan_id}/correction-preview", tags=["proposals"], response_model=CorrectionPreview)
     def correction_preview(loan_id: str, c: Ctx = Depends(ctx)) -> dict[str, Any]:
         """Dry run shared with the agent capability `preview_financial_correction`: nothing is stored."""
         return gateway.preview_financial_correction(c, gateway.LoanArgs(loan_id=loan_id))
@@ -613,59 +632,12 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
         with db.read() as conn:
             return queries.directory(conn, c.principal)
 
-    # ------------------------------------------------------------------ capability gateway / agent runs
-
-    @app.get("/v1/capabilities", tags=["agents"])
-    def list_capabilities(agent_kind: str | None = Query(default=None, max_length=40)) -> dict[str, Any]:
-        caps = gateway.capabilities_for(agent_kind) if agent_kind else list(gateway.CAPABILITIES.values())
-        return {"items": [cap.describe() for cap in caps],
-                "excluded": ["arbitrary SQL", "shell", "arbitrary HTTP", "secrets", "file access", "payment initiation",
-                             "proposal approval or rejection", "direct mutation of committed loan values"]}
-
-    @app.post("/v1/agent-runs", status_code=201, tags=["agents"])
-    def create_agent_run(body: AgentRunRequest, c: Ctx = Depends(ctx)) -> JSONResponse:
-        return json_response(201, agents.create_run(c, body.model_dump()))
-
-    @app.get("/v1/agent-runs", tags=["agents"])
-    def list_agent_runs(c: Ctx = Depends(ctx), loan_id: str | None = Query(default=None, max_length=80)) -> dict[str, Any]:
-        return agents.list_runs(c, loan_id)
-
-    @app.get("/v1/agent-runs/{run_id}", tags=["agents"])
-    def read_agent_run(run_id: str, c: Ctx = Depends(ctx)) -> dict[str, Any]:
-        return agents.get_run(c, run_id)
-
-    @app.post("/v1/agent-runs/{run_id}/invocations", tags=["agents"])
-    def invoke_capability(run_id: str, body: InvocationRequest, c: Ctx = Depends(ctx),
-                          idempotency_key: str | None = Header(default=None)) -> dict[str, Any]:
-        return agents.invoke(c, run_id, body.model_dump(), idempotency_key)
-
-    @app.post("/v1/agent-runs/{run_id}/transitions", tags=["agents"])
-    def transition_agent_run(run_id: str, body: RunTransitionRequest, c: Ctx = Depends(ctx)) -> dict[str, Any]:
-        return agents.transition(c, run_id, body.model_dump())
-
-    @app.post("/v1/agent-runs/{run_id}/cancel", tags=["agents"])
-    def cancel_agent_run(run_id: str, body: CancelRequest, c: Ctx = Depends(ctx)) -> dict[str, Any]:
-        return agents.cancel(c, run_id, body.reason)
-
-    @app.post("/v1/agent-runs/{run_id}/automation", tags=["agents"])
-    def advance_offline_automation(run_id: str, body: AutomationAdvanceRequest, c: Ctx = Depends(ctx)) -> dict[str, Any]:
-        """Offline Automation: the deterministic engine advances this run through the capability gateway. No model is called."""
-        return automation.advance(c, run_id, body.model_dump())
-
-    @app.get("/v1/agent-runs/{run_id}/automation", tags=["agents"])
-    def read_offline_automation(run_id: str, c: Ctx = Depends(ctx)) -> dict[str, Any]:
-        return automation.decisions(c, run_id)
-
-    @app.post("/v1/agent-runs/{run_id}/automation/resume", tags=["agents"])
-    def resume_offline_automation(run_id: str, body: AutomationAdvanceRequest, c: Ctx = Depends(ctx)) -> dict[str, Any]:
-        """The closer who authorized an offline run continues it (or answers its pending confirmation) from any tab.
-        The engine still acts only as the run's agent principal. Run credentials cannot call this route."""
-        return automation.resume_as_authorizer(c, run_id, body.model_dump())
+    app.include_router(agent_routes.router(ctx))
 
     class _MCPEndpoint:
         def _preflight(self, headers: dict[str, str]) -> DomainError | None:
             try:
-                p = mcp_server.authenticate_http(db, headers)
+                p = mcp_server.authenticate_http(db, headers, demo_mode=settings.demo_mode)
                 rate_check(p, settings.rate_limit_per_minute)
             except DomainError as exc:
                 return exc

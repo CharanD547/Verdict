@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import secrets
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 from hashlib import sha256
 from typing import Any
@@ -24,7 +25,7 @@ from ..policy.firewall import Principal
 from ..seed import FIXTURES, seed_run_conn
 
 SESSION_TTL = timedelta(hours=24)
-TOKEN_PREFIXES = ("sess_", "run_")
+TOKEN_PREFIXES = ("sess_", "run_", "op_")
 SESSION_LOCK_BUCKET = "session:lock"
 SESSION_LOCK_WINDOW = "9999-12-31T23:59:59.999999Z"
 
@@ -44,38 +45,98 @@ def issue_token(conn: Connection, *, prefix: str, kind: str, tenant_id: str, pri
     return token
 
 
-def resolve_token(conn: Connection, token: str) -> Principal:
-    """Map a session or agent-run bearer token to its principal. Unknown, revoked and expired fail alike."""
-    cred = one(conn, "SELECT * FROM credential WHERE token_hash = :h", h=token_digest(token))
-    if cred is None or cred["revoked"] or clock.iso() > cred["expires_at"]:
+RUN_AUTHORIZER_ROLES = {
+    "closing_coordinator": "closer", "external_mcp": "closer",
+    "title_escrow": "title_peer", "hazard_insurance": "insurance_peer",
+}
+
+
+def verify_delegation(conn: Connection, tenant_id: str, run: dict, *, lock: bool = False) -> None:
+    """Workspace delegation follows the actual authorizing credential and current membership."""
+    suffix = " FOR UPDATE" if lock and conn.dialect.name != "sqlite" else ""
+    authorizer = one(conn, """SELECT role, loan_scope_json FROM membership
+                              WHERE tenant_id = :t AND principal_id = :p AND active = 1""" + suffix,
+                     t=tenant_id, p=run["authorized_by"])
+    authority = one(conn, """SELECT expires_at FROM credential WHERE tenant_id = :t AND principal_id = :p
+                             AND token_hash = :h AND kind = 'session' AND revoked = 0""" + suffix,
+                    t=tenant_id, p=run["authorized_by"], h=run["authority_token_hash"])
+    scope = loads(authorizer["loan_scope_json"]) if authorizer else []
+    if (authority is None or clock.iso() >= authority["expires_at"] or authorizer is None
+            or authorizer["role"] != RUN_AUTHORIZER_ROLES[run["agent_kind"]]
+            or (run["loan_id"] is not None and "*" not in scope and run["loan_id"] not in scope)):
+        raise Unauthenticated("agent run authorization expired, was revoked or changed")
+
+
+def verify_workspace_credential(conn: Connection, principal: Principal, *, lock: bool = False) -> None:
+    """Recheck human authority inside sensitive writes, using the same lock order as revocation."""
+    if principal.demo_mode or principal.run_id is not None:
+        return
+    suffix = " FOR UPDATE" if lock and conn.dialect.name != "sqlite" else ""
+    member = one(conn, """SELECT role, active FROM membership WHERE tenant_id = :t AND principal_id = :p""" + suffix,
+                 t=principal.tenant_id, p=principal.principal_id)
+    authority = one(conn, """SELECT expires_at FROM credential WHERE tenant_id = :t AND principal_id = :p
+                             AND token_hash = :h AND kind = 'session' AND revoked = 0""" + suffix,
+                    t=principal.tenant_id, p=principal.principal_id, h=principal.credential_digest)
+    if (authority is None or clock.iso() >= authority["expires_at"] or member is None
+            or not member["active"] or member["role"] != principal.role):
+        raise Unauthenticated("workspace credential expired, was revoked or changed")
+
+
+class WorkspaceWriteDatabase:
+    """Fence authenticated human writes against credential revocation and role changes."""
+
+    def __init__(self, db, principal):
+        self._db = db
+        self._principal = principal
+
+    def __getattr__(self, name):
+        return getattr(self._db, name)
+
+    @contextmanager
+    def tx(self):
+        with self._db.tx() as conn:
+            verify_workspace_credential(conn, self._principal, lock=True)
+            yield conn
+
+
+def _resolve_principal(conn: Connection, cred: dict | None, demo_mode: bool | None = None) -> Principal:
+    if cred is None or cred["revoked"] or clock.iso() >= cred["expires_at"]:
         raise Unauthenticated("unknown, revoked or expired credential")
+    is_demo = cred["operation_mode"] == "demo"
+    if demo_mode is not None and is_demo != demo_mode:
+        raise Unauthenticated("credential is unavailable in this application mode")
     m = one(conn, """SELECT m.*, p.display_name, p.kind FROM membership m JOIN principal p ON p.principal_id = m.principal_id
                      WHERE m.tenant_id = :t AND m.principal_id = :p AND m.active = 1""", t=cred["tenant_id"], p=cred["principal_id"])
     if m is None:
         raise Unauthenticated("unknown or inactive identity")
-    scope = loads(cred["loan_scope_json"]) if cred["loan_scope_json"] is not None else loads(m["loan_scope_json"])
-    if cred["kind"] == "agent_run":
-        run = one(conn, "SELECT state FROM agent_run WHERE tenant_id = :t AND run_id = :r", t=cred["tenant_id"], r=cred["run_id"])
+    membership_scope = loads(m["loan_scope_json"])
+    scope = loads(cred["loan_scope_json"]) if cred["loan_scope_json"] is not None else membership_scope
+    if "*" not in membership_scope:
+        scope = membership_scope if "*" in scope else [loan for loan in scope if loan in membership_scope]
+    run_id = cred["run_id"] if cred["kind"] == "agent_run" else None
+    if run_id:
+        run = one(conn, "SELECT * FROM agent_run WHERE tenant_id = :t AND run_id = :r", t=cred["tenant_id"], r=run_id)
         if run is None:
             raise Unauthenticated("agent run not found")
+        if not is_demo:
+            verify_delegation(conn, cred["tenant_id"], run)
+    digest = cred["token_hash"] if not is_demo and cred["kind"] == "session" else None
     return Principal(m["principal_id"], m["tenant_id"], m["role"], m["organization_id"], tuple(scope), m["display_name"],
-                     kind=m["kind"], run_id=cred["run_id"] if cred["kind"] == "agent_run" else None)
+                     kind=m["kind"], run_id=run_id, demo_mode=is_demo, task_scope_id=m["task_scope_id"], credential_digest=digest)
+
+
+def resolve_token(conn: Connection, token: str, *, demo_mode: bool | None = None) -> Principal:
+    cred = one(conn, """SELECT c.*, t.operation_mode FROM credential c
+                        JOIN tenant t ON t.tenant_id = c.tenant_id WHERE c.token_hash = :h""", h=token_digest(token))
+    return _resolve_principal(conn, cred, demo_mode)
 
 
 def run_principal(conn: Connection, tenant_id: str, run_id: str) -> Principal:
-    """The principal the run's own token resolves to, for durable resumption without the token
-    (which only the authorizing browser tab ever held). Fails once the run's credential is
-    revoked (cancel, or the run ended) or expired (the run's deadline), exactly as the token would."""
-    cred = one(conn, """SELECT * FROM credential WHERE tenant_id = :t AND run_id = :r AND kind = 'agent_run'
-                        ORDER BY created_at DESC LIMIT 1""", t=tenant_id, r=run_id)
-    if cred is None or cred["revoked"] or clock.iso() > cred["expires_at"]:
-        raise Unauthenticated("the run's credential is revoked or expired")
-    m = one(conn, """SELECT m.*, p.display_name, p.kind FROM membership m JOIN principal p ON p.principal_id = m.principal_id
-                     WHERE m.tenant_id = :t AND m.principal_id = :p AND m.active = 1""", t=tenant_id, p=cred["principal_id"])
-    if m is None:
-        raise Unauthenticated("unknown or inactive identity")
-    return Principal(m["principal_id"], tenant_id, m["role"], m["organization_id"], tuple(loads(cred["loan_scope_json"]) or []),
-                     m["display_name"], kind=m["kind"], run_id=run_id)
+    """Resolve the same run identity for durable resumption without exposing its bearer."""
+    cred = one(conn, """SELECT c.*, t.operation_mode FROM credential c JOIN tenant t ON t.tenant_id = c.tenant_id
+                        WHERE c.tenant_id = :t AND c.run_id = :r AND c.kind = 'agent_run'
+                        ORDER BY c.created_at DESC LIMIT 1""", t=tenant_id, r=run_id)
+    return _resolve_principal(conn, cred)
 
 
 def revoke_run_tokens(conn: Connection, tenant_id: str, run_id: str) -> None:
