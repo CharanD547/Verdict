@@ -4,7 +4,7 @@
  * task name and a submission receipt read in the interface, so investigation,
  * tasks and activity cannot drift into three different vocabularies. */
 import { badge, dateTime, esc, plainMoney, titleCase, toneFor } from "./core.js";
-import { TASK_KINDS, taskLabel } from "../../../r7/core/contracts.js";
+import { TASK_KINDS, taskLabel } from "../../lib/contracts.js";
 
 export function taskName(task) {
   const base = TASK_KINDS[task.kind]?.label || "Evidence";

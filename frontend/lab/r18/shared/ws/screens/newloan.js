@@ -4,8 +4,8 @@
 import {
   api, comp, esc, canCreateLoan, titleCase, plainMoney, paint, errorNotice, sheet, toast, notice,
 } from "../core.js";
-import { LE_FEE_TEMPLATE, assertFee } from "../../../../r7/core/contracts.js";
-import { toMinor } from "../../../../r7/core/format.js";
+import { LE_FEE_TEMPLATE, assertFee } from "../../../lib/contracts.js";
+import { toMinor } from "../../../lib/format.js";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const plusDays = (days) => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);

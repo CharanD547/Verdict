@@ -26,7 +26,9 @@ export async function viewApprovals() {
       api.loans({ limit: 50 }).catch(() => ({ items: [] })),
     ]);
     const refs = new Map((loanPage.items || []).map((loan) => [loan.loan_id, loan.external_ref]));
-    const items = (page.items || []).filter((item) => String(item.status || "").startsWith("PENDING"));
+    /* A proposal written against an older version is still shown, marked stale:
+     * hiding it would make the queue disagree with the record. */
+    const items = (page.items || []).filter((item) => /^(PENDING|STALE)/.test(String(item.status || "")));
     state.items = items;
     state.refs = refs;
     if (!items.length) {

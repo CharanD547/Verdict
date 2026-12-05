@@ -51,6 +51,30 @@ class Handler(SimpleHTTPRequestHandler):
             conn = http.client.HTTPConnection(API_HOST, API_PORT, timeout=45)
             conn.request(self.command, self.path, body=body, headers=headers)
             response = conn.getresponse()
+            # The event stream never ends on its own schedule, so it is relayed
+            # incrementally; buffering it would stall the browser until timeout.
+            if (response.getheader("Content-Type") or "").startswith("text/event-stream"):
+                self.send_response(response.status)
+                for key, value in response.getheaders():
+                    if key.lower() in ("transfer-encoding", "connection", "content-length"):
+                        continue
+                    self.send_header(key, value)
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                try:
+                    while True:
+                        chunk = response.read1(2048)
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                        self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+                finally:
+                    conn.close()
+                    self.close_connection = True
+                return True
             data = response.read()
         except OSError as error:
             payload = json.dumps({"code": "WORKSPACE_UNAVAILABLE", "message": str(error)}).encode()

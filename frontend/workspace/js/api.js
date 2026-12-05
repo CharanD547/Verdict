@@ -118,8 +118,12 @@ export class Api {
     const tok = this.token();
     const qs = new URLSearchParams({ wait: "55" });
     if (cursor !== null) qs.set("cursor", String(cursor));
+    // A cookie session holds no bearer token; sending `Bearer null` makes the
+    // server authenticate the literal header instead of the session cookie.
+    const headers = { Accept: "text/event-stream" };
+    if (tok) headers.Authorization = `Bearer ${tok}`;
     const res = await fetch(`${this.base}/v1/loans/${enc(loanId)}/events?${qs}`, {
-      headers: { Accept: "text/event-stream", Authorization: `Bearer ${tok}` }, signal, cache: "no-store", credentials: "omit" });
+      headers, signal, cache: "no-store", credentials: tok ? "omit" : "same-origin" });
     if (!res.ok || !res.body) throw new ApiError({ kind: KIND_BY_STATUS[res.status] || "server", status: res.status });
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let buf = "";

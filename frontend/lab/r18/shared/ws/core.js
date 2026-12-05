@@ -8,40 +8,27 @@
  * cures and tolerances are read from the evaluation payload; the only
  * arithmetic performed here is presentational layout.
  */
-import { api, ApiError } from "../../../r7/core/api.js";
-import { store, loadSession, signOut } from "../../../r7/core/state.js";
-import { esc } from "../../../r7/core/components.js";
+import { api, ApiError, apiUrl } from "../../lib/api.js";
+import { store, loadSession, signOut } from "../../lib/state.js";
 import {
   money, percent, shortDate, dateTime, ago, titleCase, readinessLabel,
-} from "../../../r7/core/format.js";
+} from "../../lib/format.js";
 
-export { api, store, loadSession, signOut, esc };
+/* Every value that reaches markup goes through esc(); the API can never become
+ * markup because nothing is interpolated unescaped. */
+export const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+}[ch]));
+
+export { api, apiUrl, store, loadSession, signOut };
 export { money, percent, shortDate, dateTime, ago, titleCase, readinessLabel };
 
 /* A task receipt is a server record, not a copy kept by the browser. The task
  * list exposes the submission identity; this reads the authorized projection.
  * A fresh session uses the same two reads. */
-export async function taskReceipt(taskId, submissionId) {
-  let response;
-  try {
-    response = await fetch(`/v1/tasks/${encodeURIComponent(taskId)}/submissions/${encodeURIComponent(submissionId)}`, {
-      method: "GET",
-      credentials: "same-origin",
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-    });
-  } catch (error) {
-    const offline = new ApiError(0, { code: "WORKSPACE_UNAVAILABLE", message: "The local workspace is not reachable on this origin." });
-    offline.cause = error;
-    throw offline;
-  }
-  const text = await response.text();
-  let payload = null;
-  if (text) {
-    try { payload = JSON.parse(text); } catch { payload = { message: text }; }
-  }
-  if (!response.ok) throw new ApiError(response.status, payload);
-  return payload;
+export async function taskReceipt(taskId, submissionId, receiptUrl = null) {
+  const path = receiptUrl || `/v1/tasks/${encodeURIComponent(taskId)}/submissions/${encodeURIComponent(submissionId)}`;
+  return api.receipt(path);
 }
 
 export const comp = document.documentElement.dataset.composition === "ledger" ? "ledger" : "instrument";
@@ -219,11 +206,14 @@ export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many
 
 export async function loanBundle(id) {
   const loan = await api.loan(id);
-  const [evaluation, tasksPage, proposalsPage, auditPage] = await Promise.all([
+  const [evaluation, tasksPage, proposalsPage, auditPage, artifactsPage] = await Promise.all([
     loan.latest_evaluation_id ? api.evaluation(loan.latest_evaluation_id).catch(() => null) : Promise.resolve(null),
     api.tasks(id).catch(() => ({ items: [] })),
     api.proposals(id).catch(() => ({ items: [] })),
     api.audit(id).catch(() => ({ items: [] })),
+    // Intake history is the server's own record of every upload attempt; it is
+    // read only when a case is open, and a missing read never invents one.
+    api.artifacts(id).catch(() => ({ items: [] })),
   ]);
   return {
     loan,
@@ -232,6 +222,7 @@ export async function loanBundle(id) {
     tasks: tasksPage.items || [],
     proposals: proposalsPage.items || [],
     audit: auditPage.items || [],
+    artifacts: artifactsPage.items || [],
   };
 }
 

@@ -470,3 +470,133 @@
   .inv--ops .compare .dt td.num { font-size: 12.5px; }
   .ops-flow > summary span span { white-space: normal; }
 }
+
+/* ── live case stream ───────────────────────────────────────────────────── */
+.live-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #9a917f;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .035em;
+  white-space: nowrap;
+}
+.live-chip i {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #7d7364;
+  flex: none;
+}
+.live-chip b { font-weight: 500; letter-spacing: .05em; text-transform: uppercase; }
+.live-chip small { color: #7f7666; font-size: 8.5px; }
+.live-chip[data-live-state="live"] { color: #a9c7a4; }
+.live-chip[data-live-state="live"] i { background: var(--ok, #79a06f); box-shadow: 0 0 0 2px rgba(121, 160, 111, .16); }
+.live-chip[data-live-state="live"] small { color: #7f9378; }
+.live-chip[data-live-state="connecting"] i,
+.live-chip[data-live-state="reconnecting"] i { background: #c7a56a; animation: live-pulse 1.4s ease-in-out infinite; }
+.live-chip[data-live-state="reconnecting"] b,
+.live-chip[data-live-state="offline"] b { color: #d8b071; }
+.live-chip[data-live-state="offline"] i { background: var(--bad, #b8614f); }
+@keyframes live-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .live-chip i { animation: none; } }
+
+/* ── disclosure authority ──────────────────────────────────────────────── */
+.intake {
+  margin: 0 0 16px;
+  padding: 14px 16px 12px;
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(180deg, rgba(199, 165, 106, .045), transparent 68%);
+}
+.intake__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+.intake__head h2 {
+  margin: 4px 0 0;
+  font-family: var(--display);
+  font-size: 23px;
+  font-weight: 500;
+  letter-spacing: -.02em;
+}
+.intake__states {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.intake__states dt {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: #9c9282;
+}
+.intake__states dd { margin: 4px 0 0; font-size: 12px; }
+.intake__line { margin: 10px 0 0; max-width: 88ch; font-size: 12.5px; line-height: 1.55; color: #cfc6b6; }
+.intake__reasons {
+  margin: 8px 0 0;
+  padding: 0 0 0 16px;
+  color: #d9b489;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+.intake__register { margin-top: 12px; overflow-x: auto; }
+.dt--intake { font-size: 11.5px; }
+.dt--intake td { padding-top: 7px; padding-bottom: 7px; }
+.dt--intake td .fine { display: block; margin-top: 2px; }
+.intake .fine { margin: 9px 0 0; }
+
+/* ── requests: preserved record, revoked access ────────────────────────── */
+.req__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+.req__foot .fine { margin: 0; }
+.req__revoked {
+  margin: 8px 0 0;
+  padding: 7px 10px;
+  border-left: 2px solid var(--bad, #b8614f);
+  background: rgba(184, 97, 79, .06);
+  color: #d3b3a9;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.req--revoked .req__head h3 { color: #b7ab99; }
+.receipt__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.receipt__actions .btn { min-height: 32px; padding: 5px 10px; font-size: 10.5px; }
+.linkish--danger { color: #cf9182; }
+.linkish--danger:hover { color: #ecb1a2; }
+.linkish--danger:focus-visible { outline: 1px solid var(--focus); outline-offset: 3px; }
+
+@media (max-width: 900px) {
+  .intake { padding: 12px 13px; }
+  .intake__states { gap: 12px 18px; }
+  .intake__head h2 { font-size: 21px; }
+  .dt--intake thead { display: none; }
+  .dt--intake tbody tr { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .dt--intake td { display: block; padding: 2px 0; border: 0; }
+  .dt--intake td[data-label="File"],
+  .dt--intake td[data-label="Server reason"] { grid-column: 1 / -1; }
+  .dt--intake td::before {
+    content: attr(data-label);
+    display: block;
+    color: #8d8474;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    margin-bottom: 1px;
+  }
+}

@@ -1,6 +1,6 @@
 /* Shared access logic for both candidate sign-in pages.
  * The passphrase never leaves the request body and is never stored. */
-import { api } from "../r7/core/api.js";
+import { api } from "./lib/api.js";
 
 const params = new URLSearchParams(location.search);
 const requested = params.get("next") || "app.html";

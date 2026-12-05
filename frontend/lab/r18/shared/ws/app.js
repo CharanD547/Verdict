@@ -3,7 +3,7 @@
 import { loadSession, store, mountShell, setRoute, focusView, paint, loading, errorNotice, wireRetry, isPeer, sheet, esc } from "./core.js";
 import { viewOverview } from "./screens/overview.js";
 import { viewPortfolio } from "./screens/portfolio.js";
-import { viewInvestigation } from "./screens/investigation.js";
+import { viewInvestigation, leaveInvestigation } from "./screens/investigation.js";
 import { viewApprovals } from "./screens/approvals.js";
 import { viewSettings } from "./screens/settings.js";
 import { viewActivity } from "./screens/activity.js";
@@ -27,6 +27,8 @@ let routing = false;
 async function route() {
   if (routing) return;
   routing = true;
+  // No screen keeps a live subscription once another route is painted.
+  leaveInvestigation();
   const current = parse();
   setRoute(current.name);
   try {

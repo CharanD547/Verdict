@@ -67,7 +67,7 @@ function comparisonTable(data, finding) {
   const lines = finding.intermediates?.lines || [];
   const fees = feeRows(data.loan);
   const byKey = new Map(fees.map((fee) => [fee.key, fee]));
-  if (!lines.length) return aggregatePanel(finding) || regulatoryPanel(data, finding);
+  if (!lines.length) return aggregatePanel(finding, data) || regulatoryPanel(data, finding);
   const total = finding.intermediates?.total_excess_minor;
   const leRevision = data.loan.snapshot?.disclosures?.le?.revision;
   const cdRevision = data.loan.snapshot?.disclosures?.cd?.revision;
@@ -102,7 +102,7 @@ function comparisonTable(data, finding) {
 /* TRID_TEN is deliberately an aggregate test: the server exposes the baseline,
  * cap, actual and excess, but no per-fee lines. Show that arithmetic rather
  * than a table with nothing in it. */
-function aggregatePanel(finding) {
+function aggregatePanel(finding, data) {
   const detail = finding.intermediates || {};
   if (finding.rule_id === "TRID_CURE" && detail.required_cure_minor != null) {
     return `<div class="reg reg--aggregate">
@@ -115,6 +115,7 @@ function aggregatePanel(finding) {
         <div><dt>Zero-tolerance component</dt><dd class="num">${esc(plainMoney(detail.zero_tolerance_minor))}</dd></div>
         <div><dt>Ten-percent component</dt><dd class="num">${esc(plainMoney(detail.ten_percent_excess_minor))}</dd></div>
         <div><dt>Required cure</dt><dd class="num">${esc(plainMoney(detail.required_cure_minor))}</dd></div>
+        <div><dt>Credit recorded</dt><dd class="num">${esc(plainMoney(data?.loan?.snapshot?.cure_credit_minor))}</dd></div>
         <div class="reg__bad"><dt>Outstanding shortfall</dt><dd class="num">${esc(plainMoney(detail.shortfall_minor))}</dd></div>
       </dl>
       <p class="reg__consequence">The recorded cure credit leaves ${esc(plainMoney(detail.shortfall_minor))} outstanding on this version.</p>

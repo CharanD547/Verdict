@@ -8,8 +8,8 @@ import {
   badge, toneFor, paint, skeleton, loading, errorNotice, wireRetry, notice, toast,
   plural, busy, me, taskReceipt,
 } from "../core.js";
-import { taskFields } from "../../../../r7/core/contracts.js";
-import { toMinor } from "../../../../r7/core/format.js";
+import { taskFields } from "../../../lib/contracts.js";
+import { toMinor } from "../../../lib/format.js";
 import { receiptMarkup, requestLabel, requestPhrase } from "../presentation.js";
 
 /* Receipts are read from the server on every visit. No submission content is
@@ -76,7 +76,7 @@ function queueList(queue) {
   return `<div class="rows">${queue.map((item) => `<a class="row" href="#/loans/${esc(item.loan_id)}/examine">
     <span class="row__ref">${esc(item.loan_ref || "Case")}</span>
     <span class="row__what">${esc(item.headline || titleCase(item.next_action || "Review"))}</span>
-    <span class="row__meta">${badge(titleCase(item.next_action || item.kind || "Open"), "signal")}</span>
+    <span class="row__meta">${badge(titleCase(item.next_action || "Open"), "signal")}</span>
     <span class="row__go" aria-hidden="true">→</span></a>`).join("")}</div>`;
 }
 
@@ -152,8 +152,19 @@ export async function viewTask(taskId) {
       task = (page.items || [])[0] || null;
     }
   } catch (error) {
+    // Access can end while the page is open (or before a fresh sign-in). That is
+    // not a generic failure: the request is gone for this account, and the
+    // record it produced is not.
+    if ([401, 403, 404].includes(error.status)) {
+      paint(ended(error));
+      return;
+    }
     paint(`<div class="page">${errorNotice(error, { retry: "Reload" })}</div>`);
     wireRetry(() => viewTask(taskId));
+    return;
+  }
+  if (task?.access_revoked) {
+    paint(ended({ status: 403, message: "access revoked" }));
     return;
   }
   if (!task) {
@@ -168,6 +179,35 @@ export async function viewTask(taskId) {
   catch (error) { state.receipts = []; state.receiptError = error; }
   paint(peer(task));
   wirePeer(task);
+}
+
+/* A revoked request is not a missing page: the closing team ended access to
+ * this one request. Anything already submitted stays on the lender's case. */
+function ended(error) {
+  const signedOut = error?.status === 401;
+  return `<div class="page peer peer--ended">
+    <header class="peer__head">
+      <p class="kicker">Evidence request · closed to this account</p>
+      <h1>${signedOut ? "This session has ended." : "This request is no longer available to this account."}</h1>
+      <p class="lede">${signedOut
+        ? "Sign in again to continue. If this request was withdrawn by the closing team, it will not reappear."
+        : "The closing team has ended access to this request. You cannot read it or submit to it any more."}</p>
+    </header>
+    <div class="peer__grid">
+      <section class="panel">
+        <div class="panel__head"><h2>What this does not change</h2><span>Preserved</span></div>
+        <p>Evidence you already submitted stays on the lender's case and in its audit record. Ending access withdraws the request; it does not erase the record or alter a lender figure.</p>
+        <p class="fine">Only this request is affected. Any other request assigned to your organisation keeps working.</p>
+        ${signedOut ? `<a class="btn btn--primary" href="signin.html?next=app.html">Sign in again</a>` : ""}
+      </section>
+      <aside class="peer__side">
+        <section class="panel panel--quiet">
+          <p class="panel__k">If this is unexpected</p>
+          <p>Ask the closing team that issued the request whether it was withdrawn or replaced. A replacement arrives as a new request, with its own single-use code.</p>
+        </section>
+      </aside>
+    </div>
+  </div>`;
 }
 
 function peer(task) {

@@ -208,3 +208,24 @@ No commit, push, deployment, public HTTPS host, PostgreSQL run or real borrower 
 - Backend files were not edited. The running backend is the frozen Round 24 refinement tree; its
   full 343-test suite was not re-run in this round. The disclosure-recovery regression file was run
   separately (4 passed), alongside the browser journey and audit verification.
+
+## Backend integration reliability findings (follow-up pass)
+
+Applied after the independent workspace review. Backend untouched; no document validation was relaxed
+and no frontend workaround was added for the intermittent disclosure rejection.
+
+| # | Finding | Change | Evidence |
+|---|---------|--------|----------|
+| 1 | `Authorization: Bearer null` on cookie sessions | `frontend/workspace/js/api.js` `stream()` adds `Authorization` only when a token exists and sends `credentials: "same-origin"` otherwise | `tests/js/api_stream_auth.test.mjs` (2 tests) |
+| 2 | `allowed_actions` is permissions, not a recommendation | r18 cursor already derived every control from `workflow.next_action` + `actionable_by_me`; removed the `item.kind` fallbacks that could name a step from a permission-less field (`overview.js`, `tasks.js`) | rendered action vs `/v1/loans/{id}.workflow` |
+| 3 | `next_action: null` + `responsible_role: "none"` | `nextActionView` gains `owner`/`assigned`; no owner is invented, "No further action is assigned" replaces `Waiting on Closer` (`investigation-summary.js`, `investigation-frame.js`, r14 `guidance.js`/`investigation.js`) | module-level assertions + rendered case header |
+| 4 | `disclosure_state` vs `disclosure_of_record_state` | new `disclosureGate()`: `held` comes from the server (`readiness: "HELD"`), `record` prefers `disclosure_of_record_state`; a refused attempt on a case with an applied record reads "Closing Disclosure on record · last upload refused", never "Intake refused" | module assertions (refused/no hold, held/no record, record wins); both synthetic cases report `disclosure_of_record_state: APPLIED` |
+| 5 | Separate cure figures | r18 examination cure panel now shows Required cure, Credit recorded and Outstanding shortfall as three rows; summary/record already separate | rendered `.ops-figure` labels and the cure panel |
+| 6 | Acceptance harness reuse | reviewed `Verdict-integrated/tools/acceptance/journey.py`; adopted its assertion shape — server facts read from `/v1/loans/{id}` and `workflow.disclosure_of_record_state`, viewports 1440/1280/768/390 — instead of importing it (Playwright is not a dependency of this tree and the DOM differs) | `var/r17/r18-findings.mjs` (ignored) |
+| 7 | Intermittent disclosure rejection | no compensating change | — |
+
+Checks run: `node --check` on every touched module, `tests/js/*.test.mjs` each pass individually
+(the directory form `node --test tests/js/` fails to resolve on Node 22.23.5 — pre-existing), 24
+browser assertions across the ready, journey and held cases at 1440×900, r14 re-checked for the same
+header/journey/labels. Not run: the full 343-test backend suite; a real refused-upload-with-valid-record
+case does not exist in the local database, so finding 4's branch is covered by module assertions only.

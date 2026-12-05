@@ -179,11 +179,11 @@ function nextStep(next, loan) {
     return `<section class="next-step" aria-label="Current stage">
       <div><span class="next-step__k">Current stage</span><strong class="next-step__label">${esc(stageCopy(next.stage) || "Case in preparation")}</strong>
         <p class="next-step__hint">${esc(next.hint)}</p></div>
-      <div class="next-step__act"><span class="next-step__owner">${esc(next.owner === "none" ? "No further action" : `Responsible · ${titleCase(next.owner)}`)}</span></div>
+      <div class="next-step__act">${next.owner ? `<span class="next-step__owner">Responsible · ${esc(titleCase(next.owner))}</span>` : ""}</div>
     </section>`;
   }
   const id = loan.loan_id;
-  let control = `<span class="next-step__owner">${next.actionable ? "Yours to take" : `Waiting on ${esc(titleCase(next.owner))}`}</span>`;
+  let control = `<span class="next-step__owner">${next.actionable ? "Yours to take" : next.owner ? `Waiting on ${esc(titleCase(next.owner))}` : "No further action is assigned"}</span>`;
   if (next.actionable) {
     if (next.raw === "UPLOAD_ARTIFACT" || next.raw === "UPLOAD_CLOSING_DISCLOSURE") control = `<a class="btn btn--primary" href="#/loans/${esc(id)}/documents">Upload the disclosure</a>`;
     else if (next.raw === "RUN_EVALUATION") control = `<button class="btn btn--primary" type="button" data-action="reconcile">Run reconciliation</button>`;
