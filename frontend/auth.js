@@ -10,11 +10,16 @@ const next = requested.startsWith("#/") ? "app.html" + requested
   : /^[a-z0-9._-]+\.html(#.*)?$/i.test(requested) ? requested : "app.html";
 const notices = document.getElementById("notices");
 
-// A seeded synthetic demonstration offers its people here; an explicit ?next= still wins.
-mountDemoPersonas({
-  destination: (persona) => (params.get("next") ? next
-    : /^#\/[A-Za-z0-9/_-]*$/.test(persona.lands_on || "") ? `app.html${persona.lands_on}` : "app.html"),
-});
+// Invitation links and already signed-in browsers never need the synthetic account picker.
+if (!params.has("code") && params.get("tab") !== "invite") {
+  api.sessionStatus().then(({ signed_in }) => {
+    if (signed_in) return location.replace("app.html");
+    return mountDemoPersonas({
+      destination: (persona) => (params.get("next") ? next
+        : /^#\/[A-Za-z0-9/_-]*$/.test(persona.lands_on || "") ? `app.html${persona.lands_on}` : "app.html"),
+    });
+  }).catch(() => {}); // The ordinary sign-in form remains available offline.
+}
 
 const NOTICES = {
   expired: ["notice--warn", "Your session ended", "The server ended the session after inactivity. Sign in again to continue."],
@@ -121,7 +126,7 @@ document.getElementById("signin-form").addEventListener("submit", async (event) 
   const restore = busy(form, "Signing in…");
   try {
     await api.login({ tenant_id: tenant, subject, passphrase });
-    location.href = next;
+    location.replace(next);
   } catch (error) {
     restore();
     if (error.status === 401) {
@@ -159,8 +164,7 @@ document.getElementById("invite-form").addEventListener("submit", async (event) 
   const restore = busy(form, "Accepting…");
   try {
     const result = await api.acceptInvitation({ invitation_code: code, passphrase });
-    if (result?.task_id) location.href = `app.html#/task/${encodeURIComponent(result.task_id)}`;
-    else location.href = next;
+    location.replace(result?.task_id ? `app.html#/task/${encodeURIComponent(result.task_id)}` : next);
   } catch (error) {
     restore();
     if (error.code === "INVITATION_EXPIRED" || error.status === 410) {

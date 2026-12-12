@@ -237,6 +237,8 @@ def test_shared_counterparty_keeps_other_tasks_and_sessions(world):
 
     # The revoked request is gone from the counterparty's view...
     assert client.get(f"/v1/tasks/{first['task_id']}", headers=bearer(peer_identity)).status_code == 404
+    assigned = read(client.get("/v1/assigned-tasks", headers=bearer(peer_identity)), 200)
+    assert [item["task_id"] for item in assigned["items"]] == [second["task_id"]]
     # ...while the other request, on the other loan, is unaffected and still submittable with the same session.
     read(client.get(f"/v1/tasks/{second['task_id']}", headers=bearer(peer_identity)), 200)
     read(client.post(f"/v1/tasks/{second['task_id']}/submissions",

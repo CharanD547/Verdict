@@ -4,7 +4,7 @@
  * on a local deployment; everywhere else the request answers 404 and this section stays hidden.
  * Choosing a person signs in through the ordinary POST /v1/session/login with that persona's
  * published synthetic passphrase, so the session, cookie and permissions are the real ones. */
-import { api, apiOrigin } from "./api.js";
+import { api, apiOrigin, sessionChanged } from "./api.js";
 
 const ROLE_LABEL = {
   closer: "Closing specialist", approver: "Independent approver", org_admin: "Administrator",
@@ -14,7 +14,7 @@ const ROLE_LABEL = {
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 async function readWorkspace() {
-  const response = await fetch(`${apiOrigin}/v1/demo/workspace`, { headers: { Accept: "application/json" }, cache: "no-store" });
+  const response = await fetch(`${apiOrigin}/v1/demo/workspace`, { headers: { Accept: "application/json" }, credentials: "include", cache: "no-store" });
   if (!response.ok) return null;
   return response.json();
 }
@@ -40,6 +40,7 @@ export async function enterPersona(workspace, persona) {
     error.status = response.status;
     throw error;
   }
+  sessionChanged();
   return response.json();
 }
 
@@ -92,7 +93,7 @@ export async function mountDemoPersonas({ destination }) {
       button.querySelector(".persona__go").textContent = "Signing in…";
       try {
         await enterPersona(workspace, persona);
-        location.href = destination(persona);
+        location.replace(destination(persona));
       } catch (error) {
         list.querySelectorAll("button").forEach((other) => { other.disabled = false; });
         button.classList.remove("is-busy");

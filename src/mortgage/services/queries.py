@@ -378,7 +378,8 @@ def assigned_tasks(conn: Connection, p: Principal) -> dict[str, Any]:
     authorize(p, "task.read_assigned")
     if p.task_scope_id is not None:
         row = one(conn, """SELECT task_id FROM task WHERE tenant_id = :t AND task_id = :k
-                            AND assignee_principal_id = :p""", t=p.tenant_id, k=p.task_scope_id, p=p.principal_id)
+                            AND assignee_principal_id = :p AND access_revoked_at IS NULL""",
+                  t=p.tenant_id, k=p.task_scope_id, p=p.principal_id)
         return {"items": [task_view(conn, p.tenant_id, p.task_scope_id, peer=True, restricted=True)] if row else []}
     # The assignee's role and organization are part of the predicate, not a post-filter, so an older
     # task still surfaces when newer tasks for other peer organizations exist in the same tenant.
@@ -387,7 +388,7 @@ def assigned_tasks(conn: Connection, p: Principal) -> dict[str, Any]:
     if kinds:
         query = text("""SELECT t.task_id FROM task t
                         JOIN membership m ON m.tenant_id = t.tenant_id AND m.principal_id = t.assignee_principal_id
-                        WHERE t.tenant_id = :t AND t.kind IN :kinds
+                        WHERE t.tenant_id = :t AND t.kind IN :kinds AND t.access_revoked_at IS NULL
                           AND (t.assignee_principal_id = :p OR (m.active = 1 AND m.role = :role AND m.organization_id = :org))
                         ORDER BY t.created_at DESC, t.task_id LIMIT :n""").bindparams(bindparam("kinds", expanding=True))
         ids = [row["task_id"] for row in conn.execute(query, {"t": p.tenant_id, "kinds": kinds, "p": p.principal_id,

@@ -10437,6 +10437,52 @@
         ]
       }
     },
+    "/v1/session/status": {
+      "get": {
+        "description": "Check for a live browser cookie without exposing identity or issuing a session.",
+        "operationId": "session_status_v1_session_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Session Status V1 Session Status Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request rejected by schema or domain validation"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Structured application error"
+          }
+        },
+        "summary": "Session Status",
+        "tags": [
+          "organization and session"
+        ]
+      }
+    },
     "/v1/task-kinds/{kind}": {
       "get": {
         "description": "Public: the evidence fields a counterparty task kind accepts. Contains no loan data.",

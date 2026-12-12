@@ -1067,12 +1067,13 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
         manifest_path = settings.synthetic_demo_manifest
 
         @app.get("/v1/demo/workspace", tags=["demo"])
-        def synthetic_workspace() -> JSONResponse:
+        def synthetic_workspace(request: Request) -> JSONResponse:
             """Local synthetic demonstration only (`tools/serve.py --demo`): the seeded organization, its
             synthetic personas and their sign-in passphrases, and the prepared cases. Sign-in still goes
             through POST /v1/session/login; this endpoint grants nothing by itself."""
             from ..demo_workspace import public_view
 
+            account_routes.guard_account_selection(db, request)
             return JSONResponse(public_view(manifest_path), headers={"Cache-Control": "no-store"})
 
     if settings.showcase_mode:
@@ -1082,6 +1083,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
         def hosted_workspace(request: Request) -> JSONResponse:
             """This visitor's own guided demonstration. The first request creates their isolated visit,
             and the HttpOnly visit cookie is the only thing that identifies it afterwards."""
+            account_routes.guard_account_selection(db, request)
             visit, token = showcase.current_or_new(db, settings, request.cookies.get(showcase.VISIT_COOKIE),
                                                    request.client.host if request.client else "unknown")
             response = JSONResponse(showcase.public_view(visit), headers={"Cache-Control": "no-store"})
@@ -1093,6 +1095,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
         def showcase_enter(body: ShowcaseEntry, request: Request, response: Response) -> dict[str, Any]:
             """Become one synthetic person of this browser's own visit. Nothing else is addressable."""
             account_routes.guard_browser_write(request)
+            account_routes.guard_account_selection(db, request)
             visit = showcase.find(db, request.cookies.get(showcase.VISIT_COOKIE))
             if visit is None:
                 raise NotFound("no demonstration visit for this browser")

@@ -38,7 +38,7 @@ export const role = () => me().role || "";
 export const principal = () => me().principal_id || "";
 export const actions = () => me().actions || [];
 export const can = (action) => actions().includes(action);
-export const isPeer = () => Boolean(me().peer) || role() === "counterparty";
+export const isPeer = () => Boolean(me().peer) || ["counterparty", "title_peer", "insurance_peer"].includes(role());
 export const isAdmin = () => role() === "org_admin";
 export const canLoans = () => can("loan.read") || ["closer", "approver", "auditor"].includes(role());
 export const canCreateLoan = () => can("loan.create");
@@ -52,6 +52,8 @@ export const roleLabel = () => ({
   approver: "Independent approver",
   auditor: "Auditor",
   counterparty: "Counterparty",
+  insurance_peer: "Insurer",
+  title_peer: "Title agent",
 }[role()] || titleCase(role() || "Member"));
 
 const NAV = [
@@ -95,7 +97,7 @@ function navMarkup({ rail }) {
 }
 
 export function mountShell() {
-  const org = store.organization?.name || "Verdict workspace";
+  const org = isPeer() ? me().display_name || "Evidence request" : store.organization?.name || "Verdict workspace";
   const rail = `
     <aside class="rail" aria-label="Workspace">
       <a class="rail__brand" href="#/overview"><span>V</span><b>Verdict</b></a>
@@ -145,7 +147,7 @@ export function mountShell() {
       tone: "danger",
       onConfirm: async () => {
         await signOut();
-        location.href = "signin.html?signedout=1";
+        location.replace("signin.html?signedout=1");
         return false;
       },
     });

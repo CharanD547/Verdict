@@ -5,11 +5,9 @@
  * case, reads the case's live server record (loan, latest evaluation, requests, proposals and, when the
  * next step is a correction, the server's correction preview) to say what is wrong, why the case is
  * held, who acts next, what evidence is outstanding, which amounts are affected and what the next
- * step changes. It computes nothing: every figure is the server's. Switching person goes through the
- * ordinary POST /v1/session/login; the guide grants nothing a sign-in would not. */
+ * step changes. It computes nothing: every figure is the server's. */
 import { api, apiOrigin } from "../../lib/api.js";
-import { enterPersona } from "../../lib/demo-personas.js";
-import { badge, esc, findingHeadline, isPeer, me, plainMoney, readinessLabel, sheet, shortDate, toast, toneFor } from "./core.js";
+import { badge, canLoans, esc, findingHeadline, isPeer, me, plainMoney, readinessLabel, sheet, shortDate, toneFor } from "./core.js";
 import { nextActionView, stageCopy } from "./guidance.js";
 import { actionLabel, changesTable, taskName } from "./presentation.js";
 import { ruleTitle } from "./screens/investigation-exam.js";
@@ -46,10 +44,7 @@ function personaFor(role) {
   return workspace.personas.find((persona) => persona.role === role) || null;
 }
 
-function routeFor(item, persona) {
-  if (!persona) return null;
-  if (persona.role === "insurance_peer" || persona.role === "title_peer") return persona.lands_on || "#/task";
-  if (persona.role === "approver") return "#/approvals";
+function routeFor(item) {
   const tab = { examine: "examine", evidence: "requests", approval: "correction", intake: "documents" }[item.stage] || "examine";
   return `#/loans/${encodeURIComponent(item.loan_id)}/${tab}`;
 }
@@ -140,7 +135,6 @@ function liveFacts(item, state) {
     : stageCopy(state.workflow.stage, state.workflow);
   return {
     now,
-    ready: state.loan.readiness === "READY_FOR_EXTERNAL_REVIEW",
     head: `<span class="gcase__stage">${esc(stageCopy(state.workflow.stage, state.workflow))}</span>
       ${badge(readinessLabel(state.loan.readiness), toneFor(state.loan.readiness))}
       <span class="mono gcase__ver">v${esc(state.loan.version)}</span>`,
@@ -151,62 +145,32 @@ function liveFacts(item, state) {
       <div><dt>Who acts</dt><dd><b>${esc(who)}</b>${next.raw ? ` · ${esc(actionLabel(next.raw, next.label))}` : ""}</dd></div>
       <div><dt>After that step</dt><dd>${afterNext(state)}</dd></div>
     </dl>`,
-    persona,
   };
 }
 
-function actionFor(item, persona, index) {
-  if (!persona) return "";
-  const route = routeFor(item, persona);
-  if (persona.role === me().role) return `<a class="btn btn--primary" href="${esc(route)}" data-guide-open>Open ${esc(item.external_ref)}</a>`;
-  return `<button class="btn" type="button" data-guide-switch="${esc(persona.key)}" data-guide-case="${index}">Continue as ${esc(persona.display_name)}</button>`;
-}
-
 function caseRow(item, index) {
-  const persona = workspace.personas.find((entry) => entry.key === item.persona);
   return `<li class="gcase" data-guide-row="${index}">
     <div class="gcase__top">
       <span class="guide__n">${String(index + 1).padStart(2, "0")}<small>${esc(STAGE[item.stage] || item.stage)}</small></span>
       <div class="gcase__id">
-        <p class="guide__ref"><span class="mono">${esc(item.external_ref)}</span> <span data-guide-title>${esc(item.title)}</span></p>
-        <p class="gcase__state" data-guide-head><span class="fine">${esc(item.story)}</span></p>
+        <p class="guide__ref"><span class="mono">${esc(item.external_ref)}</span> <span data-guide-title>Checking status…</span></p>
+        <p class="gcase__state" data-guide-head></p>
       </div>
-      <div class="guide__act" data-guide-act>${actionFor(item, persona, index)}</div>
+      <div class="guide__act"><a class="btn" href="${esc(routeFor(item))}" data-guide-open>Open ${esc(item.external_ref)}</a></div>
     </div>
-    <div class="gcase__body" data-guide-body>${isPeer() ? "" : `<p class="fine">Reading the case record…</p>`}</div>
+    <div class="gcase__body" data-guide-body><p class="fine">Reading the case record…</p></div>
   </li>`;
 }
 
 function guideBody() {
   return `<div class="guide">
-    <p class="guide__lede">${esc(workspace.organization || "This workspace")} is synthetic. Its people, loans, disclosure and binder
-      were created through Verdict's own API, so every figure, version and receipt below is read live from the server.
-      Release stays blocked throughout: Verdict never moves funds or documents.</p>
-    ${isPeer() ? `<p class="fine">You are signed in as a counterparty, which sees only its assigned request; the case details below are the lender's and stay hidden.</p>` : ""}
+    <p class="guide__lede">These four synthetic files show what needs attention and who can act. Figures come from each current file. Verdict never releases funds.</p>
     <ol class="guide__cases">${workspace.cases.map(caseRow).join("")}</ol>
-    <p class="fine">Switching person signs in through the ordinary session endpoint and replaces this browser's session.</p>
+    <p class="fine">To use another demo account, sign out first.</p>
   </div>`;
 }
 
-function wireSwitch(root, button) {
-  button.addEventListener("click", async () => {
-    const persona = workspace.personas.find((item) => item.key === button.dataset.guideSwitch);
-    const item = workspace.cases[Number(button.dataset.guideCase)];
-    button.disabled = true;
-    button.textContent = "Signing in…";
-    try {
-      await enterPersona(workspace, persona);
-      location.href = `app.html${routeFor(item, persona)}`;
-      location.reload();
-    } catch (error) {
-      button.disabled = false;
-      button.textContent = `Continue as ${persona.display_name}`;
-      toast(error?.status === 429 ? "Sign-in is rate limited; wait a minute." : `${persona.display_name} could not sign in.`, "bad");
-    }
-  });
-}
-
-async function fillLive(root, close) {
+async function fillLive(root) {
   await Promise.all(workspace.cases.map(async (item, index) => {
     const row = root.querySelector(`[data-guide-row="${index}"]`);
     if (!row) return;
@@ -214,20 +178,10 @@ async function fillLive(root, close) {
       const view = liveFacts(item, await readCase(item));
       row.querySelector("[data-guide-head]").innerHTML = view.head;
       const title = row.querySelector("[data-guide-title]");
-      if (title && view.now) {
-        const settled = view.ready;
-        title.innerHTML = settled ? esc(view.now) : `${esc(view.now)} <span class="fine">Seeded as: ${esc(item.title)}</span>`;
-      }
+      title.textContent = view.now || "Review this case";
       row.querySelector("[data-guide-body]").innerHTML = view.facts;
-      // The person who acts next is the server's responsible role, not the role the case was seeded for.
-      if (view.persona) {
-        const act = row.querySelector("[data-guide-act]");
-        act.innerHTML = actionFor(item, view.persona, index);
-        act.querySelector("[data-guide-open]")?.addEventListener("click", () => close());
-        const button = act.querySelector("[data-guide-switch]");
-        if (button) wireSwitch(root, button);
-      }
     } catch {
+      row.querySelector("[data-guide-title]").textContent = "Status unavailable";
       row.querySelector("[data-guide-body]").innerHTML = `<p class="fine">This case could not be read just now. Open it for the full record.</p>`;
     }
   }));
@@ -236,20 +190,16 @@ async function fillLive(root, close) {
 function openGuide() {
   const { close, dialog: root } = sheet({ title: "Synthetic demonstration", body: guideBody(), cancel: "Close", closeOnly: true, width: "880px" });
   root.querySelectorAll("[data-guide-open]").forEach((link) => link.addEventListener("click", () => close()));
-  root.querySelectorAll("[data-guide-switch]").forEach((button) => wireSwitch(root, button));
-  // The sheet focuses its Close button by default, which would scroll the title out of view: start
-  // at the top with focus on this person's own case instead.
-  setTimeout(() => {
-    root.scrollTop = 0;
-    (root.querySelector("[data-guide-open]") || root.querySelector("[data-guide-switch]"))?.focus({ preventScroll: true });
-  }, 40);
-  // Counterparties cannot read loans; they keep the prepared story only.
-  if (!isPeer()) fillLive(root, close);
+  root.classList.add("guide-sheet");
+  root.querySelector(".sheet__head").append(root.querySelector("[data-close]"));
+  root.querySelector(".sheet__foot").remove();
+  fillLive(root);
 }
 
 export async function mountDemoGuide() {
+  if (isPeer() || !canLoans()) return;
   try {
-    const response = await fetch(`${apiOrigin}/v1/demo/workspace`, { headers: { Accept: "application/json" }, cache: "no-store" });
+    const response = await fetch(`${apiOrigin}/v1/demo/workspace`, { headers: { Accept: "application/json" }, credentials: "include", cache: "no-store" });
     if (!response.ok) return;
     workspace = await response.json();
   } catch {
@@ -267,8 +217,4 @@ export async function mountDemoGuide() {
   button.setAttribute("aria-haspopup", "dialog");
   button.addEventListener("click", openGuide);
   host.prepend(button);
-  if (!sessionStorage.getItem("verdict-demo-guide-seen")) {
-    sessionStorage.setItem("verdict-demo-guide-seen", "1");
-    openGuide();
-  }
 }

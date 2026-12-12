@@ -15,6 +15,7 @@ import time
 import urllib.request
 from pathlib import Path
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -248,6 +249,35 @@ def test_one_command_demo_seeds_four_blocked_cases_through_the_api(tmp_path):
         latest = get(f"/v1/evaluations/{evaluations[0]['evaluation_id']}")
         hazard = next(f for f in latest["findings"] if f["rule_id"] == "HAZARD_INSURANCE")
         assert hazard["status"] == "PASS"  # the second insurer's binder covers the principal
+
+        other = get(f"/v1/loans/{approval['loan_id']}/tasks")["items"][0]
+        insurer = next(p for p in workspace["personas"] if p["role"] == "insurance_peer")
+        with httpx.Client(base_url=base, headers=headers) as peer:
+            assert peer.get("/v1/session/status").json() == {"signed_in": False}
+            assert peer.post("/v1/session/login", json={
+                "tenant_id": workspace["tenant_id"], "subject": insurer["subject"], "passphrase": insurer["passphrase"],
+            }).status_code == 200
+            identity = peer.get("/v1/me").json()
+            assert peer.get("/v1/session/status").json() == {"signed_in": True}
+            assert identity["peer"] and identity["role"] == "insurance_peer"
+            mine, = peer.get("/v1/assigned-tasks").json()["items"]
+            assert mine["task_id"] != other["task_id"] and "loan_id" not in mine and "origin" not in mine
+            assert peer.get(f"/v1/tasks/{mine['task_id']}").status_code == 200
+            for path in ("loans", "portfolio", "dashboard", "organization/members", "demo/workspace",
+                         f"loans/{approval['loan_id']}", f"loans/{approval['loan_id']}/audit",
+                         f"tasks/{other['task_id']}", f"tasks/{other['task_id']}/submissions/{other['submissions'][0]['submission_id']}"):
+                denied = peer.get("/v1/" + path)
+                assert denied.status_code in (403, 404), path
+                assert "SYN-DEMO-" not in denied.text and "passphrase" not in denied.text
+            assert peer.post("/v1/session/login", json=login).status_code == 403
+            assert peer.post("/v1/invitations/accept", json={
+                "invitation_code": "invite_" + "x" * 43, "passphrase": "unused-passphrase",
+            }).status_code == 403
+            assert peer.get("/v1/me").json() == identity
+            assert peer.post("/v1/session/logout").status_code == 204
+            assert peer.get("/v1/session/status").json() == {"signed_in": False}
+            assert peer.post("/v1/session/login", json=login).status_code == 200
+            assert peer.get("/v1/portfolio").status_code == 200
     finally:
         server.terminate()
         try:

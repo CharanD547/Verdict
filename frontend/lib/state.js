@@ -91,7 +91,7 @@ export async function loadSession() {
 }
 
 export async function signOut() {
-  try { await api.logout(); } catch { /* the cookie is cleared server-side when possible */ }
+  await api.logout();
   // A model-provider key must never outlive the signed-in principal in this tab.
   try {
     for (let i = sessionStorage.length - 1; i >= 0; i -= 1) {

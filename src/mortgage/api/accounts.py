@@ -11,8 +11,8 @@ from pydantic import Field, SecretStr
 
 from ..contracts import AuditReceipt, EvidenceRequestOrigin, Strict
 from ..db import Database, clock
-from ..errors import Forbidden, Invalid
-from ..services import accounts
+from ..errors import Forbidden, Invalid, Unauthenticated
+from ..services import accounts, sessions, tasks
 from ..services.loans import Ctx
 
 browser_cookie = APIKeyCookie(
@@ -131,6 +131,25 @@ def guard_browser_write(request: Request):
         raise Forbidden("same-origin browser request required", code="BROWSER_ORIGIN_REQUIRED")
 
 
+def browser_identity(db: Database, request: Request):
+    token = request.cookies.get(accounts.COOKIE)
+    if token:
+        with db.read() as conn:
+            try:
+                return sessions.resolve_token(conn, token, demo_mode=False)
+            except Unauthenticated:
+                return None  # An expired cookie must not prevent a fresh sign-in.
+
+
+def guard_account_selection(db: Database, request: Request) -> None:
+    """Only a browser may choose a demo identity. A counterparty must sign out first."""
+    if "authorization" in request.headers:
+        raise Forbidden("Use a browser session to sign in.")
+    current = browser_identity(db, request)
+    if current and (current.role in tasks.PEER_ROLES or current.task_scope_id):
+        raise Forbidden("Sign out of this evidence request before choosing an account.", code="SIGN_OUT_REQUIRED")
+
+
 def _cookie_response(request, response, result):
     token, identity = result
     remaining = max(0, int((datetime.fromisoformat(identity["expires_at"]) - clock.now()).total_seconds()))
@@ -150,7 +169,13 @@ def router(db: Database, context):
 
     def auth_attempt(request: Request):
         guard_browser_write(request)
+        guard_account_selection(db, request)
         accounts.admit_authentication(db, request.client.host if request.client else "unknown")
+
+    @routes.get("/session/status")
+    def session_status(request: Request) -> dict[str, bool]:
+        """Check for a live browser cookie without exposing identity or issuing a session."""
+        return {"signed_in": browser_identity(db, request) is not None}
 
     @routes.post("/session/login", response_model=SessionView, response_model_exclude_unset=True)
     def login(body: Login, request: Request, response: Response):

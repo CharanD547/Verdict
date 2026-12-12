@@ -102,6 +102,17 @@ def test_each_visitor_gets_an_isolated_guided_workspace(tmp_path, database_url):
             assert second.get("/v1/me").json()["tenant_id"] == b["tenant_id"]
             assert second.get(f"/v1/loans/{a['cases'][0]['loan_id']}").status_code in (403, 404)
 
+            _enter(second, base, "counterparty")
+            identity = second.get("/v1/me").json()
+            assert identity["peer"]
+            assert second.get("/v1/demo/workspace").status_code == 403
+            for key in ("closer", "approver", "admin"):
+                switch = second.post("/v1/showcase/enter", json={"persona": key},
+                                     headers={"Origin": base, "X-Verdict-Request": "1"})
+                assert switch.status_code == 403
+                assert second.get("/v1/me").json() == identity
+            assert second.get("/v1/portfolio").status_code == 403
+
             # A made-up visit cookie is refused instead of falling back to somebody's tenant.
             with httpx.Client(base_url=base, timeout=30) as forged:
                 forged.cookies.set("verdict_visit", "visit_" + "A" * 43, domain="127.0.0.1")

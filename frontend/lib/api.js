@@ -20,6 +20,22 @@ export const apiOrigin = String(CONFIG.apiOrigin || (meta && meta.content) || ""
 export const crossOrigin = Boolean(apiOrigin) && apiOrigin !== location.origin;
 const BASE = `${apiOrigin}/v1`;
 
+// Another tab can replace this origin's HttpOnly cookie. Never keep the previous person's screen.
+const sessionChanges = typeof window !== "undefined" && window.BroadcastChannel
+  ? new BroadcastChannel("verdict-session") : null;
+function refreshSession() {
+  document.documentElement.hidden = true;
+  location.reload();
+}
+if (sessionChanges) sessionChanges.onmessage = refreshSession;
+if (typeof window !== "undefined") window.addEventListener?.("pageshow", (event) => {
+  if (event.persisted) refreshSession();
+});
+
+export function sessionChanged() {
+  sessionChanges?.postMessage("changed");
+}
+
 /** The absolute URL of a server-supplied path (a receipt_url, for example). */
 export function apiUrl(path) {
   if (!path) return BASE;
@@ -75,13 +91,20 @@ async function request(url, { method = "GET", body, idempotency, headers: extra 
 
 const call = (method, path, options = {}) => request(BASE + path, { method, ...options });
 
+async function changeSession(path, body) {
+  const result = await call("POST", path, { body });
+  sessionChanged();
+  return result;
+}
+
 export const api = {
   probe: () => call("GET", "/me"),
   me: () => call("GET", "/me"),
   organization: () => call("GET", "/organization"),
-  login: (body) => call("POST", "/session/login", { body }),
-  logout: () => call("POST", "/session/logout", { body: {} }),
-  acceptInvitation: (body) => call("POST", "/invitations/accept", { body }),
+  sessionStatus: () => call("GET", "/session/status"),
+  login: (body) => changeSession("/session/login", body),
+  logout: () => changeSession("/session/logout", {}),
+  acceptInvitation: (body) => changeSession("/invitations/accept", body),
   dashboard: () => call("GET", "/dashboard"),
   loans: ({ q = "", readiness = "", limit = 12, cursor = "" } = {}) => {
     const query = new URLSearchParams();

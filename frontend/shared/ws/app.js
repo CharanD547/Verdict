@@ -34,6 +34,7 @@ async function route() {
   const requestedHash = location.hash;
   // No screen keeps a live subscription once another route is painted.
   leaveInvestigation();
+  if (isPeer() && !/^#\/task(?:\/[^/]+)?$/.test(location.hash)) history.replaceState(null, "", "#/task");
   const current = parse();
   setRoute(current.name);
   try {
@@ -79,7 +80,6 @@ async function boot() {
   }
   mountShell();
   if (!location.hash) history.replaceState(null, "", "#/overview");
-  if (session.peer && !location.hash.startsWith("#/task")) history.replaceState(null, "", "#/task");
   window.addEventListener("hashchange", route);
   await route();
   focusView();

@@ -555,3 +555,13 @@ tr.art--superseded td, tr.art--refused td { color: var(--muted); }
 .dt--ledger td[data-label="Fee"] .fine, .compare .dt td[data-label="Fee"] .fine { display: block; margin-top: 3px; }
 .dt--ledger td[data-label="Entries"] { white-space: nowrap; }
 .guide__ref [data-guide-title] .fine { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }
+
+.guide-sheet { display: flex; flex-direction: column; }
+.guide-sheet .sheet__head {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px;
+  padding: 14px 18px; border-bottom: 1px solid var(--line);
+}
+.guide-sheet .kicker { display: none; }
+.guide-sheet .sheet__head h2 { font-size: clamp(21px, 3vw, 28px); margin: 0; }
+.guide-sheet [data-close] { min-height: 44px; }
+.guide-sheet .sheet__body { overflow-y: auto; overscroll-behavior: contain; padding: 16px 18px; }
