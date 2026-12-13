@@ -235,7 +235,7 @@ def test_shared_counterparty_keeps_other_tasks_and_sessions(world):
     member = member_row(world, peer_identity["principal_id"])
     assert member["active"] == 1 and member["task_scope_id"] is None
 
-    # The revoked request is gone from the counterparty's view...
+    # The revoked request is gone from the counterparty's view, on detail *and* in its inbox...
     assert client.get(f"/v1/tasks/{first['task_id']}", headers=bearer(peer_identity)).status_code == 404
     assigned = read(client.get("/v1/assigned-tasks", headers=bearer(peer_identity)), 200)
     assert [item["task_id"] for item in assigned["items"]] == [second["task_id"]]

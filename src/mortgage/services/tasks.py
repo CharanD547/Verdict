@@ -26,6 +26,29 @@ PERMITTED_FIELDS: dict[str, dict[str, type | tuple[type, ...]]] = {
     },
     "TITLE_FEE_REVISION": {"fee_key": str, "amount_minor": int, "reason": str},
 }
+# A counterparty reads a request described by what it may actually submit (`permitted_fields`, the column
+# the submission validator enforces), never by the task kind and never by the lender's own note.
+FIELD_LABELS: dict[str, str] = {
+    "binder_status": "binder status", "coverage_amount_minor": "coverage amount",
+    "annual_premium_minor": "annual premium", "effective_date": "effective date",
+    "open_exception": "any open exception", "fee_key": "the fee key",
+    "amount_minor": "the revised amount", "reason": "the reason for the revision",
+}
+
+
+def peer_instructions(permitted_fields: list[str]) -> str:
+    """The only instructions a counterparty ever reads: a description of its own permitted scope.
+
+    Chosen from `permitted_fields` alone. The task's `kind` is not consulted even as a fallback noun: a
+    re-labelled or hand-edited row must not make the request describe another kind's fields.
+    """
+    if not isinstance(permitted_fields, list):
+        return "Confirm the details requested for this case."
+    labels = [label for field, label in FIELD_LABELS.items() if field in permitted_fields]
+    if not labels:
+        return "Confirm the details requested for this case."
+    return "Confirm " + (", ".join(labels[:-1]) + f" and {labels[-1]}." if len(labels) > 1 else f"{labels[0]}.")
+
 REQUIRED_FIELDS = {"INSURANCE_BINDER": {"binder_status"}, "TITLE_FEE_REVISION": {"fee_key", "amount_minor"}}
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MAX_TTL = 14 * 24 * 3600
@@ -107,19 +130,25 @@ def create_request(conn, ctx: Ctx, loan_id: str, body: dict[str, Any], *, invite
 def format_task(t: dict[str, Any], *, loan_ref: str | None, peer: bool, restricted: bool) -> dict[str, Any]:
     """One projection for a counterparty task, shared by the single-task read and every list read model."""
     state = "EXPIRED" if t["state"] in ("CREATED", "INVITED") and clock.iso() > t["expires_at"] else t["state"]
+    # A hand-edited or legacy row can hold JSON that does not decode; degrade that one row rather than 500 the read.
+    # A decoded non-list value is dropped too: the peer screen calls list methods on it.
+    try:
+        permitted_fields = loads(t["permitted_fields_json"])
+    except (ValueError, RecursionError):
+        permitted_fields = []
+    if not isinstance(permitted_fields, list):
+        permitted_fields = []
     view = {
-        "task_id": t["task_id"], "kind": t["kind"], "state": state, "permitted_fields": loads(t["permitted_fields_json"]),
+        "task_id": t["task_id"], "kind": t["kind"], "state": state, "permitted_fields": permitted_fields,
         # "access_revoked" separates a lender's administrative termination from an ordinary lapse.
         "access_revoked": t.get("access_revoked_at") is not None, "access_revoked_at": t.get("access_revoked_at"),
         "instructions": t["instructions"], "expires_at": t["expires_at"],
         "simulated_counterparty": True,
     }
-    # Older contextual invitations copied internal report text into the free-text instructions.
-    if peer and t.get("origin_run_id"):
-        view["instructions"] = (
-            "Confirm binder status, coverage, annual premium and effective date."
-            if t["kind"] == "INSURANCE_BINDER" else "Confirm the revised amount for the requested title fee."
-        )
+    # The counterparty's copy of the request describes its own permitted scope. It never echoes the lender's
+    # note, whatever provenance the row has, and the sentence follows `permitted_fields` rather than `kind`.
+    if peer:
+        view["instructions"] = peer_instructions(view["permitted_fields"])
     if loan_ref is not None:
         view["loan_ref"] = loan_ref
     if (restricted or not peer) and t["invited_fee_key"] is not None:
@@ -146,9 +175,10 @@ def submission_views(conn, tenant_id: str, task_ids: list[str], *, peer: bool) -
     for s in rows:
         views.setdefault(s["task_id"], []).append({
             "submission_id": s["submission_id"], "state": s["state"], "reasons": loads(s["reasons_json"]),
-            "submitted_by": s["submitted_by"], "applied_version": s["applied_version"], "created_at": s["created_at"],
+            "submitted_by": s["submitted_by"], "created_at": s["created_at"],
             "receipt_url": f"/v1/tasks/{s['task_id']}/submissions/{s['submission_id']}",
-            **({} if peer else {"fields": loads(s["fields_json"])}),
+            # The internal loan revision stays with the lender, as it does on the receipt and the submit response.
+            **({} if peer else {"fields": loads(s["fields_json"]), "applied_version": s["applied_version"]}),
         })
     return views
 
