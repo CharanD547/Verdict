@@ -8,7 +8,7 @@ import {
 } from "../core.js";
 import { taskFields } from "../../../lib/contracts.js";
 import { actionLabel, changesTable, receiptMarkup, taskName } from "../presentation.js";
-import { disclosureGate } from "../guidance.js";
+import { disclosureGate, headerRequestControl } from "../guidance.js";
 import { revisionComparison } from "./revision-comparison.js";
 import { disclosureStudio } from "./disclosure-studio.js";
 
@@ -229,7 +229,7 @@ export function requests(data, actions) {
     && (evaluation != null || !loan.latest_evaluation_id && applied(task) === loan.version);
   const pending = data.tasks.filter(needsReassessment);
   const ordered = [...pending, ...data.tasks.filter((task) => !needsReassessment(task))];
-  const headerHasRequest = loan.workflow?.next_action_for_role === "REQUEST_EVIDENCE";
+  const headerHasRequest = headerRequestControl(loan.workflow);
   return `<section class="reqs">
     <header class="reqs__head">
       <div><p class="kicker">Counterparty evidence</p><h2>Evidence requests and reassessment</h2>

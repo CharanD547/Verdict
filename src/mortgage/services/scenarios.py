@@ -189,4 +189,7 @@ def _delta(a: int | None, b: int | None) -> int | None:
 def _delta_pp(a: str | None, b: str | None) -> str | None:
     if a is None or b is None:
         return None
-    return f"{Decimal(b) - Decimal(a):+.4f}"
+    try:
+        return f"{Decimal(b) - Decimal(a):+.4f}"
+    except (TypeError, ValueError, ArithmeticError):
+        return None

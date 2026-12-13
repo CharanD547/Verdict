@@ -3,6 +3,114 @@
 One authoritative development branch: `main`. This file records the verified state of the
 unified product so later sessions do not re-litigate consolidation or repeat verification.
 
+## V5.1 QA cycle · 2026-12-12 (branch `qa/continuous-loop`, base `76ea74b`)
+
+Build → review → test → fix loop run in the `gentle-engine` worktree; the canonical checkout and
+the V5.1 demo on `:8100` were untouched. Findings only, no release decision changed;
+`release_allowed=false` everywhere.
+
+* **HIGH, fixed — blank-form row numbers parsed as money.** `standard_disclosure.py` kept the `$`
+  optional inside `_extract_projected_payments`, so a form row number (`03`, `09`, `01`) was stored
+  as `$3.00`/`$9.00`/`$1.00` (PI=300, MI=123456, ESC=20613 on a real blank form). The leading amount
+  now requires `$`; continuation rows keep accepting `+ 206.13`. Regression:
+  `tests/unit/test_projected_payments.py` (fails before the fix, passes after).
+* **HIGH, fixed — duplicate `Request evidence` control.** `investigation-exam.js` rendered the
+  button whenever `actions.request` was true while the requests tab suppressed its own copy. Both
+  screens now share `headerRequestControl()` in `guidance.js`, which follows the action the header
+  actually resolves (`next_action` wins over `next_action_for_role`) and requires
+  `actionable_by_me`. Regression: `tests/js/request_control_uniqueness.test.mjs` (4 tests; two
+  mutants — dropping the actionable check and dropping the panel guard — each fail it).
+* **HIGH, fixed — blocker sentence claimed a count it did not enumerate.** The header read
+  "5 blocking findings:" and then named three causes, one of which (insurance binder) was not
+  necessarily a blocker. It now names each actual blocker once and says "Blocking findings include:"
+  when the list is capped. Regression: `tests/js/blocker_sentence.test.mjs` (3 tests; restoring the
+  bare count fails it). Rendered check at 1440×900 and 390×844:
+  "Blocking findings include: $615.00 credit still due, $495.00 finance charge understated
+  (separate), insurance binder missing."
+* **Disproved reviewer claim — case-steps overflow at 390px.** Measured in a real render:
+  `navScroll 354 = navClient 354`, columns `[118,118,118]`, `overflow:false`. No defect.
+* **Corrected gate counts.** The V5 note below records 488/54; the suite as it stands is
+  **495 passed, 1 skipped, 0 failed** (727.98 s, `--junitxml`) and **61 JS passed**.
+  `tools/export_openapi.py --check` matches. The extra tests are the three regression files above.
+* **Reviewer permissions.** All three reviewer agents denied `shell`, and the pytest allow-pattern
+  never matched the real invocation, so reviewers could not run any command. Patterns are now
+  substring globs (`*python*pytest*`, `*node*--test*`, `*git diff*`), verified by having a reviewer
+  execute five commands end-to-end.
+* **HIGH, fixed — counterparty `instructions` leaked and were keyed on `kind` (privacy #4, #5).**
+  `format_task` redacted the lender's note only when `origin_run_id` was set, so every invitation
+  issued through `/v1/loans/{id}/counterparty-invitations` (that route sends no origin) reached the
+  counterparty verbatim; the replacement sentence was then chosen from the task `kind`. Redaction is
+  now unconditional on `peer`, and the sentence is derived from `permitted_fields` alone, with `kind`
+  not consulted even as a fallback noun. A decoded non-list scope (`{"…": true}`, `"x"`, `null`, `42`)
+  is normalised to `[]` so the inbox never receives a value it calls list methods on, and a malformed
+  column degrades one row instead of 500-ing the peer's queue. Regression:
+  `tests/integration/test_task_peer_instructions.py` + `tests/unit/test_request_privacy.py`.
+* **HIGH, fixed — a revoked request stayed enumerable in an organization-level peer's inbox.**
+  `queries.assigned_tasks` filtered on tenant/kind/assignee but never on `access_revoked_at`, while
+  `peer_may_access` refuses revoked tasks on every other peer read, so `GET /v1/tasks/{id}` returned
+  404 for a withdrawn request that `GET /v1/assigned-tasks` still listed with its submissions. The
+  inbox predicate now carries `t.access_revoked_at IS NULL`.
+* **MEDIUM, fixed — internal loan revisions reached the counterparty.** `submission_views` emitted
+  `applied_version` to peers and `_task_views` added `expected_version` to every list entry, defeating
+  the withholding that `submission_receipt` and `submit` already apply. Both are now lender-only.
+* **Mutation proof.** Four mutants, one per fix: no inbox revocation filter, `applied_version` to
+  peers, `expected_version` to peers, and raw non-list scope — `4 killed, 0 survived`, source restored
+  and hash-verified (`var/qa-cycle/mutate_round5.py`). An earlier run had the third mutant survive,
+  which is how the missing org-level list test was found.
+* **Corrected gate counts.** The V5 note below records 488/54 and this cycle's first note 495/61; the
+  suite as it stands is **516 passed, 1 skipped, 0 failed** (`var/qa-cycle/junit-full-round5.xml`) and
+  **61 JS passed**, with the targeted privacy/revocation set at **35 passed**
+  (`var/qa-cycle/junit-targeted5.xml`). `git diff --check` clean.
+* **Open, not fixed (reported, below the high bar).**
+  `peer_instructions` reads `permitted_fields_json` while `_schema_check` enforces
+  `PERMITTED_FIELDS[kind]`, so a hand-narrowed scope can describe less than the validator accepts.
+  Every API-created row writes the full kind scope, so this needs out-of-band edits to reach; widening
+  enforcement to the stored column would let a hand-edited row accept fields the kind's semantics do
+  not support, so it is reported rather than re-plumbed. `test_scenario_helpers.py` is proven to fail
+  without the `_delta_pp` guard, but the narrowed `except` cannot be distinguished from a blanket
+  `except Exception` by any input the public function can receive (no non-numeric reaching `Decimal`
+  is raise-free), so that over-broadening is reported rather than tested.
+* **Independent review (two read-only reviewers, `deny edit *` and `deny shell *`).** Both confirmed
+  #4, #5, the revoked-inbox listing and the version withholding as closed, and found no path that
+  bypasses the peer projection, no peer-visible lender field, and no loosened assertion. They raised
+  two points that are recorded rather than fixed:
+  * **MEDIUM, open — `requested_fee_key` is hidden from an organization-level title peer.**
+    `format_task` emits it only when `restricted or not peer` (`tasks.py:154`), so a `title_peer`
+    membership without `task_scope_id` never sees the fee key on a `TITLE_FEE_REVISION`, while
+    `submit` requires it to equal the stored key exactly (`tasks.py:405-406`). The more restricted
+    task-bound credential does receive it, so the asymmetry is real. Fixing it means either showing
+    the key to that peer or removing the requirement that it echo it back — a behaviour change that
+    `tests/integration/test_scenarios.py:153` pins in the opposite direction — so it needs a product
+    decision, not a privacy patch. Reverted after the attempt failed that test.
+  * **LOW, latent — the sentence source and the validator source differ.** Already recorded above:
+    unchanged reasoning, now independently confirmed as unreachable through the API because `kind`
+    is write-once and the column is only ever written from `PERMITTED_FIELDS[kind]`.
+* **Two-role browser evidence.** A synthetic demo was reseeded into its own database
+  (`var/qa-cycle/privacy-demo`, port 8130) so the V5.1 demo on `:8100` and its database were never
+  touched. The probe signs in the closer (Casey Closer) and the assigned insurer (Harborline Mutual)
+  in two separate Chrome browser contexts — one `--user-data-dir` shared a cookie jar and silently
+  made both sessions the same principal, which invalidated the first pass. With isolated contexts:
+  peer list and detail both return the substituted scope sentence with `leak_fields_found: []`,
+  the lender note is absent from every peer payload, `/v1/tenants` 404, `/v1/members` 404,
+  `/v1/loans` 403, `/v1/loans/{foreign}` 404, `/v1/approvals` 403, `assigned_count: 1`. Revocation
+  is proven on a disposable peer the probe invites and accepts, so re-runs leave the screenshot pair
+  intact: revoke 200, peer detail/list **401**, `access_revoked: true`, lender read 200. Eight
+  screenshots at 1440×900 and 390×844 in `var/qa-cycle/privacy/`, transcript in `probe.json`. The
+  demo workspace opens a persona switcher over the app, so the probe closes it before each capture;
+  the first pass photographed that overlay and was discarded.
+* **Final gates at `124123a`.** Python full suite **516 passed, 1 skipped, 0 failed**
+  (`var/qa-cycle/junit-full-final3.xml`); targeted privacy/revocation **35 passed**
+  (`junit-final-privacy2.xml`); migration/upgrade set **30 passed** (`junit-migrations-final.xml`);
+  JavaScript **61 passed**; `tools/export_openapi.py --check` → "exports match the application";
+  `git diff --check` clean; secret scan over all 18 changed files: 0 hits. A reverted experiment that
+  widened the receipt gate to every peer is recorded above; the suite caught it at
+  `test_scenario_b_insurance_exception`, which is the intended behaviour.
+  `tools/migration_check.py` needs a pre-0015 database and exits 1 on an already-current copy, so it
+  is not usable as a gate in this worktree; the persistent-state/upgrade suite is the gate.
+* **Not done.** Agy cannot browse or screenshot, so no blind visual handoff was performed and no
+  browser lane was delegated. The checkpoint `b7a6e14` is local to `qa/continuous-loop`, which has no
+  upstream; nothing was pushed, deployed, merged or approved in this round.
+
 ## V5 completion and UX simplification · 2026-12-12
 
 * **Engineering defects closed** — `standard_disclosure.py` requires `$` on captured monetary values so blank-form row numbers (`03`, `09`) never parse as money; `tasks.py` redacts legacy internal `origin_run_id` notes on peer reads while keeping lender provenance and `requested_fee_key`; `tasks.js` prevents resubmission on terminal `REJECTED` requests, requires positive coverage for `BOUND` binders, locks `requested_fee_key`, and guides reissue; `disclosure-studio.js` aligns fees by `fee_key` (or unique `section:label` on standard PDFs) and distinguishes one-sided fees from `$0.00`; `investigation.js` keeps claim provenance in structured `origin` (never copied into `instructions`), supports replacement requests, and exports the self-contained CSP-restricted closing review HTML package.

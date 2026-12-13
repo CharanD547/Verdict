@@ -6,6 +6,7 @@ import {
   plural, relatedTask, signedMoney, shortDate, titleCase, toneFor,
 } from "../core.js";
 import { actionLabel, taskName } from "../presentation.js";
+import { headerRequestControl } from "../guidance.js";
 
 const RULE_TITLE = {
   TRID_ZERO: "Zero-tolerance fees",
@@ -357,6 +358,10 @@ function inspectPanel(data, selected, actions, evaluation) {
   const finding = selectedFinding(data, selected);
   if (!finding) return `<aside class="inspect"><p class="quiet">This case has no findings on the current version. Run reconciliation to check the documents.</p></aside>`;
   const task = relatedTask(data.tasks, finding);
+  // The case header offers Request evidence only when the action it actually
+  // resolves (`next_action` wins over `next_action_for_role`) is that one and
+  // this principal may take it. Guard on the same expression, not the role field.
+  const headerHasRequest = headerRequestControl(data.loan.workflow);
 
   return `<aside class="inspect" aria-label="Evidence and action for the selected finding">
     <div class="inspect__head">
@@ -374,7 +379,7 @@ function inspectPanel(data, selected, actions, evaluation) {
     <section class="inspect__section inspect__actions">
       <h3>Next action</h3>
       ${finding.blocking && actions.prepare ? `<button class="btn btn--primary" type="button" data-action="prepare">${esc(actionLabel("PROPOSE_CORRECTION"))}</button>` : ""}
-      ${actions.request ? `<button class="btn" type="button" data-action="request">${esc(actionLabel("REQUEST_EVIDENCE"))}</button>` : ""}
+      ${actions.request && !headerHasRequest ? `<button class="btn" type="button" data-action="request">${esc(actionLabel("REQUEST_EVIDENCE"))}</button>` : ""}
       ${actions.ready ? `<button class="btn" type="button" data-action="ready">${esc(actionLabel("PROPOSE_READY_FOR_EXTERNAL_REVIEW"))}</button>` : ""}
       ${actions.decide || actions.pending && canDecide() ? `<a class="btn" href="#/approvals">Open approvals</a>` : ""}
       ${actions.reconcile ? `<button class="btn btn--quiet" type="button" data-action="reconcile">Re-run reconciliation</button>` : ""}

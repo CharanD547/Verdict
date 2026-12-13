@@ -88,14 +88,36 @@ export function frame(data, tab) {
     </div>`;
   }
 
-  const missingBinder = blocking.some(f => f.rule_id === "HAZARD_INSURANCE");
   const requested = tasks.some(t => t.kind === "INSURANCE_BINDER" && t.state === "INVITED");
-  const parts = [];
-  if (amounts.trid_cure_shortfall_minor) parts.push(`${plainMoney(amounts.trid_cure_shortfall_minor)} credit still due`);
-  if (amounts.finance_charge_understatement_minor) parts.push(`${plainMoney(amounts.finance_charge_understatement_minor)} finance charge understated (separate)`);
-  if (missingBinder) parts.push(requested ? "waiting for insurance binder" : "insurance binder missing");
+  const missingBinder = blocking.some(f => f.rule_id === "HAZARD_INSURANCE");
+  // Name each blocker once. The three money/binder causes get their specific
+  // wording, every other blocker is named by its own headline so the sentence
+  // never claims a count it does not enumerate.
+  const named = [];
+  const covered = new Set();
+  if (amounts.trid_cure_shortfall_minor) {
+    covered.add("TRID_CURE");
+    named.push(`${plainMoney(amounts.trid_cure_shortfall_minor)} credit still due`);
+  }
+  if (amounts.finance_charge_understatement_minor) {
+    covered.add("FINANCE_CHARGE");
+    named.push(`${plainMoney(amounts.finance_charge_understatement_minor)} finance charge understated (separate)`);
+  }
+  if (missingBinder) {
+    covered.add("HAZARD_INSURANCE");
+    named.push(requested ? "waiting for insurance binder" : "insurance binder missing");
+  }
+  const items = [...named, ...blocking
+    .filter((f) => !covered.has(f.rule_id))
+    .map((f) => findingHeadline(f, loan).replace(/\.$/, ""))
+    .filter(Boolean)];
+  const namedCap = 3;
   const reason = blocking.length
-    ? (parts.length ? `${plural(blockingCount, "blocking finding")}: ${parts.join(", ")}.` : blockingCopy)
+    ? (items.length
+      ? (items.length <= namedCap
+        ? `${plural(blockingCount, "blocking finding")}: ${items.join(", ")}.`
+        : `Blocking findings include: ${items.slice(0, namedCap).join(", ")}.`)
+      : blockingCopy)
     : why;
   return opsFrame({ loan, evaluation, proposals, why: reason, next, journey, tabs, tab });
 }

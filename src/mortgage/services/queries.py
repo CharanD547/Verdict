@@ -210,8 +210,9 @@ def _task_views(conn: Connection, tenant_id: str, task_ids: list[str], *, peer: 
             continue
         view = format_task(row, loan_ref=row["external_ref"], peer=peer, restricted=False)
         view["created_at"] = row["created_at"]
-        view["expected_version"] = row["expected_version"]
         if not peer:
+            # The loan revision is fleet-internal bookkeeping; the peer detail read never carries it either.
+            view["expected_version"] = row["expected_version"]
             view["created_by"] = row["created_by"]
         view["submissions"] = submissions.get(task_id, [])
         items.append(view)
@@ -385,9 +386,10 @@ def assigned_tasks(conn: Connection, p: Principal) -> dict[str, Any]:
     kinds = [kind for kind, role in TASK_KIND_ROLE.items() if role == p.role]
     items: list[dict[str, Any]] = []
     if kinds:
+        # A revoked request is closed to the counterparty on every read, so it must not stay enumerable here.
         query = text("""SELECT t.task_id FROM task t
                         JOIN membership m ON m.tenant_id = t.tenant_id AND m.principal_id = t.assignee_principal_id
-                        WHERE t.tenant_id = :t AND t.kind IN :kinds
+                        WHERE t.tenant_id = :t AND t.kind IN :kinds AND t.access_revoked_at IS NULL
                           AND (t.assignee_principal_id = :p OR (m.active = 1 AND m.role = :role AND m.organization_id = :org))
                         ORDER BY t.created_at DESC, t.task_id LIMIT :n""").bindparams(bindparam("kinds", expanding=True))
         ids = [row["task_id"] for row in conn.execute(query, {"t": p.tenant_id, "kinds": kinds, "p": p.principal_id,
