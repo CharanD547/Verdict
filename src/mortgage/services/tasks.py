@@ -15,6 +15,7 @@ from typing import Any
 from ..canonical import DOMAIN_REQUEST, domain_hash
 from ..db import clock, dumps, execute, insert, loads, new_id, one
 from ..errors import Conflict, Invalid, NotFound
+from sqlalchemy.exc import IntegrityError
 from ..policy.firewall import TASK_KIND_ROLE, authorize, authorize_loan
 from . import audit, events, idempotency, quotas
 from .loans import Ctx, get_version, lock_loan, new_version, page_rows
@@ -64,7 +65,14 @@ def create_task(ctx: Ctx, loan_id: str, body: dict[str, Any], idem_key: str | No
                 return prior[1]
         result = create_request(conn, ctx, loan_id, body)
         if idem_key:
-            idempotency.store(conn, ctx, idem_key, "tasks.create", request_hash, 201, result)
+            try:
+                idempotency.store(conn, ctx, idem_key, "tasks.create", request_hash, 201, result)
+            except IntegrityError:
+                # Lost a unique-constraint race: another request with the same key+payload committed first.
+                replayed = idempotency.replay(ctx, idem_key, request_hash)
+                if replayed:
+                    return replayed[1]
+                raise Conflict("Idempotency-Key reused with a different payload", code="IDEMPOTENCY_KEY_REUSED")
         return result
 
 
@@ -397,10 +405,8 @@ def submit(ctx: Ctx, task_id: str, body: dict[str, Any], idem_key: str | None) -
     req_hash = domain_hash(DOMAIN_REQUEST, {"route": "tasks.submit", "task_id": task_id, "body": body})
     expired = False
     with ctx.db.tx() as conn:
-        if idem_key:
-            prior = idempotency.lookup(conn, ctx, idem_key, req_hash)
-            if prior:
-                return prior
+        # Access checks run before the idempotency lookup so that a revocation committed between the
+        # original submission and a replay closes the path instead of returning the cached 201.
         head = one(conn, "SELECT loan_id, assignee_principal_id FROM task WHERE tenant_id = :t AND task_id = :k",
                    t=ctx.tenant_id, k=task_id)
         if head is None or not peer_may_access(conn, ctx.principal, head["assignee_principal_id"], task_id=task_id):
@@ -411,6 +417,10 @@ def submit(ctx: Ctx, task_id: str, body: dict[str, Any], idem_key: str | None) -
         # not let one more submission through.
         if t["access_revoked_at"] is not None:
             raise NotFound("task not found")
+        if idem_key:
+            prior = idempotency.lookup(conn, ctx, idem_key, req_hash)
+            if prior:
+                return prior
         if t["state"] != "INVITED":
             raise Conflict(f"task is {t['state']}; duplicate or late submission ignored", code="TASK_NOT_OPEN", details={"state": t["state"]})
         fields = _schema_check(t["kind"], body.get("fields"))
@@ -462,7 +472,14 @@ def submit(ctx: Ctx, task_id: str, body: dict[str, Any], idem_key: str | None) -
             if ctx.principal.task_scope_id is not None:
                 response.pop("evidence_applied_to_version")
             if idem_key:
-                idempotency.store(conn, ctx, idem_key, "tasks.submit", req_hash, 201, response)
+                try:
+                    idempotency.store(conn, ctx, idem_key, "tasks.submit", req_hash, 201, response)
+                except IntegrityError:
+                    # Lost a unique-constraint race: another request with the same key+payload committed first.
+                    replayed = idempotency.replay(ctx, idem_key, req_hash)
+                    if replayed:
+                        return replayed
+                    raise Conflict("Idempotency-Key reused with a different payload", code="IDEMPOTENCY_KEY_REUSED")
             return 201, response
     assert expired
     raise Conflict("task expired", code="TASK_EXPIRED")
