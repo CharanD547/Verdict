@@ -7,7 +7,7 @@ import {
   titleCase, toast, toneFor,
 } from "../core.js";
 import { taskFields } from "../../../lib/contracts.js";
-import { actionLabel, changesTable, receiptMarkup, taskName } from "../presentation.js";
+import { actionLabel, actorName, changesTable, receiptMarkup, receiptReason, taskName } from "../presentation.js";
 import { disclosureGate, headerRequestControl } from "../guidance.js";
 import { revisionComparison } from "./revision-comparison.js";
 import { disclosureStudio } from "./disclosure-studio.js";
@@ -204,7 +204,7 @@ function unresolvedEvidence(data) {
   const OPEN_TASK_STATES = new Set(["CREATED", "INVITED"]);
   for (const task of data.tasks || []) {
     if (!OPEN_TASK_STATES.has(task.state) || (task.submissions || []).length || items.some((item) => item[2].startsWith(taskName(task)))) continue;
-    items.push([taskName(task), "Requested", `Waiting on ${task.assignee_principal_id || "the counterparty"} · expires ${shortDate(task.expires_at)}`]);
+    items.push([taskName(task), "Requested", `Waiting on ${task.assignee_name || "the counterparty"} · expires ${shortDate(task.expires_at)}`]);
   }
   return `<section class="unres" aria-label="Evidence still required">
     <p class="panel__k">Evidence still required</p>
@@ -221,7 +221,7 @@ function submissionReceipt(task) {
   return `${receiptMarkup(submissions, { empty: "No submission has been received for this request." })}
     <div class="receipt__actions">${submissions.map((submission) => `<button class="btn btn--quiet" type="button"
       data-receipt="${esc(submission.receipt_url || "")}" data-task="${esc(task.task_id)}"
-      data-submission="${esc(submission.submission_id || "")}">Read receipt · ${esc(submission.submission_id || "submission")}</button>`).join("")}</div>
+      data-submission="${esc(submission.submission_id || "")}">Read receipt</button>`).join("")}</div>
     <p class="fine">Receipts are read from the server's own route, so any authorised session can reopen them.</p>`;
 }
 
@@ -253,21 +253,23 @@ export function requests(data, actions) {
       const review = version <= evaluatedVersion ? `reconciliation recorded at v${evaluatedVersion}`
         : needsReassessment(task) ? "reassessment pending" : "reassessment status unavailable";
       const evaluationText = version > 0 ? `Evidence applied at v${version} · ${review}` : "";
+      const replacement = data.tasks.find(other => other.kind === task.kind && ["INVITED", "VALIDATED"].includes(other.state) && other.created_at > task.created_at);
       return `<article class="req${task.access_revoked ? " req--revoked" : ""}">
       <div class="req__head">
-        <div><h3>${esc(taskName(task))}</h3><p class="fine">${esc(task.task_id)} · assigned to ${esc(task.assignee_principal_id || "—")}</p></div>
-        <div class="req__state">${task.access_revoked ? badge("Access revoked", "bad") : badge(titleCase(task.state), toneFor(task.state))}<span class="fine">${task.access_revoked ? `revoked ${esc(shortDate(task.access_revoked_at))}` : `expires ${esc(shortDate(task.expires_at))}`}</span></div>
+        <div><h3>${esc(taskName(task))}</h3><p class="fine">Assigned to ${esc(task.assignee_name || (task.kind === "INSURANCE_BINDER" ? "the insurer" : "the title agent"))}</p></div>
+        <div class="req__state">${task.access_revoked ? badge("Access revoked", "bad") : badge(titleCase(task.state), toneFor(task.state))}<span class="fine">${task.access_revoked ? `revoked ${esc(shortDate(task.access_revoked_at))}` : task.state === "EXPIRED" ? `Expired ${esc(shortDate(task.expires_at))}` : ["INVITED", "CREATED"].includes(task.state) ? `Due ${esc(shortDate(task.expires_at))}` : "Closed"}</span></div>
       </div>
       ${task.access_revoked ? `<p class="req__revoked">The closing team ended this counterparty's access. Every submission below is preserved on the case and remains readable here.</p>` : ""}
-      ${task.state === "REJECTED" ? `<p>The submission was refused. Its receipt stays on file. The sender needs a new invitation to correct it.</p>
-        ${actions.request && !task.access_revoked && (!task.finding_id || finding) && !data.tasks.some(other => other.kind === task.kind && ["INVITED","VALIDATED"].includes(other.state) && other.created_at > task.created_at)
+      ${task.state === "REJECTED" ? `<p>${replacement ? (replacement.state === "VALIDATED" ? "Historical rejection. Later evidence was accepted." : "Historical rejection. A newer request is open.") : "The sender needs a new invitation to correct this submission."} The original receipt stays on file.</p>
+        ${actions.request && !task.access_revoked && (!task.finding_id || finding) && !replacement
           ? `<button type="button" class="btn" data-action="request" data-reissue="${esc(task.task_id)}">Review replacement request</button>` : ""}` : ""}
       <details class="req__fields"><summary>Request details and review notes</summary>
+        <p class="fine">Request ID <code>${esc(task.task_id)}</code> · Assignee ID <code>${esc(task.assignee_principal_id || "—")}</code></p>
         <p class="panel__k">Permitted fields</p>
         <p class="mono fine">${esc((task.permitted_fields || Object.keys(taskFields(task.kind))).join(" · "))}</p>
         ${finding ? `<p><a class="linkish" href="#/loans/${esc(loan.loan_id)}/examine/${esc(finding.finding_id)}">Open finding · ${esc(titleCase(finding.rule_id.replaceAll("_", " ")))}</a></p>`
           : task.finding_id ? `<p class="fine">Linked historical finding <code>${esc(task.finding_id)}</code></p>` : ""}
-        ${task.instructions ? `<p class="fine">Request context · ${esc(task.instructions)}</p>` : ""}
+        ${task.instructions ? `<p class="fine">Request context · ${esc(receiptReason(task.instructions))}</p>` : ""}
         ${task.origin ? `<p class="fine">Originating claim · ${esc(titleCase(String(task.origin.claim_type || "").replaceAll("_", " ").toLowerCase()))} · ${esc(task.origin.claim_group)} ${esc(Number(task.origin.claim_index) + 1)} · report ${esc(String(task.origin.report_hash || "").slice(0, 16))}
           <button class="btn btn--quiet" type="button" data-open-origin-claim="${esc(task.task_id)}" data-origin-run="${esc(task.origin.run_id)}" data-origin-group="${esc(task.origin.claim_group)}" data-origin-index="${esc(task.origin.claim_index)}">Open the claim</button></p>` : ""}
         ${evaluationText ? `<p class="fine">${esc(evaluationText)}</p>` : ""}
@@ -335,7 +337,7 @@ export function correction(data, actions) {
           return `<article class="prop${stale && String(proposal.status).startsWith("PENDING") ? " prop--stale" : ""}">
             <div class="prop__head">
               <div><h3>${esc(titleCase(proposal.action_type))}</h3>
-                <p class="fine mono">${esc(proposal.proposal_id)} · written against v${esc(proposal.expected_version)}</p></div>
+                <p class="fine">Prepared on v${esc(proposal.expected_version)}</p></div>
               <div class="prop__state">${badge(titleCase(proposal.status), toneFor(proposal.status))}
                 ${stale && String(proposal.status).startsWith("PENDING") ? badge("Stale", "bad") : ""}</div>
             </div>
@@ -346,7 +348,7 @@ export function correction(data, actions) {
                 <td data-label="Current" class="num">${esc(change.before)}</td>
                 <td data-label="Proposed" class="num">${esc(change.after)}</td></tr>`).join("")}</tbody></table>` : `<p class="fine">No value changed in this proposal.</p>`}
             <div class="prop__foot">
-              <span class="fine">Proposed by ${esc(shortPrincipal(proposal.intent?.proposed_by))} · ${esc(proposal.intent?.expires_at ? `expires ${shortDate(proposal.intent.expires_at)}` : "no expiry reported")}</span>
+              <span class="fine">${proposalPeople(proposal, data.actorNames)}</span>
               <button class="linkish" type="button" data-proposal="${esc(proposal.proposal_id)}">Inspect intent →</button>
             </div>
             <div class="prop__detail" hidden></div>
@@ -540,7 +542,16 @@ function wireAssist(host, data, view) {
   host.querySelector("[data-assist-decline]")?.addEventListener("click", decide("decline"));
 }
 
-const shortPrincipal = (value) => String(value || "").replace(/^principal:/, "").slice(0, 18) || "—";
+function proposalPeople(proposal, names) {
+  const author = actorName(proposal.intent?.proposed_by || proposal.created_by, names);
+  const decision = proposal.decision;
+  const expires = proposal.expires_at || proposal.intent?.expires_at;
+  const detail = decision
+    ? `${proposal.status === "APPROVED" ? "Approved" : "Rejected"} by ${actorName(decision.actor_principal_id, names)}`
+    : proposal.status === "EXPIRED" && expires ? `Expired ${shortDate(expires)}`
+    : proposal.status?.startsWith("PENDING") && expires ? `Expires ${shortDate(expires)}` : "";
+  return esc(`Proposed by ${author}${detail ? " · " + detail : ""}`);
+}
 
 /* ── history ────────────────────────────────────────────────────────────── */
 
@@ -565,9 +576,9 @@ function versionsTable(data) {
     <table class="dt dt--versions"><caption class="sr-only">Immutable versions of this case</caption>
       <thead><tr><th>Version</th><th>What changed it</th><th>By</th><th>Recorded</th><th>Snapshot</th></tr></thead>
       <tbody>${versions.map((version) => `<tr${version.version === data.loan.version ? ' class="is-current"' : ""}>
-        <td data-label="Version" class="mono">v${esc(version.version)}${version.version === data.loan.version ? ` <span class="art-role art-role--record">current</span>` : ""}</td>
+        <td data-label="Version" class="mono">v${esc(version.version)}${version.version === data.loan.version ? ` <span class="art-role art-role--record">current</span>` : ` <span class="fine">Historical</span>`}</td>
         <td data-label="What changed it">${esc(causeCopy(version.cause))}</td>
-        <td data-label="By" class="mono fine">${esc(shortPrincipal(version.created_by))}</td>
+        <td data-label="By" class="mono fine">${esc(actorName(version.created_by, data.actorNames))}</td>
         <td data-label="Recorded">${esc(dateTime(version.created_at))}</td>
         <td data-label="Snapshot" class="mono fine">${esc(String(version.snapshot_hash || "").slice(0, 12))}…</td></tr>`).join("")}</tbody>
     </table></section>`;
@@ -608,15 +619,15 @@ export async function fillEvaluations(data) {
     })();
     host.innerHTML = `<p class="panel__k">Reconciliations</p>
       <table class="dt dt--evals"><caption class="sr-only">Reconciliations recorded on this case</caption>
-        <thead><tr><th>Evaluation</th><th>Result</th><th class="num">Required cure</th><th class="num">Shortfall</th><th class="num">Finance-charge gap</th><th class="num">Computed APR</th><th class="num">Failing</th></tr></thead>
+        <thead><tr><th>Evaluation</th><th>Result</th><th class="num">Required cure</th><th class="num">Shortfall</th><th class="num">Finance-charge gap</th><th class="num">Computed APR</th><th class="num">Blockers</th></tr></thead>
         <tbody>${rows.map((evaluation, index) => {
           const prior = rows[index + 1];
           const amounts = evaluation.amounts || {};
           const before = prior?.amounts || {};
-          const failing = (evaluation.findings || []).filter((finding) => finding.status !== "PASS" && finding.status !== "NOT_APPLICABLE").length;
-          const failingBefore = prior ? (prior.findings || []).filter((finding) => finding.status !== "PASS" && finding.status !== "NOT_APPLICABLE").length : undefined;
+          const failing = (evaluation.findings || []).filter((finding) => finding.blocking).length;
+          const failingBefore = prior ? (prior.findings || []).filter((finding) => finding.blocking).length : undefined;
           return `<tr${evaluation.evaluation_id === data.evaluation?.evaluation_id ? ' class="is-current"' : ""}>
-            <td data-label="Evaluation"><span class="mono">v${esc(evaluation.loan_version)}</span> <span class="fine">${esc(dateTime(evaluation.created_at))}</span>${evaluation.evaluation_id === data.evaluation?.evaluation_id ? ` <span class="art-role art-role--record">current</span>` : ""}</td>
+            <td data-label="Evaluation"><span class="mono">v${esc(evaluation.loan_version)}</span> <span class="fine">${esc(dateTime(evaluation.created_at))}</span>${evaluation.evaluation_id === data.evaluation?.evaluation_id ? ` <span class="art-role art-role--record">current</span>` : ` <span class="fine">Historical</span>`}</td>
             <td data-label="Result">${badge(titleCase(evaluation.status), toneFor(evaluation.status))}</td>
             ${cell(amounts.trid_cure_minor, prior ? before.trid_cure_minor : undefined, plainMoney)}
             ${cell(amounts.trid_cure_shortfall_minor, prior ? before.trid_cure_shortfall_minor : undefined, plainMoney)}
@@ -727,7 +738,7 @@ function transactionTimeline(data) {
         <span class="txn__kind">${esc(TIMELINE_KIND[entry.kind] || "Record")}</span><span class="mono fine">#${esc(event.seq)}</span></div>
       <div class="txn__what"><h3>${esc(entry.title)}</h3>
         ${entry.body ? `<p>${esc(entry.body)}</p>` : ""}
-        <p class="fine">${esc(String(event.actor_ref || "server").replace("principal:", "").slice(0, 28))}</p>
+        <p class="fine">${esc(actorName(event.actor_ref, data.actorNames))}</p>
         ${actions.length ? `<div class="txn__actions">${actions.join("")}</div>` : ""}
         <details class="tech"><summary>Audit receipt</summary><pre>${esc(JSON.stringify(event, null, 2))}</pre></details>
       </div></li>`;
@@ -766,8 +777,11 @@ export function history(data) {
         <p class="panel__k">Recorded decisions</p>
         ${decisions.length ? decisions.map((proposal) => `<div class="decision">
           <p><strong>${esc(titleCase(proposal.status))}</strong> · ${esc(titleCase(proposal.action_type))}</p>
-          <p class="fine">${esc(proposal.status_reason || "No reason code")} · v${esc(proposal.expected_version)}</p>
-          ${proposal.decision?.audit_event_id ? `<p class="fine">Audit receipt <span class="mono" data-recorded-receipt>${esc(proposal.decision.audit_event_id)}</span></p>` : ""}
+          <p class="fine">${proposalPeople(proposal, data.actorNames)}</p>
+          <p class="fine">Prepared on v${esc(proposal.expected_version)}</p>
+          <details class="tech"><summary>Decision identifiers</summary>
+            <p class="mono fine">Proposal ${esc(proposal.proposal_id)}<br>Proposer ${esc(proposal.intent?.proposed_by || proposal.created_by)}<br>Reviewer ${esc(proposal.decision?.actor_principal_id || "—")}<br>Audit receipt <span data-recorded-receipt>${esc(proposal.decision?.audit_event_id || "—")}</span></p>
+          </details>
         </div>`).join("") : `<p class="quiet">No decision has been recorded on this case.</p>`}
       </section>
       <section class="panel">

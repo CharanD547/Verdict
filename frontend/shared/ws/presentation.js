@@ -6,14 +6,44 @@
 import { badge, dateTime, esc, plainMoney, titleCase, toneFor } from "./core.js";
 import { TASK_KINDS, taskLabel } from "../../lib/contracts.js";
 
-export function taskName(task) {
-  const base = TASK_KINDS[task.kind]?.label || "Evidence";
-  return task.state === "VALIDATED" ? `${base} recorded` : taskLabel(task.kind);
+export function caseAmounts(loan) {
+  const row = (label, amount, alert = false) => amount == null ? "" :
+    `<span><span>${label}</span><b class="num${alert ? " num--bad" : ""}">${esc(plainMoney(amount))}</b></span>`;
+  const due = loan.cure_shortfall_minor;
+  const under = loan.finance_charge_understatement_minor;
+  if (due == null && under == null) return '<span class="quiet">Awaiting review</span>';
+  return `<div class="case-amounts">
+    ${row("Shortfall", due, due > 0)}
+    ${under > 0 ? row("Finance charge understated", under, true) : ""}
+    ${row("Cure required", loan.required_cure_minor)}
+    ${row("Credit recorded", loan.cure_credit_minor)}
+  </div>`;
+}
+
+export function actorName(ref, names = {}) {
+  const id = String(ref || "").replace(/^principal:/, "");
+  if (id === "system-worker") return "Verdict processing service";
+  if (id.startsWith("agent:")) return "Automated review";
+  return Object.hasOwn(names, id) ? names[id] : id ? "Account on record" : "Not recorded";
 }
 
 export function requestLabel(task) {
   const base = TASK_KINDS[task.kind]?.label || "Evidence";
-  return task.state === "VALIDATED" ? `${base} recorded` : `${base} requested`;
+  const suffix = task.access_revoked ? "access revoked" : {
+    REJECTED: "rejected", EXPIRED: "request expired", VALIDATED: "recorded", CANCELLED: "request cancelled",
+  }[task.state] || "requested";
+  return `${base} ${suffix}`;
+}
+
+export function taskName(task) {
+  return !task.access_revoked && ["INVITED", "CREATED"].includes(task.state) ? taskLabel(task.kind) : requestLabel(task);
+}
+
+export function receiptReason(reason) {
+  if (reason === "bound binder requires coverage_amount_minor") return "A bound policy requires a coverage amount greater than zero.";
+  if (reason === "effective_date must be YYYY-MM-DD") return "Enter a valid policy start date.";
+  return String(reason).replace(/\b(coverage_amount_minor|annual_premium_minor|binder_status|effective_date|open_exception|fee_key|amount_minor)\b/g,
+    field => fieldLabel(field).toLowerCase());
 }
 
 export function requestPhrase(task) {
@@ -66,8 +96,8 @@ export function receiptMarkup(input, { empty = "No submission has been received.
         <dt>${esc(fieldLabel(key))}</dt>
         <dd${key.endsWith("_minor") ? ' class="num"' : ""}>${esc(key.endsWith("_minor") ? plainMoney(value) : String(value))}</dd>
       </div>`).join("")}</dl>
-      ${(submission.reasons || []).length ? `<ul class="receipt__reasons">${submission.reasons.map((reason) => `<li>${esc(reason)}</li>`).join("")}</ul>` : ""}
-      <p class="fine mono">Receipt ${esc(submission.submission_id || "")}</p>
+      ${(submission.reasons || []).length ? `<ul class="receipt__reasons">${submission.reasons.map((reason) => `<li>${esc(receiptReason(reason))}</li>`).join("")}</ul>` : ""}
+      ${detail ? "" : `<p class="fine mono">Receipt ${esc(submission.submission_id || "")}</p>`}
       ${detail ? `<details class="tech"><summary>Full submission receipt</summary><pre>${esc(JSON.stringify(submission, null, 2))}</pre></details>` : ""}
     </div>`;
   }).join("");

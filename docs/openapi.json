@@ -332,6 +332,13 @@
       "AuditPage": {
         "additionalProperties": true,
         "properties": {
+          "actor_names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Actor Names",
+            "type": "object"
+          },
           "integrity_note": {
             "title": "Integrity Note",
             "type": "string"
@@ -358,6 +365,7 @@
         },
         "required": [
           "items",
+          "actor_names",
           "next_cursor",
           "integrity_note"
         ],

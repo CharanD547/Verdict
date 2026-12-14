@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import copy
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Any
 
 from ..canonical import DOMAIN_REQUEST, domain_hash
@@ -191,6 +191,13 @@ def _view(conn, tenant_id: str, task_id: str, *, peer: bool, restricted: bool = 
         loan_ref = loan["external_ref"] if loan else None
     view = format_task(t, loan_ref=loan_ref, peer=peer, restricted=restricted)
     view["submissions"] = submission_views(conn, tenant_id, [task_id], peer=peer).get(task_id, [])
+    if not peer:
+        # The lender list carries the assignee's display name, so the detail read must too; a peer never sees it.
+        member = one(conn, """SELECT p.display_name AS assignee_name FROM membership m
+                LEFT JOIN principal p ON p.principal_id = m.principal_id
+                WHERE m.tenant_id = :t AND m.principal_id = :p""",
+                     t=tenant_id, p=t["assignee_principal_id"])
+        view["assignee_name"] = member["assignee_name"] if member else None
     return view
 
 
@@ -369,9 +376,14 @@ def _semantic_check(kind: str, fields: dict[str, Any], snapshot: dict[str, Any])
     if kind == "INSURANCE_BINDER":
         if fields["binder_status"] not in {"BOUND", "EXCEPTION", "PENDING", "CANCELLED"}:
             reasons.append("binder_status not recognized")
-        if "effective_date" in fields and not DATE_RE.match(fields["effective_date"]):
-            reasons.append("effective_date must be YYYY-MM-DD")
-        if fields["binder_status"] == "BOUND" and "coverage_amount_minor" not in fields:
+        if "effective_date" in fields:
+            try:
+                if not DATE_RE.fullmatch(fields["effective_date"]):
+                    raise ValueError
+                date.fromisoformat(fields["effective_date"])
+            except ValueError:
+                reasons.append("effective_date must be YYYY-MM-DD")
+        if fields["binder_status"] == "BOUND" and not fields.get("coverage_amount_minor"):
             reasons.append("bound binder requires coverage_amount_minor")
     if kind == "TITLE_FEE_REVISION":
         cd = (snapshot.get("disclosures") or {}).get("cd") or {}

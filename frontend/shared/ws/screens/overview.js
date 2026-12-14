@@ -13,6 +13,9 @@ import {
   findingHeadline,
 } from "../core.js";
 
+import { comparePriority } from "./portfolio.js";
+import { caseAmounts } from "../presentation.js";
+
 const orgName = () => store.organization?.name || "This organisation";
 const firstName = () => String(me().display_name || "there").split(" ")[0];
 
@@ -21,17 +24,6 @@ function greeting() {
   if (hour < 12) return "Good morning";
   if (hour < 18) return "Good afternoon";
   return "Good evening";
-}
-
-function pickFocus(loans) {
-  return loans.find((loan) => loan.readiness === "HELD")
-    || loans.find((loan) => loan.readiness === "REVIEW_READY")
-    || loans.find((loan) => loan.readiness === "INCOMPLETE")
-    || loans[0];
-}
-
-function cureFor(dashboard, loanId) {
-  return (dashboard.required_cures || []).find((row) => row.loan_id === loanId);
 }
 
 function findingsFor(dashboard, loanId) {
@@ -263,16 +255,16 @@ export async function viewOverview() {
     if (isAdmin()) return await adminOverview();
     const [dashboard, loanPage, queue] = await Promise.all([
       api.dashboard(),
-      api.loans({ limit: 8 }).catch(() => ({ items: [] })),
-      api.queue({ limit: 8 }).catch(() => ({ items: [] })),
+      api.portfolio({ limit: 100 }),
+      api.queue({ mine: true, limit: 100 }),
     ]);
-    const loans = loanPage.items || [];
+    const loans = (loanPage.items || []).sort(comparePriority).slice(0, 8);
     if (!dashboard.loan_count && !loans.length) {
       paint(comp === "ledger" ? emptyLedger() : emptyInstrument());
       return;
     }
 
-    const focus = pickFocus(loans);
+    const focus = loans[0];
     let focusDetail = null;
     if (focus) {
       const [loan, evaluation] = await Promise.all([
@@ -283,7 +275,7 @@ export async function viewOverview() {
     }
     const data = {
       dashboard, loans, queue: queue.items || [], focus, focusDetail,
-      cure: focus ? cureFor(dashboard, focus.loan_id) : null,
+      cure: focus,
       findings: focus ? findingsFor(dashboard, focus.loan_id) : [],
     };
     paint(comp === "ledger" ? ledgerOverview(data) : instrumentOverview(data));
@@ -349,8 +341,8 @@ function instrumentOverview({ dashboard, loans, queue, focus, focusDetail, cure,
       <div class="i-stack">
         <section class="panel i-queue">
           <div class="panel__head"><h2>Your move</h2><span>${plural(mine.length, "item")}</span></div>
-          ${queueRows(mine.length ? mine : queue.slice(0, 4))}
-          <p class="fine">Only actions the server reports as yours. A queue item for another role appears in the portfolio, not here.</p>
+          ${queueRows(mine.slice(0, 4))}
+          <p class="fine"><a class="linkish" href="#/tasks">View your tasks →</a></p>
         </section>
         <section class="panel">
           <div class="panel__head"><h2>Recent receipts</h2><span>Server record</span></div>
@@ -362,14 +354,14 @@ function instrumentOverview({ dashboard, loans, queue, focus, focusDetail, cure,
 
       <div class="i-stack">
       <aside class="panel i-focus">
-        <div class="panel__head"><h2>${focusLoan?.readiness === "HELD" ? "Case under tension" : "Case in focus"}</h2><span>${focusLoan ? `v${esc(focusLoan.version)}` : "—"}</span></div>
+        <div class="panel__head"><h2>${focusLoan?.readiness === "HELD" ? "Priority case" : "Case in focus"}</h2><span>${focusLoan ? `v${esc(focusLoan.version)}` : "—"}</span></div>
         ${focusLoan ? `
           <a class="i-focus__ref" href="#/loans/${esc(focusLoan.loan_id)}/examine">${esc(focusLoan.external_ref || "Case")}</a>
           <div class="i-focus__status">${statusBadge(focusLoan.readiness)}${focusLoan.release_allowed ? "" : `<span class="fine">Release stays outside Verdict</span>`}</div>
           <dl class="i-focus__figs">
             <div><dt>Required cure</dt><dd class="num">${esc(plainMoney(required))}</dd></div>
             <div><dt>Credit recorded</dt><dd class="num">${esc(plainMoney(credit))}</dd></div>
-            <div><dt>Shortfall</dt><dd class="num${shortfall ? " num--bad" : ""}">${esc(plainMoney(shortfall ?? 0))}</dd></div>
+            <div><dt>Shortfall</dt><dd class="num${shortfall ? " num--bad" : ""}">${esc(plainMoney(shortfall))}</dd></div>
           </dl>
           ${!evaluation?.evaluation_id ? `<p class="i-focus__clear">No reconciliation exists yet. Upload the Closing Disclosure to evaluate this version.</p>` : blockingFindings.length ? `<div class="i-focus__findings">
             <p class="panel__k">What is holding it</p>
@@ -394,14 +386,13 @@ function instrumentOverview({ dashboard, loans, queue, focus, focusDetail, cure,
 
     <section class="panel i-portfolio">
       <div class="panel__head"><h2>Portfolio</h2><span><a class="linkish" href="#/loans">All loans →</a></span></div>
-      ${loans.length ? `<table class="dt"><thead><tr><th>Case</th><th>Closing</th><th>Status</th><th class="num">Cure required</th><th class="num">Version</th></tr></thead>
+      ${loans.length ? `<table class="dt"><thead><tr><th>Case</th><th>Closing</th><th>Status</th><th class="num">Financial review</th><th class="num">Version</th></tr></thead>
         <tbody>${loans.map((loan) => {
-          const row = cureFor(dashboard, loan.loan_id);
           return `<tr>
             <td data-label="Case"><a href="#/loans/${esc(loan.loan_id)}/examine">${esc(loan.external_ref || loan.loan_id)}</a></td>
             <td data-label="Closing">${esc(shortDate(loan.closing_date))}</td>
             <td data-label="Status">${statusBadge(loan.readiness)}</td>
-            <td data-label="Cure required" class="num">${esc(row ? plainMoney(row.required_cure_minor) : "—")}</td>
+            <td data-label="Financial review" class="num">${caseAmounts(loan)}</td>
             <td data-label="Version" class="num">v${esc(loan.version)}</td></tr>`;
         }).join("")}</tbody></table>`
         : `<p class="quiet">No loans returned for this account.</p>`}
@@ -449,7 +440,7 @@ function ledgerOverview({ dashboard, loans, queue, focus, focusDetail, cure, fin
       </div>
       <aside class="l-lead__figs">
         <p><span>Required cure</span><strong>${esc(plainMoney(required))}</strong></p>
-        <p><span>Shortfall</span><strong${shortfall ? ' class="num--bad"' : ""}>${esc(plainMoney(shortfall ?? 0))}</strong></p>
+        <p><span>Shortfall</span><strong${shortfall ? ' class="num--bad"' : ""}>${esc(plainMoney(shortfall))}</strong></p>
         <p><span>Open fee findings</span><strong>${focusFindings.length}</strong></p>
         <p><span>Version</span><strong>v${esc(focusLoan.version)}</strong></p>
       </aside>
@@ -458,7 +449,7 @@ function ledgerOverview({ dashboard, loans, queue, focus, focusDetail, cure, fin
     <div class="l-columns">
       <section class="l-col l-col--wide">
         <div class="l-col__head"><h2>Work on your desk</h2><span>${plural(mine.length, "assignment")}</span></div>
-        ${queueRows(mine.length ? mine : queue.slice(0, 5), { ledger: true })}
+        ${queueRows(mine.slice(0, 5), { ledger: true })}
         ${focusLoan && focusFindings.length ? `<div class="l-brief">
           <p class="panel__k">What the lead case shows</p>
           ${focusFindings.slice(0, 2).map((finding) => `<a class="l-brief__row" href="#/loans/${esc(focusLoan.loan_id)}/examine">
@@ -486,14 +477,13 @@ function ledgerOverview({ dashboard, loans, queue, focus, focusDetail, cure, fin
 
     <section class="l-sheet l-sheet--portfolio">
       <div class="l-col__head"><h2>Portfolio register</h2><span><a class="linkish" href="#/loans">Open the portfolio →</a></span></div>
-      ${loans.length ? `<table class="dt dt--l"><thead><tr><th>Case</th><th>Closing</th><th>Status</th><th class="num">Cure required</th><th class="num">Version</th><th></th></tr></thead>
+      ${loans.length ? `<table class="dt dt--l"><thead><tr><th>Case</th><th>Closing</th><th>Status</th><th class="num">Financial review</th><th class="num">Version</th><th></th></tr></thead>
         <tbody>${loans.map((loan) => {
-          const row = cureFor(dashboard, loan.loan_id);
           return `<tr>
             <td data-label="Case"><a href="#/loans/${esc(loan.loan_id)}/examine">${esc(loan.external_ref || loan.loan_id)}</a></td>
             <td data-label="Closing">${esc(shortDate(loan.closing_date))}</td>
             <td data-label="Status">${statusBadge(loan.readiness)}</td>
-            <td data-label="Cure required" class="num">${esc(row ? plainMoney(row.required_cure_minor) : "—")}</td>
+            <td data-label="Financial review" class="num">${caseAmounts(loan)}</td>
             <td data-label="Version" class="num">v${esc(loan.version)}</td>
             <td class="num"><a href="#/loans/${esc(loan.loan_id)}/examine">Examine</a></td></tr>`;
         }).join("")}</tbody></table>` : `<p class="quiet">No cases yet.</p>`}

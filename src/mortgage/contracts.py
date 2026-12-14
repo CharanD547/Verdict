@@ -293,6 +293,7 @@ class QueuePage(PortfolioPage):
 
 class AuditPage(ServerRecord):
     items: list[dict[str, Any]]
+    actor_names: dict[str, str]
     next_cursor: int | None
     integrity_note: str
 
