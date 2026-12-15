@@ -353,6 +353,33 @@ def test_an_organization_level_peer_inbox_publishes_the_same_redacted_shape(worl
     assert lender_row["instructions"] == LENDER_TEXT and "expected_version" in lender_row
 
 
+def test_a_fee_key_can_only_reach_a_task_scoped_peer(world):
+    """The requested fee key and the peer scope are set by one call site, so they cannot diverge.
+
+    `format_task` withholds `requested_fee_key` from an organization-level peer. That is only safe because
+    the single route that pins a fee key also scopes the peer to that task; if a future route pinned a fee
+    without scoping the peer, it would read a fee scope while the expected key stayed hidden. Guard both.
+    """
+    loan_id = make_loan(world, "SYN-PRIV-FEE")
+    desk = organizations.enroll(world["db"], world["tenant"], "title-desk", "Title Desk", "title_peer", 8,
+                                counterparty_org="title-desk")
+    # The direct-assignee route accepts no fee key, so it cannot create the divergent state.
+    rejected = world["client"].post(f"/v1/loans/{loan_id}/tasks",
+                                    headers={**bearer(world["closer"]), "Idempotency-Key": "fee-direct"},
+                                    json={"kind": "TITLE_FEE_REVISION", "assignee_principal_id": desk["principal_id"],
+                                          "expires_in_seconds": 3600, "fee_key": "title_settlement_fee"})
+    assert rejected.status_code == 422, rejected.text
+    # Without a pinned fee the organization-level peer reads a scope and no key, and picks its own on submit.
+    issued = read(world["client"].post(f"/v1/loans/{loan_id}/tasks",
+                                       headers={**bearer(world["closer"]), "Idempotency-Key": "fee-unpinned"},
+                                       json={"kind": "TITLE_FEE_REVISION",
+                                             "assignee_principal_id": desk["principal_id"],
+                                             "expires_in_seconds": 3600}), 201)
+    view = read(world["client"].get(f"/v1/tasks/{issued['task_id']}", headers=bearer(desk)))
+    assert "fee_key" in view["permitted_fields"]
+    assert view.get("requested_fee_key") is None
+
+
 def test_a_hand_edited_non_list_scope_still_serves_a_list_shaped_payload(world):
     """The inbox calls `.includes`/`.join` on this value, so a decoded dict or string must arrive as []."""
     loan_id = make_loan(world, "SYN-PRIV-SHAPE")

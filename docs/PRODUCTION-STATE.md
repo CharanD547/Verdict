@@ -593,3 +593,57 @@ No `$615` headline exists anywhere in the product; that figure is a synthetic de
 The static Devpost submission page was not used to replace any product surface. Evidence:
 `evidence/ui-verification-2026-12-15/`.
 
+## Publication and verification — 2026-12-15 (cycle 17)
+
+### Published
+
+`main` was pushed to `origin/main` as `b570296..e57528f`. Before the push, the eleven commits were swept:
+no credential-shaped strings in the diff, no tracked `keys.env`/`showcase.secret`/`tunnel.url` (none in
+history either — `keys.env` is gitignored), and no file over 1 MB introduced (the 470 multi-megabyte `.blend`
+sources already on `origin/main` were not touched). One redundant capture, `home-skipped-1440x900.png`,
+was byte-identical to `home-settled-1440x900.png` and was dropped before publishing.
+
+### CI run 41 — all five jobs green
+
+| Job | Result | What it proves locally unverifiable |
+| --- | --- | --- |
+| `javascript` | pass | — |
+| `python-sqlite` | pass | — |
+| `python-postgres` | pass | The PostgreSQL lane. No Postgres exists on this workstation. |
+| `docker` — build + smoke | pass | The container image builds and serves. No Docker exists here. |
+| `showcase` — Postgres + API + worker, two-visitor rehearsal | pass | `deploy/compose.showcase.yml` runs as a stack. |
+
+The two lanes blocked locally were therefore verified by real infrastructure rather than skipped.
+
+### Three latent risks — investigated, none is a defect
+
+1. **Non-WORM audit head.** `audit.append` takes `SELECT … FOR UPDATE` on `audit_chain_head`, then
+   conditionally updates it, then writes the envelope; `audit_event` carries `UNIQUE (chain_id, seq)` and a
+   failing conditional update raises `AUDIT_CHAIN_CONFLICT`. A racing writer cannot silently fork the chain —
+   it is refused. Absence of WORM storage is a deployment gap, and it is already stated in
+   `docs/BACKEND-MAP.md` ("signed external checkpoints and WORM are absent"). Not a code defect.
+2. **Audit-event idempotency.** The prior concern does not reproduce. The product's claim is
+   *tamper-evidence* ("records a tamper-evident review package"), not exactly-once effects, and `UNIQUE
+   (chain_id, seq)` plus the compare-and-set above make a duplicate `seq` impossible.
+3. **Organization-level peer fee key.** Looked reachable, and is not. `invited_fee_key` is written by exactly
+   one call site (`accounts.py:299`), which immediately sets `task_scope_id`; `create_request` refuses any
+   assignee that already has a scope; and `/v1/loans/{id}/tasks` rejects a `fee_key` outright (422). So a fee
+   scope and its key cannot diverge. Locked by
+   `tests/integration/test_task_peer_instructions.py::test_a_fee_key_can_only_reach_a_task_scoped_peer`.
+
+### Deployment readiness
+
+`deploy/README.md` gained a host-choice table (Vultr / Google Cloud / any VM), a backup path for hosts without
+S3, and — previously absent from the whole repository — a **rollback** procedure. Migrations are forward-only
+(`db/migrations/0001…0022`, no down scripts), so a rollback means the previous commit *and* a matching dump;
+the README now says so, and says to prefer a forward fix for an application-only regression.
+
+### Entry surface — confirmed, and one stale claim corrected
+
+`/` serves the film-first landing (`frontend/index.html`, `video#film`), *not* a redirect to `/dossier/`;
+`docs/production/IMPLEMENTATION-STATUS.md` said otherwise and was corrected. `frontend/media/film/desktop.mp4`
+and `frontend/dossier/assets/film/desktop.mp4` hash identically, so the workspace's **Replay intro** →
+`/dossier/?next=…` replays the same film the visitor first saw. `/dossier/` and `/v3-performance/` both return
+200 and neither is linked as an alternative entry. The canonical cinematic entry is `/`.
+
+

@@ -1,4 +1,4 @@
-# Deploying Verdict on Vultr (single host)
+# Deploying Verdict on a single VM
 
 > Looking for the hosted synthetic showcase? Use `deploy/compose.showcase.yml` and
 > `docs/production/HOSTED-SHOWCASE.md`. It is a single origin with a per-visitor synthetic organization; the
@@ -6,6 +6,34 @@
 
 Prepared, not yet run against a live server. Nothing here is provisioned automatically; every paid resource
 needs the owner's approval first.
+
+## Host choice (Vultr, Google Cloud, any VM)
+
+The stack is plain Docker Compose and has no provider dependency, so the host does not change anything below.
+The only provider-specific parts are the VM shape, the firewall and object storage:
+
+| | Vultr | Google Cloud |
+|---|---|---|
+| VM | Cloud Compute, 2 vCPU / 4 GB, Ubuntu LTS | Compute Engine `e2-medium` (2 vCPU / 4 GB), Ubuntu LTS |
+| Firewall | Cloud Firewall group: 22 (your IP only), 80, 443 | VPC firewall rules with the same ports; do not assign an ephemeral external IP to the DB |
+| Object storage | Object Storage (S3 API) | Cloud Storage is not S3, so either leave `ARTIFACT_STORE` unset (artifacts land in the `appdata` volume) or point `S3_ENDPOINT_URL` at an S3-compatible provider. GCS's XML/HMAC interoperability is untested here — do not assume it works without a rehearsal |
+
+Because the API and worker share the `appdata` volume, leaving `ARTIFACT_STORE` unset is a supported single-host
+configuration — it just means artifacts and backups live on that volume, so the volume becomes part of the backup
+scope rather than the bucket.
+
+### Backups when `ARTIFACT_STORE` is unset
+
+`deploy/backup.sh` streams into `tools/upload_backup.py`, which needs an S3 target. On a host without one, dump
+to local disk and copy it off the VM instead:
+
+```bash
+docker compose -f deploy/compose.prod.yml --env-file deploy/.env exec -T postgres \
+  sh -c 'pg_dump --no-owner --format=plain -U "$POSTGRES_USER" "$POSTGRES_DB"' | gzip -9 > /var/backups/verdict-$(date +%F).sql.gz
+```
+
+Copy that file off the VM nightly (rsync, or the provider's snapshot feature). A snapshot alone is not a restore
+drill — the drill below is what proves the backup.
 
 ## What runs
 
@@ -72,3 +100,33 @@ docker compose -f deploy/compose.prod.yml --env-file deploy/.env up -d --build
 ```
 
 Migrations run at API start-up (serialized with a PostgreSQL advisory lock).
+
+## Rollback
+
+Migrations are forward-only: there is no `down` migration, and an older image will not understand a newer schema.
+So roll back by returning to the previous commit *and* restoring the database to the matching dump.
+
+```bash
+cd /opt/verdict
+git log --oneline -5                      # find the commit that was running
+git checkout <previous-commit>            # detached HEAD is fine for a rollback
+docker compose -f deploy/compose.prod.yml --env-file deploy/.env up -d --build
+```
+
+If the rolled-back build predates the last migration, the schema must go back too:
+
+```bash
+docker compose -f deploy/compose.prod.yml --env-file deploy/.env stop api worker
+gunzip -c /var/backups/verdict-<date>.sql.gz | \
+  docker compose -f deploy/compose.prod.yml --env-file deploy/.env exec -T postgres \
+  sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB"'
+docker compose -f deploy/compose.prod.yml --env-file deploy/.env start api worker
+```
+
+Verify a rollback the same way as a deploy: `/readyz`, `/healthz/worker`, then
+`GET /v1/loans/{loan_id}/audit/verify` on a loan created before the change. If the audit chain verifies from its
+first event, the restored schema and the restored envelopes agree.
+
+Restoring a dump discards every write since that dump. That is the correct trade only when the newer schema or
+data is the problem; for an application-only regression, prefer a forward fix.
+
