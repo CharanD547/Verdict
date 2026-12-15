@@ -14,7 +14,7 @@
     },
     "admin_onboarding": {
       "role": "org_admin",
-      "tenant_id": "org-9cdf3ddba8d4f18f",
+      "tenant_id": "org-8395f50be3d030a4",
       "display_name": "Synthetic Administrator"
     },
     "staff_invited": {
@@ -40,7 +40,7 @@
       "release_allowed": false
     },
     "loan_created": {
-      "loan_id": "loan-9f2fabf1475bc963",
+      "loan_id": "loan-b1404e6f36f9a914",
       "version": 1,
       "external_ref": "SYN-2026-0001"
     },
@@ -56,7 +56,7 @@
       "release_allowed": false
     },
     "evidence_requested": {
-      "task_id": "task-d56c4235ff557de8",
+      "task_id": "task-1f663ae81e174788",
       "kind": "INSURANCE_BINDER",
       "state": "INVITED",
       "permitted_fields": [
@@ -71,7 +71,7 @@
     },
     "counterparty_receipt": {
       "task_state": "VALIDATED",
-      "submission": "sub-c4813d9ae4e537cc",
+      "submission": "sub-3194e86d7334c393",
       "receipt_source": "SERVER_RECORD",
       "fields": [
         "annual_premium_minor",
@@ -81,14 +81,14 @@
       ]
     },
     "receipt_shared_with_lender": {
-      "submission": "sub-c4813d9ae4e537cc",
+      "submission": "sub-3194e86d7334c393",
       "visible_on_case": true
     },
     "correction_proposed": {
-      "proposal_id": "prop-d37a7f3656add36c",
+      "proposal_id": "prop-74e99b2997a3effb",
       "status": "PENDING_REVIEW",
       "expected_version": 3,
-      "prepared_via": "ui",
+      "prepared_via": "finding UI",
       "operations": 2
     },
     "segregation_of_duties": {
@@ -98,12 +98,13 @@
     "independent_approval": {
       "resulting_version": 4,
       "proposal_status": "APPROVED",
-      "decided_by": null
+      "decided_by": "usr-ecdb4703265461b4",
+      "audit_event_id": "aud-26b75ad39e60b4ab"
     },
     "audit_verified": {
       "valid": true,
-      "events": 11,
-      "head_hash": "81cabd23ec118fa1"
+      "events": 12,
+      "head_hash": "e14bd311a76845ae"
     },
     "revocation": {
       "membership_deactivated": true,
@@ -122,7 +123,7 @@
     },
     "restart_recovery": {
       "version": 4,
-      "state_digest": "sha256:b1c8d1c6f",
+      "state_digest": "sha256:c17725533",
       "chain_head_unchanged": true,
       "events": 13
     }
@@ -131,17 +132,12 @@
     "console.error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "console.error: Failed to load resource: the server responded with a status of 404 (Not Found)",
     "console.error: Failed to load resource: the server responded with a status of 404 (Not Found)",
-    "console.error: Failed to load resource: the server responded with a status of 404 (Not Found)",
-    "console.error: Failed to load resource: the server responded with a status of 404 (Not Found)",
-    "console.error: Failed to load resource: the server responded with a status of 404 (Not Found)",
-    "console.error: Failed to load resource: the server responded with a status of 404 (Not Found)",
-    "console.error: Failed to load resource: the server responded with a status of 404 (Not Found)",
     "console.error: Failed to load resource: the server responded with a status of 403 (Forbidden)",
     "console.error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console.error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "console.error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "console.error: Failed to load resource: the server responded with a status of 404 (Not Found)",
-    "console.error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
-    "console.error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
-    "console.error: Failed to load resource: the server responded with a status of 404 (Not Found)"
+    "console.error: Failed to load resource: net::ERR_CONNECTION_REFUSED"
   ],
   "screenshots": [
     "01-landing-introduction.png",

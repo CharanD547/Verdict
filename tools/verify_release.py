@@ -463,6 +463,9 @@ def run(r: Run, org: str, admin_code: str) -> dict:
 
     # ── 10 · audit history ──────────────────────────────────────────────────────────────
     r.go(closer, f"loans/{loan_id}/history", "[data-action='verify']")
+    # The receipt id sits inside the "Decision identifiers" disclosure, so open it first.
+    closer.evaluate("() => document.querySelectorAll('details').forEach((node) => "
+                    "{ if (node.querySelector('[data-recorded-receipt]')) node.open = true; })")
     assert receipt["event_id"] in closer.locator("[data-recorded-receipt]").all_inner_texts()
     recorded = jget(closer, f"/v1/loans/{loan_id}/audit")["items"]
     assert any(event["event_id"] == receipt["event_id"] and event["event_hash"] == receipt["event_hash"] for event in recorded)

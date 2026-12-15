@@ -97,7 +97,7 @@ export function receiptMarkup(input, { empty = "No submission has been received.
         <dd${key.endsWith("_minor") ? ' class="num"' : ""}>${esc(key.endsWith("_minor") ? plainMoney(value) : String(value))}</dd>
       </div>`).join("")}</dl>
       ${(submission.reasons || []).length ? `<ul class="receipt__reasons">${submission.reasons.map((reason) => `<li>${esc(receiptReason(reason))}</li>`).join("")}</ul>` : ""}
-      ${detail ? "" : `<p class="fine mono">Receipt ${esc(submission.submission_id || "")}</p>`}
+      <p class="fine mono">Receipt ${esc(submission.submission_id || "")}</p>
       ${detail ? `<details class="tech"><summary>Full submission receipt</summary><pre>${esc(JSON.stringify(submission, null, 2))}</pre></details>` : ""}
     </div>`;
   }).join("");
