@@ -523,3 +523,73 @@ blocks the compiled wheel). Do not recreate `.venv`; do not upgrade SQLAlchemy.
 | 13 | V3.1 claim-to-receipt provenance | Typed claims (SOURCE/FINANCIAL/EXECUTION/AUDIT/TASK/HYPOTHESIS) validated against their own receipts; authority assertions rejected; evidence requests carry finding, run, report hash and cited fields; adversarial tests and a fresh Free-Pi run covering every claim type |
 | 14 | V3.2 claim and evidence review | Inline claim inspector with resolved field values, findings, execution receipts, audit reads and tasks; citation-to-source, finding, request, activity and run navigation; five explicit support classifications with append-only advisory annotations bound to the report hash; desktop and 390 px captures |
 | 15 | Structured request provenance | Evidence requests store a validated origin claim (run, report hash, claim coordinates, cited fields); Requests links back to the exact claim in the report run, and the counterparty never sees internal origin data |
+| 16 | Production consolidation and release-gate repair (2026-12-15) | One canonical `main`: four superseded worktrees retired and both local branches deleted after proving every file and commit was already contained. Two defects that only the full browser release gate surfaced were fixed — the counterparty receipt hid its own submission id whenever full detail was rendered, and the driver read the decision's audit receipt without opening the disclosure `82cffd6` moved it into. Full gate green: release acceptance passed, Python 519/1 skipped/0 failed, JS 63/0 failed, OpenAPI exports match |
+
+## Consolidation and production verification — 2026-12-15
+
+Scope: the real checkout at `C:\Users\Aarav\DevOS\projects\Verdict`. No clone, branch, worktree or
+force operation was created. Canonical `main` is the only branch.
+
+### Git — VERIFIED
+
+| Item | Final state |
+| --- | --- |
+| `main` | `5af0941`, ahead of `origin/main` (`b570296`) by 9 |
+| Local branches | `main` only (`integration/v5.1-privacy` and `qa/continuous-loop` already merged, then deleted) |
+| Worktrees | one — the canonical checkout |
+| Stash | empty |
+| Working tree | clean |
+
+Every retired worktree was proved reachable from `main` first: `verdict-v3` (`587a3dc`), `happy-island`
+(`8656b39`), `evidence-review-product` (`4b94287`), `gentle-engine` (`31736a7`). All five candidate
+commits — the two dangling amend attempts, the two WIP stashes, and the retired heads — are trees whose
+file list is a subset of `main`. The only uncommitted work found anywhere was `verify.js` in
+`evidence-review-product`, whose 16 functions are all present in `main`'s newer 113 KB version; that diff
+is saved at `artifacts/Verdict-QA-Cycle/retired-worktree-evidence-review-verify.patch`, and the retired
+heads are listed in `retired-worktrees.txt` beside it. Two untracked demo runtime files from
+`happy-island` (`showcase.secret`, `tunnel.url`) were preserved to `Verdict-QA-Cycle`. The merge at
+`caa58e3` used the `ours` strategy; it was verified that no QA content was lost, because the cherry-pick
+`046cf4f` carries that tree and `f52af48` already contained `qa/continuous-loop`'s base `76ea74b`.
+
+### Baselines — VERIFIED
+
+Python `520` collected: `519` passed, `1` skipped, `0` failed. JavaScript `63` passed, `0` failed across
+11 files (Node 26 reports its summary with `ℹ`, not `#`). OpenAPI export check: exports match.
+
+### Defects found and fixed — VERIFIED
+
+1. **The counterparty receipt did not show its own submission id.**
+   `frontend/shared/ws/presentation.js` printed the id with `detail ? "" : ...`, so the visible line
+   appeared only when full detail was *not* requested, while `detail` defaults to `true`. The id existed
+   only inside a collapsed `<details>` JSON blob. Root cause: an inverted conditional. Fix: render the id
+   as an always-visible line. Regression test `tests/js/receipt_identity.test.mjs` fails on the previous
+   behaviour and passes after it.
+2. **The release driver read a collapsed disclosure.** `tools/verify_release.py` asserted
+   `[data-recorded-receipt]` without opening the "Decision identifiers" disclosure that `82cffd6` moved it
+   into. The driver now expands the disclosure that holds the receipt. This was a stale driver, not a
+   product regression — the disclosure is a deliberate presentation choice.
+
+Both defects were found by the real browser release gate, not by the unit suite. Release acceptance now
+passes end to end with 18 screenshots; its 9 console errors are the deliberate refusals under test
+(403 segregation of duties, 401 after revocation, 404 peer scoping) plus one teardown disconnect.
+
+### UI — VERIFIED
+
+| Surface | Entry | Verified |
+| --- | --- | --- |
+| Landing introduction film (9.0 s) | `/` | Headline renders after the film settles and after "Skip film"; no overflow at 1440×900 or 390×844 |
+| Sign-in | `/signin.html` | Renders; no console errors |
+| Production dossier | `/dossier/` | `THE CLOSING ENGINE` beat reached and captured |
+| Workspace | `/app.html` | `tools/verify_session_browser.py` passed at both sizes |
+
+Canonical copy, unchanged and confirmed in the rendered page:
+
+* Landing headline: **"The figures either agree, or they are held."**
+* Landing subheading: "Built for mortgage closers, closing managers, and compliance QA teams. Unlike…"
+* Dossier introduction: **"THE CLOSING ENGINE"** — "Four parties converge on one closing decision.
+  Release waits for human authorization."
+
+No `$615` headline exists anywhere in the product; that figure is a synthetic demonstration amount.
+The static Devpost submission page was not used to replace any product surface. Evidence:
+`evidence/ui-verification-2026-12-15/`.
+
