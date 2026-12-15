@@ -646,4 +646,19 @@ and `frontend/dossier/assets/film/desktop.mp4` hash identically, so the workspac
 `/dossier/?next=…` replays the same film the visitor first saw. `/dossier/` and `/v3-performance/` both return
 200 and neither is linked as an alternative entry. The canonical cinematic entry is `/`.
 
+### Screen recording — captured, not inherited
+
+The handoff recorded screen capture as unavailable. That was wrong: `ffmpeg` 9.0.2 ships on this machine, so a
+genuine walkthrough of the current build was recorded with Playwright video against the running demo server.
+
+`evidence/walkthrough-2026-12-15/verdict-walkthrough-2026-12-15.mp4` — 34.76 s, H.264, 1440×900, 5.52 MB,
+30 detected scene changes. It shows the landing film settling, the dossier beat, sign-in as the closer, the
+loans and portfolio registers, and the `SYN-DEMO-0001` examination with its blocking findings. Two stills
+(`walk-loan.png`, `walk-dossier.png`) accompany it.
+
+This is a recording of the code as committed at `3c52722`. The earlier `Verdict-Demo.mp4` (153.8 s) is not in this
+repository — it exists only in the Devpost submission package — and it predates these fixes, so it is **not**
+evidence for this build.
+
+
 
