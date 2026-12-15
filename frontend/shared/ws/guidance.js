@@ -48,6 +48,15 @@ export function nextActionView(workflow = {}) {
   };
 }
 
+/* The case header renders Request evidence only when the action it actually
+ * resolves is that one and this principal may take it. `next_action` wins over
+ * `next_action_for_role` in nextActionView, so a role-only check can wrongly
+ * suppress the panel's own control. Both screens guard on this one predicate. */
+export function headerRequestControl(workflow = {}) {
+  const raw = workflow.next_action || workflow.next_action_for_role || "";
+  return raw === "REQUEST_EVIDENCE" && Boolean(workflow.actionable_by_me);
+}
+
 /* What is on the case is not the same as what was last uploaded.
  *
  * `readiness` alone is not an intake hold: a case is also HELD when the

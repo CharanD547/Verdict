@@ -15,6 +15,7 @@ from typing import Any
 from ..canonical import DOMAIN_REQUEST, domain_hash
 from ..db import clock, dumps, execute, insert, loads, new_id, one
 from ..errors import Conflict, Invalid, NotFound
+from sqlalchemy.exc import IntegrityError
 from ..policy.firewall import TASK_KIND_ROLE, authorize, authorize_loan
 from . import audit, events, idempotency, quotas
 from .loans import Ctx, get_version, lock_loan, new_version, page_rows
@@ -26,6 +27,29 @@ PERMITTED_FIELDS: dict[str, dict[str, type | tuple[type, ...]]] = {
     },
     "TITLE_FEE_REVISION": {"fee_key": str, "amount_minor": int, "reason": str},
 }
+# A counterparty reads a request described by what it may actually submit (`permitted_fields`, the column
+# the submission validator enforces), never by the task kind and never by the lender's own note.
+FIELD_LABELS: dict[str, str] = {
+    "binder_status": "binder status", "coverage_amount_minor": "coverage amount",
+    "annual_premium_minor": "annual premium", "effective_date": "effective date",
+    "open_exception": "any open exception", "fee_key": "the fee key",
+    "amount_minor": "the revised amount", "reason": "the reason for the revision",
+}
+
+
+def peer_instructions(permitted_fields: list[str]) -> str:
+    """The only instructions a counterparty ever reads: a description of its own permitted scope.
+
+    Chosen from `permitted_fields` alone. The task's `kind` is not consulted even as a fallback noun: a
+    re-labelled or hand-edited row must not make the request describe another kind's fields.
+    """
+    if not isinstance(permitted_fields, list):
+        return "Confirm the details requested for this case."
+    labels = [label for field, label in FIELD_LABELS.items() if field in permitted_fields]
+    if not labels:
+        return "Confirm the details requested for this case."
+    return "Confirm " + (", ".join(labels[:-1]) + f" and {labels[-1]}." if len(labels) > 1 else f"{labels[0]}.")
+
 REQUIRED_FIELDS = {"INSURANCE_BINDER": {"binder_status"}, "TITLE_FEE_REVISION": {"fee_key", "amount_minor"}}
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MAX_TTL = 14 * 24 * 3600
@@ -41,7 +65,14 @@ def create_task(ctx: Ctx, loan_id: str, body: dict[str, Any], idem_key: str | No
                 return prior[1]
         result = create_request(conn, ctx, loan_id, body)
         if idem_key:
-            idempotency.store(conn, ctx, idem_key, "tasks.create", request_hash, 201, result)
+            try:
+                idempotency.store(conn, ctx, idem_key, "tasks.create", request_hash, 201, result)
+            except IntegrityError:
+                # Lost a unique-constraint race: another request with the same key+payload committed first.
+                replayed = idempotency.replay(ctx, idem_key, request_hash)
+                if replayed:
+                    return replayed[1]
+                raise Conflict("Idempotency-Key reused with a different payload", code="IDEMPOTENCY_KEY_REUSED")
         return result
 
 
@@ -107,19 +138,25 @@ def create_request(conn, ctx: Ctx, loan_id: str, body: dict[str, Any], *, invite
 def format_task(t: dict[str, Any], *, loan_ref: str | None, peer: bool, restricted: bool) -> dict[str, Any]:
     """One projection for a counterparty task, shared by the single-task read and every list read model."""
     state = "EXPIRED" if t["state"] in ("CREATED", "INVITED") and clock.iso() > t["expires_at"] else t["state"]
+    # A hand-edited or legacy row can hold JSON that does not decode; degrade that one row rather than 500 the read.
+    # A decoded non-list value is dropped too: the peer screen calls list methods on it.
+    try:
+        permitted_fields = loads(t["permitted_fields_json"])
+    except (ValueError, RecursionError):
+        permitted_fields = []
+    if not isinstance(permitted_fields, list):
+        permitted_fields = []
     view = {
-        "task_id": t["task_id"], "kind": t["kind"], "state": state, "permitted_fields": loads(t["permitted_fields_json"]),
+        "task_id": t["task_id"], "kind": t["kind"], "state": state, "permitted_fields": permitted_fields,
         # "access_revoked" separates a lender's administrative termination from an ordinary lapse.
         "access_revoked": t.get("access_revoked_at") is not None, "access_revoked_at": t.get("access_revoked_at"),
         "instructions": t["instructions"], "expires_at": t["expires_at"],
         "simulated_counterparty": True,
     }
-    # Older contextual invitations copied internal report text into the free-text instructions.
-    if peer and t.get("origin_run_id"):
-        view["instructions"] = (
-            "Confirm binder status, coverage, annual premium and effective date."
-            if t["kind"] == "INSURANCE_BINDER" else "Confirm the revised amount for the requested title fee."
-        )
+    # The counterparty's copy of the request describes its own permitted scope. It never echoes the lender's
+    # note, whatever provenance the row has, and the sentence follows `permitted_fields` rather than `kind`.
+    if peer:
+        view["instructions"] = peer_instructions(view["permitted_fields"])
     if loan_ref is not None:
         view["loan_ref"] = loan_ref
     if (restricted or not peer) and t["invited_fee_key"] is not None:
@@ -146,9 +183,10 @@ def submission_views(conn, tenant_id: str, task_ids: list[str], *, peer: bool) -
     for s in rows:
         views.setdefault(s["task_id"], []).append({
             "submission_id": s["submission_id"], "state": s["state"], "reasons": loads(s["reasons_json"]),
-            "submitted_by": s["submitted_by"], "applied_version": s["applied_version"], "created_at": s["created_at"],
+            "submitted_by": s["submitted_by"], "created_at": s["created_at"],
             "receipt_url": f"/v1/tasks/{s['task_id']}/submissions/{s['submission_id']}",
-            **({} if peer else {"fields": loads(s["fields_json"])}),
+            # The internal loan revision stays with the lender, as it does on the receipt and the submit response.
+            **({} if peer else {"fields": loads(s["fields_json"]), "applied_version": s["applied_version"]}),
         })
     return views
 
@@ -161,6 +199,13 @@ def _view(conn, tenant_id: str, task_id: str, *, peer: bool, restricted: bool = 
         loan_ref = loan["external_ref"] if loan else None
     view = format_task(t, loan_ref=loan_ref, peer=peer, restricted=restricted)
     view["submissions"] = submission_views(conn, tenant_id, [task_id], peer=peer).get(task_id, [])
+    if not peer:
+        # The lender list carries the assignee's display name, so the detail read must too; a peer never sees it.
+        member = one(conn, """SELECT p.display_name AS assignee_name FROM membership m
+                LEFT JOIN principal p ON p.principal_id = m.principal_id
+                WHERE m.tenant_id = :t AND m.principal_id = :p""",
+                     t=tenant_id, p=t["assignee_principal_id"])
+        view["assignee_name"] = member["assignee_name"] if member else None
     return view
 
 
@@ -360,10 +405,8 @@ def submit(ctx: Ctx, task_id: str, body: dict[str, Any], idem_key: str | None) -
     req_hash = domain_hash(DOMAIN_REQUEST, {"route": "tasks.submit", "task_id": task_id, "body": body})
     expired = False
     with ctx.db.tx() as conn:
-        if idem_key:
-            prior = idempotency.lookup(conn, ctx, idem_key, req_hash)
-            if prior:
-                return prior
+        # Access checks run before the idempotency lookup so that a revocation committed between the
+        # original submission and a replay closes the path instead of returning the cached 201.
         head = one(conn, "SELECT loan_id, assignee_principal_id FROM task WHERE tenant_id = :t AND task_id = :k",
                    t=ctx.tenant_id, k=task_id)
         if head is None or not peer_may_access(conn, ctx.principal, head["assignee_principal_id"], task_id=task_id):
@@ -374,6 +417,10 @@ def submit(ctx: Ctx, task_id: str, body: dict[str, Any], idem_key: str | None) -
         # not let one more submission through.
         if t["access_revoked_at"] is not None:
             raise NotFound("task not found")
+        if idem_key:
+            prior = idempotency.lookup(conn, ctx, idem_key, req_hash)
+            if prior:
+                return prior
         if t["state"] != "INVITED":
             raise Conflict(f"task is {t['state']}; duplicate or late submission ignored", code="TASK_NOT_OPEN", details={"state": t["state"]})
         fields = _schema_check(t["kind"], body.get("fields"))
@@ -425,7 +472,14 @@ def submit(ctx: Ctx, task_id: str, body: dict[str, Any], idem_key: str | None) -
             if ctx.principal.task_scope_id is not None:
                 response.pop("evidence_applied_to_version")
             if idem_key:
-                idempotency.store(conn, ctx, idem_key, "tasks.submit", req_hash, 201, response)
+                try:
+                    idempotency.store(conn, ctx, idem_key, "tasks.submit", req_hash, 201, response)
+                except IntegrityError:
+                    # Lost a unique-constraint race: another request with the same key+payload committed first.
+                    replayed = idempotency.replay(ctx, idem_key, req_hash)
+                    if replayed:
+                        return replayed
+                    raise Conflict("Idempotency-Key reused with a different payload", code="IDEMPOTENCY_KEY_REUSED")
             return 201, response
     assert expired
     raise Conflict("task expired", code="TASK_EXPIRED")

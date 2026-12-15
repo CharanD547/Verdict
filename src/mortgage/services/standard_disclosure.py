@@ -224,7 +224,7 @@ def _extract_projected_payments(lines_by_page: list[list[str]]) -> dict[str, Any
         m = re.search(
             r"Principal\s*&\s*Interest.*?Mortgage\s+Insurance.*?Estimated\s+Escrow.*?"
             r"Amount can increase over time.*?"
-            r"\$?([0-9][0-9,\.]*).*?\+\s*([0-9][0-9,\.]*).*?\+\s*([0-9][0-9,\.]*)",
+            r"\$([0-9][0-9,\.]*).*?\+\s*\$?([0-9][0-9,\.]*).*?\+\s*\$?([0-9][0-9,\.]*)",
             page_text, re.IGNORECASE | re.DOTALL,
         )
         if m:

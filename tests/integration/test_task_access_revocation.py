@@ -24,7 +24,7 @@ from fastapi.testclient import TestClient
 
 from mortgage import organizations
 from mortgage.api.app import create_app
-from mortgage.db import ROOT, Database, Settings, all_rows, clock, one
+from mortgage.db import ROOT, Database, Settings, all_rows, clock, execute, one
 from mortgage.worker.main import Worker
 
 PASS = "synthetic-passphrase-2026"
@@ -235,7 +235,7 @@ def test_shared_counterparty_keeps_other_tasks_and_sessions(world):
     member = member_row(world, peer_identity["principal_id"])
     assert member["active"] == 1 and member["task_scope_id"] is None
 
-    # The revoked request is gone from the counterparty's view...
+    # The revoked request is gone from the counterparty's view, on detail *and* in its inbox...
     assert client.get(f"/v1/tasks/{first['task_id']}", headers=bearer(peer_identity)).status_code == 404
     assigned = read(client.get("/v1/assigned-tasks", headers=bearer(peer_identity)), 200)
     assert [item["task_id"] for item in assigned["items"]] == [second["task_id"]]
@@ -297,3 +297,93 @@ def test_concurrent_submission_and_revocation_leave_no_half_state(world):
     if submitted.status_code == 201:
         assert receipts[0]["state"] in ("VALIDATED", "REJECTED")
     assert len(audit_events(world, loan_id, "task.access_revoked")) == 1
+
+
+def test_replay_after_revocation_is_refused(world):
+    """A revoked peer cannot replay a submission Idempotency-Key to get a cached 201.
+
+    Uses a task-scoped peer (via counterparty invitation) whose membership is manually
+    reactivated after revocation to simulate an org-level peer that can still authenticate.
+    `peer_may_access` must still block replay because `access_revoked_at` is set.
+    Before the fix, `tasks.submit` returned the cached response from `idempotency.lookup`
+    before reaching the `access_revoked_at` guard. Access checks now run before the
+    idempotency lookup, so revocation closes the replay path.
+    """
+    loan_id = make_loan(world, "SYN-REPLAY-REVOKE")
+    invited = invite(world, loan_id, "INSURANCE_BINDER", "Replay Desk", "cp-replay")
+    peer = accept(world, invited["invitation_code"])
+    task_id = invited["task_id"]
+
+    first = read(peer.post(f"/v1/tasks/{task_id}/submissions", headers=browser({"Idempotency-Key": "sub-replay-1"}),
+                           json={"fields": submission_fields("INSURANCE_BINDER")}), 201)
+    submission_id = first["submission_id"]
+    receipt = read(peer.get(f"/v1/tasks/{task_id}/submissions/{submission_id}"), 200)
+    submitted_by = receipt["submitted_by"]
+
+    revoked = read(world["closer_client"].post(f"/v1/tasks/{task_id}/access/revoke",
+                                               headers=browser(bearer(world["closer"])),
+                                               json={"reason": "replay test"}), 200)
+    assert revoked["revoked"] is True
+
+    # Reactivate the membership and clear task_scope to simulate an org-level peer
+    # whose membership survives revocation and can still authenticate.
+    with world["db"].tx() as conn:
+        execute(conn, "UPDATE membership SET active = 1, task_scope_id = NULL WHERE tenant_id = :t AND principal_id = :p",
+                t=world["tenant"], p=submitted_by)
+
+    # Fresh credential for the same principal authenticates.
+    with world["db"].tx() as conn:
+        survivor = {"token": organizations._issue(conn, world["tenant"], submitted_by, "insurance_peer", 1)["token"]}
+
+    # peer_may_access blocks because access_revoked_at is set → 404, not cached 201.
+    replayed = TestClient(world["app"], base_url=ORIGIN).post(
+        f"/v1/tasks/{task_id}/submissions",
+        headers=browser({**bearer(survivor), "Idempotency-Key": "sub-replay-1"}),
+        json={"fields": submission_fields("INSURANCE_BINDER")})
+    assert replayed.status_code == 404, replayed.text
+
+
+def test_concurrent_duplicate_submission_same_key(world):
+    """Two concurrent submissions with same key + same payload: one succeeds, the other gets the replayed response.
+
+    Before the fix, the losing request's `idempotency.store()` raised an unmapped
+    `IntegrityError` (500) because non-drafts routes did not handle the unique-constraint
+    race. `store()` is now wrapped with a `replay()` fallback, mirroring `drafts.py`.
+    """
+    loan_id = make_loan(world, "SYN-CONCUR-DUP")
+    invited = invite(world, loan_id, "INSURANCE_BINDER", "Concur Desk", "cp-concur")
+    peer = accept(world, invited["invitation_code"])
+    task_id = invited["task_id"]
+
+    body = {"fields": submission_fields("INSURANCE_BINDER")}
+    headers = browser({"Idempotency-Key": "sub-concur-1"})
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: peer.post(f"/v1/tasks/{task_id}/submissions", headers=headers, json=body),
+                                range(2)))
+
+    statuses = sorted(r.status_code for r in results)
+    assert statuses == [201, 201], statuses
+    ids = sorted(r.json()["submission_id"] for r in results)
+    assert ids[0] == ids[1], "both responses must reference the same submission"
+    replayed = [r for r in results if r.json().get("idempotent_replay")]
+    assert len(replayed) == 1, "exactly one response must be the idempotent replay"
+
+
+def test_same_idempotency_key_different_payload_is_conflicted(world):
+    """Same key, different body → IDEMPOTENCY_KEY_REUSED (409), no second effect."""
+    loan_id = make_loan(world, "SYN-KEY-MISMATCH")
+    invited = invite(world, loan_id, "INSURANCE_BINDER", "Mismatch Desk", "cp-mismatch")
+    peer = accept(world, invited["invitation_code"])
+    task_id = invited["task_id"]
+
+    binder = {"fields": submission_fields("INSURANCE_BINDER")}
+    read(peer.post(f"/v1/tasks/{task_id}/submissions", headers=browser({"Idempotency-Key": "sub-mismatch"}),
+                   json=binder), 201)
+
+    wrong = {"fields": {"binder_status": "CANCELLED"}}
+    r = peer.post(f"/v1/tasks/{task_id}/submissions",
+                  headers=browser({"Idempotency-Key": "sub-mismatch"}), json=wrong)
+    assert r.status_code == 409, r.text
+    assert r.json()["code"] == "IDEMPOTENCY_KEY_REUSED", r.text
