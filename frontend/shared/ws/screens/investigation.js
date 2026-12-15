@@ -19,7 +19,7 @@ import {
   busy, toBase64,
 } from "../core.js";
 import { nextActionView } from "../guidance.js";
-import { changesTable, taskName } from "../presentation.js";
+import { actorName, changesTable, taskName } from "../presentation.js";
 import { calcBlock, evidenceBlock, examine, ruleTitle, selectedFinding, setExamView } from "./investigation-exam.js";
 import { frame, TABS } from "./investigation-frame.js";
 import { evidenceAgent, fillEvidenceAgent } from "./evidence-agent.js";
@@ -636,7 +636,7 @@ async function downloadReview(button) {
           || !audit.items.some(e => e.event_hash === chain.head_hash)) {
         throw new Error("The current evaluation and complete audit trail could not be verified together. Refresh the case and check for new evidence.");
       }
-      const html = closingReview(current, evaluation, docs.items, tasks.items, proposals.items, audit.items, chain);
+      const html = closingReview(current, evaluation, docs.items, tasks.items, proposals.items, audit.items, chain, audit.actor_names);
       const link = document.createElement("a");
       link.href = URL.createObjectURL(new Blob([html], {type:"text/html;charset=utf-8"}));
       link.download = `Verdict-${loanId}-v${current.version}.html`;
@@ -649,7 +649,7 @@ async function downloadReview(button) {
   });
 }
 
-export function closingReview(loan, evaluation, docs, tasks, proposals, events, chain) {
+export function closingReview(loan, evaluation, docs, tasks, proposals, events, chain, names = {}) {
   const table = (title, columns, rows) => `<h2>${title}</h2>${rows.length ? `<table><thead><tr>
     ${columns.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>
     ${rows.map(row=>`<tr>${row.map((v,i)=>`<td data-label="${columns[i]}">${esc(String(v ?? "—"))}</td>`).join("")}</tr>`).join("")}
@@ -681,10 +681,11 @@ export function closingReview(loan, evaluation, docs, tasks, proposals, events, 
       f.status === "UNKNOWN" ? "Needs supporting evidence" : findingHeadline(f,loan)]))}
     ${table("Document record",["Document","State","Applied version","Fields","SHA-256"],docs.map(d=>[label(d.kind),label(d.state),d.applied_to_version,d.field_count,d.sha256]))}
     ${table("Evidence requests",["Request","State","Receipts"],tasks.map(t=>[label(t.kind),label(t.state),(t.submissions||[]).map(s=>s.submission_id).join(", ")||"None"]))}
-    ${table("Proposal history",["Action","Based on","Decision","Record"],proposals.map(p=>[label(p.action_type),p.expected_version,label(p.status),p.proposal_id]))}
+    ${table("Proposal history",["Action","Based on","Proposed by","Decision","Reviewed by","Record"],proposals.map(p=>[label(p.action_type),p.expected_version,
+      actorName(p.intent?.proposed_by || p.created_by,names),label(p.status),p.decision ? actorName(p.decision.actor_principal_id,names) : null,p.proposal_id]))}
     <h2>Verification</h2><p>${chain.checked} events verified. The audit chain covers recorded events. This copy is not a signed certificate.</p>
     <code>Evaluation ${esc(evaluation.evaluation_id)}<br>Result ${esc(evaluation.result_hash)}<br>Audit head ${esc(chain.head_hash)}</code>
-    ${table("Recorded events",["Sequence","Time (UTC)","Event","Receipt"],events.map(e=>[e.seq,e.occurred_at_utc,label(e.event_type),e.event_id]))}
+    ${table("Recorded events",["Sequence","Time (UTC)","Event","Actor","Receipt"],events.map(e=>[e.seq,e.occurred_at_utc,label(e.event_type),actorName(e.actor_ref,names),e.event_id]))}
     </body></html>`;
 }
 

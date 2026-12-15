@@ -237,6 +237,7 @@ export async function loanBundle(id) {
     tasks: tasksPage.items || [],
     proposals: proposalsPage.items || [],
     audit: auditPage.items || [],
+    actorNames: auditPage.actor_names || {},
     artifacts: artifactsPage.items || [],
   };
 }

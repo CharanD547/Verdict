@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import copy
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Any
 
 from ..canonical import DOMAIN_REQUEST, domain_hash
@@ -339,9 +339,14 @@ def _semantic_check(kind: str, fields: dict[str, Any], snapshot: dict[str, Any])
     if kind == "INSURANCE_BINDER":
         if fields["binder_status"] not in {"BOUND", "EXCEPTION", "PENDING", "CANCELLED"}:
             reasons.append("binder_status not recognized")
-        if "effective_date" in fields and not DATE_RE.match(fields["effective_date"]):
-            reasons.append("effective_date must be YYYY-MM-DD")
-        if fields["binder_status"] == "BOUND" and "coverage_amount_minor" not in fields:
+        if "effective_date" in fields:
+            try:
+                if not DATE_RE.fullmatch(fields["effective_date"]):
+                    raise ValueError
+                date.fromisoformat(fields["effective_date"])
+            except ValueError:
+                reasons.append("effective_date must be YYYY-MM-DD")
+        if fields["binder_status"] == "BOUND" and not fields.get("coverage_amount_minor"):
             reasons.append("bound binder requires coverage_amount_minor")
     if kind == "TITLE_FEE_REVISION":
         cd = (snapshot.get("disclosures") or {}).get("cd") or {}

@@ -1,15 +1,18 @@
 import {
-  api, comp, esc, canCreateLoan, canDecide, shortDate, readinessLabel,
-  badge, statusBadge, paint, skeleton, errorNotice, wireRetry, plural, plainMoney,
+  api, comp, esc, canCreateLoan, canDecide, shortDate,
+  badge, statusBadge, paint, skeleton, errorNotice, wireRetry, plural,
   titleCase,
 } from "../core.js";
+
+import { actionLabel, caseAmounts } from "../presentation.js";
 
 const FILTERS = [
   ["", "All files"],
   ["HELD", "Held"],
+  ["EVALUATING", "In review"],
   ["READY_FOR_EXTERNAL_REVIEW", "Ready for external review"],
   ["REVIEW_READY", "Awaiting confirmation"],
-  ["INCOMPLETE", "Incomplete"],
+  ["COLLECTING", "Collecting documents"],
 ];
 
 const ACTION_FILTERS = [
@@ -25,21 +28,6 @@ const ACTION_FILTERS = [
 ];
 
 const query = { q: "", readiness: "", action: "", sort: "priority" };
-
-const ACTION_LABELS = {
-  ENTER_LOAN_ESTIMATE: "Enter Loan Estimate",
-  UPLOAD_CLOSING_DISCLOSURE: "Upload Closing Disclosure",
-  RUN_EVALUATION: "Run evaluation",
-  PROPOSE_READY_FOR_EXTERNAL_REVIEW: "Proceed to external review",
-  SUBMIT_EVIDENCE: "Counterparty submission",
-  REQUEST_EVIDENCE: "Request evidence",
-  PROPOSE_CORRECTION: "Propose correction",
-  DECIDE_PROPOSAL: "Decide proposal",
-};
-
-function nextActionText(action) {
-  return ACTION_LABELS[action] || titleCase(String(action || "").replaceAll("_", " "));
-}
 
 function daysUntil(iso) {
   if (!iso) return null;
@@ -58,24 +46,14 @@ function urgency(days) {
   return null;
 }
 
-function exposureCell(loan) {
-  const cure = loan.cure_shortfall_minor;
-  const under = loan.finance_charge_understatement_minor;
-  const parts = [];
-  if (cure) parts.push(`Shortfall ${plainMoney(cure)}`);
-  if (under) parts.push(`Understated ${plainMoney(under)}`);
-  if (!parts.length) return `<span class="quiet">—</span>`;
-  return parts.map(part => `<span class="mono">${esc(part)}</span>`).join("<br>");
-}
-
 function nextActionCell(loan) {
-  const wf = loan.workflow;
-  if (!wf || !wf.next_action) return `<span class="quiet">—</span>`;
-  const tone = wf.actionable_by_me && wf.responsible_role === "closer" ? "signal" : "mute";
-  return [
-    `<span class="badge badge--${esc(tone)}">${esc(wf.responsible_role || "—")}</span>`,
-    ` ${esc(nextActionText(wf.next_action))}`,
-  ].join("");
+  const wf = loan.workflow || {};
+  if (wf.awaiting?.length) return wf.awaiting.map(t => t.kind === "INSURANCE_BINDER" ? "Waiting on insurer" : "Waiting on title agent").join(" · ");
+  const action = wf.next_action_for_role || wf.next_action;
+  if (wf.actionable_by_me && ["PROPOSE_CORRECTION", "UPLOAD_CLOSING_DISCLOSURE"].includes(action)) return badge("You", "signal");
+  if (!action) return loan.readiness === "READY_FOR_EXTERNAL_REVIEW" ? "Review complete" : "Review case";
+  const owner = wf.actionable_by_me ? "You" : titleCase(wf.responsible_role || "");
+  return `${owner ? badge(owner, wf.actionable_by_me ? "signal" : "mute") : ""} ${esc(actionLabel(action, titleCase(action)))}`;
 }
 
 function needsAction(loan) {
@@ -87,7 +65,20 @@ function needsAction(loan) {
 
 const stale = loan => loan.review_version != null && loan.review_version !== loan.version;
 const financial = loan => loan.cure_shortfall_minor > 0 || loan.finance_charge_understatement_minor > 0;
-const priority = l => l.workflow?.actionable_by_me ? 0 : financial(l) ? 1 : needsAction(l) ? 2 : 3;
+function priority(loan) {
+  const mine = loan.workflow?.actionable_by_me;
+  if (financial(loan) || loan.blocking_finding_count) return mine ? 0 : 1;
+  if (mine) return 2;
+  return needsAction(loan) ? 3 : 4;
+}
+
+export function comparePriority(a, b) {
+  return priority(a) - priority(b)
+    || (b.cure_shortfall_minor || 0) - (a.cure_shortfall_minor || 0)
+    || (b.finance_charge_understatement_minor || 0) - (a.finance_charge_understatement_minor || 0)
+    || (b.blocking_finding_count || 0) - (a.blocking_finding_count || 0)
+    || String(a.closing_date || "").localeCompare(b.closing_date || "");
+}
 
 function work(loan) {
   const link = (tab, label) => `<a href="#/loans/${esc(loan.loan_id)}/${tab}">${esc(label)}</a>`;
@@ -95,9 +86,10 @@ function work(loan) {
   if (loan.pending_proposal_count) links.push(canDecide() ? `<a href="#/approvals/${esc(loan.loan_id)}">Decide proposal</a>` : link("correction","Awaiting approver"));
   if (loan.open_task_count) links.push(link("requests", (loan.workflow?.awaiting || []).map(t => titleCase(t.kind.replaceAll("_"," "))).join(", ") || "Evidence requests"));
   if (loan.review_error) links.push(link("agent","Report integrity error"));
-  else if (stale(loan)) links.push(link("agent", `Reassess v${loan.review_version} review`));
+  else if (stale(loan)) links.push(link("agent", `Historical review · v${loan.review_version}`));
   else if (loan.unreviewed_claims) links.push(link("agent", plural(loan.unreviewed_claims, "unreviewed claim")));
-  if (financial(loan) && !loan.pending_proposal_count) links.push(link("correction/scenario","Explore correction"));
+  if (loan.workflow?.actionable_by_me && loan.workflow.next_action === "PROPOSE_CORRECTION") links.push(link("correction", "Prepare correction"));
+  else if (loan.workflow?.actionable_by_me && loan.workflow.next_action === "UPLOAD_CLOSING_DISCLOSURE") links.push(link("documents", "Upload Closing Disclosure"));
   return links.join(" · ");
 }
 
@@ -117,10 +109,10 @@ export async function viewPortfolio() {
         query.q = query.q.trim();
         viewPortfolio();
       };
-      document.querySelector("[data-clear]")?.addEventListener("click", () => {
+      document.querySelectorAll("[data-clear]").forEach(button => button.addEventListener("click", () => {
         Object.assign(query, {q:"", readiness:"", action:"", sort:"priority"});
         viewPortfolio();
-      });
+      }));
       document.querySelector("[data-more]")?.addEventListener("click", async event => {
         const button = event.currentTarget;
         button.disabled = true;
@@ -173,9 +165,9 @@ function shell(page) {
     return true;
   }) : [...items];
   const total = actionItems.length;
-  actionItems.sort((a,b) => (query.sort === "priority" ? priority(a)-priority(b)
+  actionItems.sort((a,b) => (query.sort === "priority" ? comparePriority(a,b)
     : query.sort === "shortfall" ? (b.cure_shortfall_minor || 0)-(a.cure_shortfall_minor || 0) : 0)
-    || a.closing_date.localeCompare(b.closing_date));
+    || String(a.closing_date || "").localeCompare(b.closing_date || ""));
 
   const filters = `<form class="filters${ledger ? " filters--ledger" : ""}" role="search" data-filters>
     <label class="filters__q"><span class="kicker">Search</span>
@@ -184,11 +176,13 @@ function shell(page) {
       <select name="readiness" aria-label="Filter by readiness">${FILTERS.map(([value, label]) => `<option value="${esc(value)}"${query.readiness === value ? " selected" : ""}>${esc(label)}</option>`).join("")}</select></label>
     <label class="filters__a"><span class="kicker">Action</span>
       <select name="action" aria-label="Filter by required action">${ACTION_FILTERS.map(([value, label]) => `<option value="${esc(value)}"${query.action === value ? " selected" : ""}>${esc(label)}</option>`).join("")}</select></label>
-    <label><span class="kicker">Order</span><select name="sort">${[["priority","My work first"],["date","Closing date"],["shortfall","Largest shortfall"]].map(([k,v]) => `<option value="${k}"${query.sort === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>
+    <label><span class="kicker">Order</span><select name="sort">${[["priority","Blockers first"],["date","Closing date"],["shortfall","Largest shortfall"]].map(([k,v]) => `<option value="${k}"${query.sort === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>
     <button class="btn" type="submit">Apply</button>
+    ${query.q || query.readiness || query.action || query.sort !== "priority" ? '<button type="button" class="linkish" data-clear>Reset</button>' : ""}
   </form>`;
 
   const queue = ledger ? "" : actionSummary(actionItems);
+  const filtered = query.q || query.readiness || query.action || query.sort !== "priority";
   const table = `<div id="portfolio-results">${actionItems.length ? register(actionItems, total) : empty(page)}
     <div class="pager"><span>${total} matching in ${items.length} loaded</span>${page.next_cursor ? '<button type="button" class="btn" data-more>Load more cases</button>' : ""}</div></div>`;
 
@@ -214,7 +208,10 @@ function shell(page) {
         <p class="lede">Open a case to examine the disclosure difference, its evidence and the correction.</p></div>
       <div class="i-head__act">${canCreateLoan() ? `<a class="btn btn--primary" href="#/loans/new">New loan</a>` : ""}</div>
     </header>
-    ${filters}
+    <details class="folio-filters"${matchMedia("(min-width: 1031px)").matches ? " open" : ""}>
+      <summary>Search and filters <span>${filtered ? "Filters applied" : "Blockers first"}</span></summary>
+      ${filters}
+    </details>
     ${queue ? `<div class="folio__queue-bar">${queue}</div>` : ""}
     <div class="i-portfolio-summary">
       <span><b>${esc(total)}</b> matching</span>
@@ -241,7 +238,7 @@ function register(items, total) {
   const ledger = comp === "ledger";
   return `<table class="dt${ledger ? " dt--l" : ""} dt--portfolio">
     <caption class="sr-only">Closing files, ${esc(total)} matching</caption>
-    <thead><tr><th>Case</th><th>Closing</th><th>Status</th><th class="num">Blockers</th><th class="num">Evidence</th><th class="num">Approvals</th><th>Next action</th><th class="num">Differences</th><th class="num">Version</th><th><span class="sr-only">Open</span></th></tr></thead>
+    <thead><tr><th>Case</th><th>Closing</th><th>Status</th><th class="num">Blockers</th><th class="num">Evidence</th><th class="num">Approvals</th><th>Next action</th><th class="num">Financial review</th><th class="num">Version</th><th><span class="sr-only">Open</span></th></tr></thead>
     <tbody>${items.map((loan) => {
 
       const days = daysUntil(loan.closing_date);
@@ -249,14 +246,14 @@ function register(items, total) {
       return `<tr>
         <td data-label="Case"><a href="#/loans/${esc(loan.loan_id)}/examine">${esc(loan.external_ref || loan.loan_id)}</a>
           ${urg ? `<br><span class="badge badge--${esc(urg.tone)}" >${esc(urg.label)}</span>` : ""}
-          <span class="fine">${esc(loan.product_type ? loan.product_type.replace(/_/g, " ").toLowerCase() : "")}</span></td>
+          <span class="fine folio-product">${esc(loan.product_type ? loan.product_type.replace(/_/g, " ").toLowerCase() : "")}</span></td>
         <td data-label="Closing">${esc(shortDate(loan.closing_date))}</td>
         <td data-label="Status">${statusBadge(loan.readiness)}</td>
-        <td data-label="Blockers" class="num">${loan.blocking_finding_count ? '<span class="badge badge--bad">' + esc(loan.blocking_finding_count) + '</span>' : '<span class="quiet">—</span>'}</td>
-        <td data-label="Evidence" class="num">${loan.open_task_count ? '<span class="badge badge--warn">' + esc(loan.open_task_count) + '</span>' : '<span class="quiet">—</span>'}</td>
-        <td data-label="Approvals" class="num">${loan.pending_proposal_count ? '<span class="badge badge--warn">' + esc(loan.pending_proposal_count) + '</span>' : '<span class="quiet">—</span>'}</td>
-        <td data-label="Next action"><div>${nextActionCell(loan)}<div class="work-links">${work(loan)}</div></div></td>
-        <td data-label="Differences" class="num"><div>${exposureCell(loan)}</div></td>
+        <td data-label="Blockers" class="num${loan.blocking_finding_count ? "" : " no-work"}">${loan.blocking_finding_count ? '<span class="badge badge--bad">' + esc(loan.blocking_finding_count) + '</span>' : '<span class="quiet">—</span>'}</td>
+        <td data-label="Evidence" class="num${loan.open_task_count ? "" : " no-work"}">${loan.open_task_count ? '<span class="badge badge--warn">' + esc(loan.open_task_count) + '</span>' : '<span class="quiet">—</span>'}</td>
+        <td data-label="Approvals" class="num${loan.pending_proposal_count ? "" : " no-work"}">${loan.pending_proposal_count ? '<span class="badge badge--warn">' + esc(loan.pending_proposal_count) + '</span>' : '<span class="quiet">—</span>'}</td>
+        <td data-label="Next action"><div>${nextActionCell(loan)} <span class="work-links">${work(loan)}</span></div></td>
+        <td data-label="Financial review" class="num">${caseAmounts(loan)}</td>
         <td data-label="Version" class="num">v${esc(loan.version)}</td>
         <td class="num"><a href="#/loans/${esc(loan.loan_id)}/examine" aria-label="Examine ${esc(loan.external_ref || "")}">→</a></td>
       </tr>`;

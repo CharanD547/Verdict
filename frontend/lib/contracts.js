@@ -55,7 +55,7 @@ export const TASK_KINDS = Object.freeze({
       coverage_amount_minor: { type: "money", label: "Coverage amount" },
       annual_premium_minor: { type: "money", label: "Annual premium" },
       effective_date: { type: "date", label: "Effective date" },
-      open_exception: { type: "text", label: "Open exception", optional: true },
+      open_exception: { type: "text", label: "Open issue (exception)", optional: true },
     },
   },
   TITLE_FEE_REVISION: {

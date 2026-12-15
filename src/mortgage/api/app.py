@@ -785,8 +785,9 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
             get_loan_row(conn, c.tenant_id, loan_id)
             rows = all_rows(conn, "SELECT envelope_json FROM audit_event WHERE tenant_id = :t AND chain_id = :ch AND seq > :c ORDER BY seq LIMIT :n",
                             t=c.tenant_id, ch=audit.chain_id_for(c.tenant_id, loan_id), c=cursor, n=limit + 1)
-        items = [loads(r["envelope_json"]) for r in rows[:limit]]
-        return {"items": items, "next_cursor": items[-1]["seq"] if len(rows) > limit else None,
+            items = [loads(r["envelope_json"]) for r in rows[:limit]]
+            names = queries.audit_actor_names(conn, c.tenant_id, items)
+        return {"items": items, "actor_names": names, "next_cursor": items[-1]["seq"] if len(rows) > limit else None,
                 "integrity_note": "Hash chain is tamper evidence only; not WORM storage or legal authorization."}
 
     @app.get("/v1/loans/{loan_id}/audit/verify", tags=["audit"], response_model=AuditVerification)
@@ -1071,13 +1072,14 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
             """Local synthetic demonstration only (`tools/serve.py --demo`): the seeded organization, its
             synthetic personas and their sign-in passphrases, and the prepared cases. Sign-in still goes
             through POST /v1/session/login; this endpoint grants nothing by itself."""
-            from ..demo_workspace import public_view
+            from ..demo_workspace import current_cases, public_view
 
             account_routes.guard_account_selection(db, request)
-            return JSONResponse(public_view(manifest_path), headers={"Cache-Control": "no-store"})
+            return JSONResponse(current_cases(db, public_view(manifest_path)), headers={"Cache-Control": "no-store"})
 
     if settings.showcase_mode:
         from .. import showcase
+        from ..demo_workspace import current_cases
 
         @app.get("/v1/demo/workspace", tags=["demo"])
         def hosted_workspace(request: Request) -> JSONResponse:
@@ -1086,7 +1088,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
             account_routes.guard_account_selection(db, request)
             visit, token = showcase.current_or_new(db, settings, request.cookies.get(showcase.VISIT_COOKIE),
                                                    request.client.host if request.client else "unknown")
-            response = JSONResponse(showcase.public_view(visit), headers={"Cache-Control": "no-store"})
+            response = JSONResponse(current_cases(db, showcase.public_view(visit)), headers={"Cache-Control": "no-store"})
             if token:
                 showcase.set_visit_cookie(response, token, settings)
             return response

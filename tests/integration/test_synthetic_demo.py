@@ -63,13 +63,17 @@ def test_workspace_endpoint_exists_only_with_a_manifest_and_hides_invitations(tm
     manifest = tmp_path / "demo.json"
     write_manifest(manifest, MANIFEST)
     settings = _settings(tmp_path, synthetic_demo_manifest=manifest)
-    client = TestClient(create_app(settings, Database(settings.database_url)))
+    db = Database(settings.database_url)
+    db.migrate()
+    client = TestClient(create_app(settings, db))
     response = client.get("/v1/demo/workspace")
     assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
     body = response.json()
     assert body["synthetic"] is True and body["status"] == "ready" and body["tenant_id"] == "org-test"
     assert "never-published" not in response.text  # seeding invitation codes stay in the file
     assert body["personas"][0]["passphrase"] == "synthetic-closer-passphrase"
+    assert body["cases"][0]["title"] == "Status unavailable"
+    db.engine.dispose()
     assert public_view(tmp_path / "missing.json")["status"] == "preparing"
 
 
@@ -229,6 +233,8 @@ def test_one_command_demo_seeds_four_blocked_cases_through_the_api(tmp_path):
             time.sleep(0.5)
         assert workspace.get("status") == "ready", (workspace.get("error"), log_path.read_text(errors="replace")[-3000:])
         assert [c["stage"] for c in workspace["cases"]] == ["examine", "evidence", "approval", "intake"]
+        assert [c["title"] for c in workspace["cases"]] == [
+            "Needs correction · v2", "Binder requested · v2", "Awaiting independent approval · v3", "Collecting documents · v1"]
 
         jar = http.cookiejar.CookieJar()
         opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
@@ -251,6 +257,11 @@ def test_one_command_demo_seeds_four_blocked_cases_through_the_api(tmp_path):
         assert hazard["status"] == "PASS"  # the second insurer's binder covers the principal
 
         other = get(f"/v1/loans/{approval['loan_id']}/tasks")["items"][0]
+        assert other["assignee_name"] == "Harborline Mutual (binder desk)"
+        trail = get(f"/v1/loans/{approval['loan_id']}/audit")
+        assert "Casey Closer" in trail["actor_names"].values()
+        assert "Avery Administrator" not in trail["actor_names"].values()
+        assert all("actor_names" not in event for event in trail["items"])
         insurer = next(p for p in workspace["personas"] if p["role"] == "insurance_peer")
         with httpx.Client(base_url=base, headers=headers) as peer:
             assert peer.get("/v1/session/status").json() == {"signed_in": False}
@@ -261,6 +272,7 @@ def test_one_command_demo_seeds_four_blocked_cases_through_the_api(tmp_path):
             assert peer.get("/v1/session/status").json() == {"signed_in": True}
             assert identity["peer"] and identity["role"] == "insurance_peer"
             mine, = peer.get("/v1/assigned-tasks").json()["items"]
+            assert "assignee_name" not in mine
             assert mine["task_id"] != other["task_id"] and "loan_id" not in mine and "origin" not in mine
             assert peer.get(f"/v1/tasks/{mine['task_id']}").status_code == 200
             for path in ("loans", "portfolio", "dashboard", "organization/members", "demo/workspace",

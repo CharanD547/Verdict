@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from .db import ROOT, Database
+from .db import ROOT, Database, clock
 
 MANIFEST_VERSION = 1
 ORGANIZATION = "Harbor & Pine Closing (synthetic)"
@@ -90,6 +90,45 @@ def public_view(path: Path) -> dict[str, Any]:
         "personas": [{k: p.get(k) for k in keys} for p in manifest.get("personas", [])],
         "cases": manifest.get("cases", []),
     }
+
+
+def current_cases(db: Database, workspace: dict[str, Any]) -> dict[str, Any]:
+    """Show the current stage of the four synthetic examples without publishing their financial records."""
+    from .services.loans import DISCLOSURE_HELD, page_rows
+
+    if workspace["status"] != "ready":
+        return workspace
+    tenant = workspace["tenant_id"]
+    ids = [case["loan_id"] for case in workspace["cases"]]
+    with db.read() as conn:
+        rows = page_rows(conn, f"""SELECT l.loan_id, l.external_ref, l.current_version, l.readiness,
+            {DISCLOSURE_HELD} AS intake_hold,
+            (SELECT MAX(p.expires_at) FROM proposal p WHERE p.tenant_id = l.tenant_id AND p.loan_id = l.loan_id
+             AND p.status = 'PENDING_REVIEW' AND p.expected_version = l.current_version
+             AND p.evaluation_id = l.latest_evaluation_id) AS pending_until
+            FROM loan l WHERE l.tenant_id = :t AND l.loan_id IN :ids""", tenant, ids)
+        tasks = page_rows(conn, """SELECT task_id, loan_id, state, expires_at FROM task
+            WHERE tenant_id = :t AND task_id IN :ids""", tenant, [c["task_id"] for c in workspace["cases"] if c.get("task_id")])
+    now = clock.iso()
+    labels = {"HELD": "Needs correction", "COLLECTING": "Collecting documents", "EVALUATING": "Under review",
+              "REVIEW_READY": "Awaiting confirmation", "READY_FOR_EXTERNAL_REVIEW": "Ready for external review"}
+    for case in workspace["cases"]:
+        case.pop("story", None)
+        case["title"] = "Status unavailable"
+        loan = next((l for l in rows if l["loan_id"] == case["loan_id"] and l["external_ref"] == case["external_ref"]), None)
+        if not loan:
+            continue
+        title = labels.get(loan["readiness"], "Under review")
+        if loan["intake_hold"]:
+            title = "Disclosure under review"
+        elif loan["pending_until"] and loan["pending_until"] > now:
+            title = "Awaiting independent approval"
+        for task in tasks:
+            if task["task_id"] == case.get("task_id") and task["loan_id"] == case["loan_id"]:
+                title = {"VALIDATED": "Binder recorded", "REJECTED": "Binder rejected"}.get(
+                    task["state"], "Binder requested" if task["state"] == "INVITED" and task["expires_at"] > now else "Request closed")
+        case["title"] = f"{title} · v{loan['current_version']}"
+    return workspace
 
 
 def provision(db: Database, path: Path) -> dict[str, Any]:

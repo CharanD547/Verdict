@@ -59,7 +59,7 @@ export function opsFrame({ loan, evaluation, proposals, why, next, journey, tabs
       </div>
       <div class="ops-state">
         <div class="ops-state__copy"><span>${esc(stageCopy(workflow.stage, workflow) || loan.readiness)}</span><b>${esc(nextState)}</b></div>
-        ${actionControl(next, loan, { primary: true })}
+        ${next.actionable || next.raw === "DECIDE_PROPOSAL" ? actionControl(next, loan, { primary: true }) : ""}
         <div class="ops-utility">
           <span class="live-chip" data-live data-live-state="connecting" aria-live="polite" role="status"><i aria-hidden="true"></i><b>Connecting</b><small>Server events</small></span>
           ${canDecide() && pending ? `<a href="#/approvals">Approvals</a>` : ""}
@@ -75,7 +75,7 @@ export function opsFrame({ loan, evaluation, proposals, why, next, journey, tabs
     </details>
     <nav class="case-steps" aria-label="Closing workflow">
       ${stages.map(([label,...ids]) => `<div class="${ids.includes(tab) ? "current" : ""}">
-        <a class="step-title" href="${path}${ids[0]}">${label}</a>
+        <span class="step-title">${label}</span>
         ${ids.map(stepLink).join("")}
       </div>`).join("")}
     </nav>

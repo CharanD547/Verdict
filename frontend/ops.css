@@ -736,3 +736,69 @@
  .inv--ops .ops-figure {padding:6px 8px}
  .inv--ops .ops-figure > span {min-height:0;margin-bottom:2px}
 }
+
+/* Keep triage readable before opening an individual file. */
+.case-amounts { display:grid; gap:3px; min-width:184px; text-align:left; }
+.case-amounts > span { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+.case-amounts > span > span { color:var(--body); font:12px/1.4 var(--sans, sans-serif); white-space:normal; }
+.case-amounts b { font-weight:500; white-space:nowrap; }
+.case-amounts .num--bad { color:var(--bad); }
+.dt--portfolio .work-links a { display:inline-block; }
+.folio-filters summary, .task-history summary { cursor:pointer; padding:12px 0; color:var(--signal); font-size:14px; }
+.folio-filters summary span { float:right; color:var(--body); font-size:12px; }
+.folio-filters:not([open]) { border-block:1px solid var(--line); }
+.tasks--i > .panel { margin-bottom:16px; }
+.tasks--i .row__meta .badge { white-space:normal; }
+.tasks--i .dt td .fine { display:block; }
+.tasks--i .task-history { padding-block:5px; }
+@media (max-width:720px) {
+  .strip .strip__left { flex-direction:column; align-items:flex-start; gap:3px; }
+  .strip .strip__org { max-width:100%; font-size:12px; line-height:1.2; white-space:normal; overflow-wrap:anywhere; }
+  .strip .strip__rule { display:none; }
+  .strip .strip__role { color:var(--body); font-size:9px; }
+  .strip .strip__right { gap:10px; }
+  .strip .strip__signout { min-height:44px; font-size:12px; }
+  .strip .demo-flag { min-height:36px; }
+  .strip:has(.demo-flag) .chip--live { display:none; }
+  .portfolio .i-head, .tasks--i .i-head { flex-direction:row; align-items:center; margin-bottom:10px; }
+  .portfolio .folio__queue .badge--mute { display:none; }
+  .portfolio .folio__queue { gap:6px; }
+  .dt.dt--portfolio tr { padding:15px 0; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 8px; }
+  .dt.dt--portfolio td { grid-column:1 / -1; display:flex; align-items:baseline; justify-content:space-between; padding:0; gap:8px; }
+  .dt.dt--portfolio td:first-child, .dt.dt--portfolio td[data-label="Status"] { grid-column:auto; grid-row:1; justify-content:flex-start; flex-wrap:wrap; gap:5px; }
+  .dt.dt--portfolio td:first-child a { font-size:15px; }
+  .dt.dt--portfolio td[data-label="Status"] { justify-content:flex-end; }
+  .dt.dt--portfolio td[data-label="Next action"] { order:2; }
+  .dt.dt--portfolio td[data-label="Next action"] div { text-align:right; }
+  .dt.dt--portfolio td:first-child::before, .dt.dt--portfolio td[data-label="Status"]::before,
+  .dt.dt--portfolio td:first-child :is(br,.folio-product), .dt.dt--portfolio td.no-work,
+  .dt.dt--portfolio td:last-child, .dt.dt--portfolio td[data-label="Version"] { display:none; }
+  .dt td[data-label="Financial review"] { padding-block:5px; }
+  .dt td[data-label="Financial review"]::before { display:none; }
+  .dt .case-amounts { min-width:0; width:100%; gap:4px; }
+  .dt .case-amounts > span > span { font-size:13px; }
+  .dt .case-amounts b { font-size:13px; }
+  .dt .case-amounts > span:nth-last-child(-n+2) { opacity:.85; }
+  .tasks--i .row { grid-template-columns:minmax(0,1fr) auto; }
+  .tasks--i .row__meta { max-width:150px; }
+  .tasks--i .row__what { grid-column:1 / -1; }
+  .tasks--i .row__go { display:none; }
+}
+
+.peer__form .field > label:first-child { font-size:13px; color:var(--ink); letter-spacing:.01em; font-family:inherit; text-transform:none; }
+.peer__form .hint { font-size:12.5px; line-height:1.4; color:var(--body); }
+.peer__form input[type="date"] { min-width:0; color-scheme:dark; }
+.peer__form [aria-invalid="true"] { border-color:var(--bad); }
+@media (min-width:721px) and (max-width:1030px) {
+  .dt--portfolio :is(td,th):is(:nth-child(5),:nth-child(6),:nth-child(9),:last-child) { display:none; }
+  .dt--portfolio :is(td,th) { overflow-wrap:anywhere; }
+  .dt--portfolio .badge { white-space:normal; }
+}
+@media (max-width:720px) {
+  .peer__head { margin-bottom:12px; padding-bottom:12px; }
+  .peer__head .lede { font-size:14px; margin-top:5px; }
+  .peer__form .field :is(input,select) { font-size:16px; min-height:44px; }
+  .peer__form form .field { margin-bottom:14px; }
+  .strip .strip__left { flex:1 1 auto; min-width:0; }
+  .strip { padding-block:6px; }
+}

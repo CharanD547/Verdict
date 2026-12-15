@@ -9,8 +9,8 @@ import {
   plural, busy, me, taskReceipt,
 } from "../core.js";
 import { taskFields } from "../../../lib/contracts.js";
-import { toMinor } from "../../../lib/format.js";
-import { receiptMarkup, requestLabel, requestPhrase } from "../presentation.js";
+import { comparePriority } from "./portfolio.js";
+import { actionLabel, receiptMarkup, requestLabel, requestPhrase } from "../presentation.js";
 
 /* Receipts are read from the server on every visit. No submission content is
  * kept in sessionStorage; a fresh authenticated session can re-read it. */
@@ -34,18 +34,21 @@ export async function viewTasks() {
   paint(skeleton(4));
   try {
     const [queuePage, loansPage] = await Promise.all([
-      api.queue({ mine: true, limit: 12 }).catch(() => ({ items: [] })),
-      api.loans({ limit: 8 }),
+      api.queue({ mine: true, limit: 100 }),
+      api.portfolio({ limit: 100 }),
     ]);
-    const loans = (loansPage.items || []).slice(0, 8);
-    const pages = await Promise.all(loans.map((loan) => api.tasks(loan.loan_id).catch(() => ({ items: [] }))));
+    const loans = (loansPage.items || []).sort(comparePriority);
+    const withRequests = loans.filter(l => l.open_task_count).concat(loans.filter(l => !l.open_task_count).slice(0, 8));
+    const pages = await Promise.all(withRequests.map(loan => api.tasks(loan.loan_id)));
     const requests = pages.flatMap((page, index) => (page.items || []).map((task) => ({
       ...task,
-      loanRef: loans[index].external_ref,
-      loanId: loans[index].loan_id,
+      loanRef: withRequests[index].external_ref,
+      loanId: withRequests[index].loan_id,
     }))).sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
-    const queue = (queuePage.items || []).filter((item) => item.actionable_by_me);
-    paint(comp === "ledger" ? ledger(requests, queue, loans.length) : instrument(requests, queue, loans.length));
+    const queue = (queuePage.items || []).filter(item => item.actionable_by_me);
+    const order = new Map(loans.map((loan, i) => [loan.loan_id, i]));
+    queue.sort((a, b) => (order.get(a.loan_id) ?? Infinity) - (order.get(b.loan_id) ?? Infinity));
+    paint(comp === "ledger" ? ledger(requests, queue, withRequests.length) : instrument(requests, queue, withRequests.length));
   } catch (error) {
     paint(`<div class="page">${errorNotice(error, { retry: "Try again" })}</div>`);
     wireRetry(() => viewTasks());
@@ -63,8 +66,8 @@ function requestTable(requests, ledger = false) {
     <thead><tr><th>Case</th><th>Request</th><th>State</th><th>Submitted</th><th>Expires</th></tr></thead>
     <tbody>${requests.map((task) => `<tr>
       <td data-label="Case"><a href="#/loans/${esc(task.loanId || task.loan_id)}/requests">${esc(task.loanRef || "Case")}</a></td>
-      <td data-label="Request">${esc(requestLabel(task))}<span class="fine mono">${esc(task.task_id)}</span></td>
-      <td data-label="State">${badge(titleCase(task.state), toneFor(task.state))}</td>
+      <td data-label="Request">${esc(requestLabel(task))}${task.assignee_name ? `<span class="fine">${esc(task.assignee_name)}</span>` : ""}</td>
+      <td data-label="State">${badge(task.state === "INVITED" ? (task.kind === "INSURANCE_BINDER" ? "Waiting on insurer" : "Waiting on title agent") : titleCase(task.state), toneFor(task.state))}</td>
       <td data-label="Submitted">${esc(plural((task.submissions || []).length, "submission"))}</td>
       <td data-label="Expires">${esc(shortDate(task.expires_at))}</td></tr>`).join("")}</tbody></table>`;
 }
@@ -76,32 +79,30 @@ function queueList(queue) {
   return `<div class="rows">${queue.map((item) => `<a class="row" href="#/loans/${esc(item.loan_id)}/examine">
     <span class="row__ref">${esc(item.loan_ref || "Case")}</span>
     <span class="row__what">${esc(item.headline || titleCase(item.next_action || "Review"))}</span>
-    <span class="row__meta">${badge(titleCase(item.next_action || "Open"), "signal")}</span>
+    <span class="row__meta">${badge(actionLabel(item.next_action, titleCase(item.next_action || "Open")), "signal")}</span>
     <span class="row__go" aria-hidden="true">→</span></a>`).join("")}</div>`;
 }
 
 function instrument(requests, queue, caseCount) {
+  const open = requests.filter(t => ["INVITED", "CREATED"].includes(t.state));
+  const closed = requests.filter(t => !open.includes(t));
   return `<div class="page tasks tasks--i">
     <header class="i-head">
-      <div><p class="kicker">Evidence · ${esc(plural(requests.length, "request"))}</p><h1>Tasks</h1>
-        <p class="lede">What the counterparties owe this portfolio, and what is assigned to you. A request never changes a lender figure.</p></div>
-      <div class="i-head__act"><a class="btn" href="#/loans">Open a case</a></div>
+      <div><h1>Tasks</h1></div><a class="btn" href="#/loans">All loans</a>
     </header>
     <section class="panel">
-      <div class="panel__head"><h2>Evidence requests</h2><span>${esc(plural(caseCount, "case"))} read</span></div>
-      ${requestTable(requests)}
+      <div class="panel__head"><h2>Your queue</h2><span>${esc(plural(queue.length, "action"))}</span></div>
+      ${queueList(queue)}
     </section>
-    <div class="tasks-grid">
-      <section class="panel">
-        <div class="panel__head"><h2>Your queue</h2><span>${esc(queue.length)}</span></div>
-        ${queueList(queue)}
-      </section>
-      <aside class="panel panel--quiet">
-        <p class="panel__k">What a request can do</p>
-        <p>It asks one organisation to confirm permitted fields. The submission is validated by the server and attached to the case;
-          it does not alter disclosed fees, the cure or the APR. Those require a correction and an independent decision.</p>
-      </aside>
-    </div>
+    <section class="panel">
+      <div class="panel__head"><h2>Awaiting evidence</h2><span>${esc(plural(open.length, "request"))}</span></div>
+      ${open.length ? requestTable(open) : '<p class="quiet">No open requests in these cases.</p>'}
+    </section>
+    ${closed.length ? `<details class="panel task-history">
+      <summary>Closed requests · ${closed.length}</summary>
+      ${requestTable(closed)}
+    </details>` : ""}
+    <p class="fine">Showing requests from ${esc(plural(caseCount, "case"))}. Open a case in <a href="#/loans">Loans</a> for its complete record.</p>
   </div>`;
 }
 
@@ -129,16 +130,38 @@ function ledger(requests, queue, caseCount) {
 
 /* ── counterparty ───────────────────────────────────────────────────────── */
 
+const BINDER_STATUS = {
+  BOUND: "Coverage is confirmed.",
+  PENDING: "The insurer has not confirmed coverage yet.",
+  EXCEPTION: "An issue needs review. Describe it under Open issue.",
+  CANCELLED: "The insurer has cancelled coverage.",
+};
+const hints = {
+  binder_status: "Bound confirms coverage. Pending means unconfirmed. Exception flags an issue. Cancelled ends coverage.",
+  coverage_amount_minor: "Dwelling coverage limit in dollars, for example $450,000.00. Required when bound.",
+  annual_premium_minor: "The yearly cost of this policy in dollars.",
+  effective_date: "The date coverage starts.",
+  open_exception: "Describe any unresolved issue with the policy. Leave blank if none.",
+  amount_minor: "Enter the corrected fee in dollars and cents.",
+};
+
 function fieldMarkup(name, field) {
   const id = `tf-${name}`;
-  if (field.type === "enum") {
-    return `<label class="field" for="${id}"><span>${esc(field.label)}${field.required ? " *" : ""}</span>
-      <select id="${id}" name="${name}" ${field.required ? 'aria-required="true"' : ""}>
-        ${(field.options || []).map((option) => `<option value="${esc(option)}">${esc(titleCase(option))}</option>`).join("")}</select></label>`;
-  }
-  return `<label class="field" for="${id}"><span>${esc(field.label)}${field.required ? " *" : ""}</span>
-    <input id="${id}" name="${name}" ${field.type === "money" ? 'inputmode="decimal" placeholder="0.00"' : field.type === "date" ? 'placeholder="YYYY-MM-DD"' : name === "open_exception" ? 'placeholder="Optional: describe any unresolved policy exception"' : ""} ${field.required ? 'aria-required="true"' : ""}>
-    ${field.type === "money" ? `<span class="hint">Dollars and cents, e.g. 1,450.00.</span>` : name === "open_exception" ? `<span class="hint">Leave blank if no unresolved underwriting or coverage exception remains.</span>` : ""}</label>`;
+  const hint = hints[name];
+  const attributes = `id="${id}" name="${esc(name)}"${field.required ? " required" : ""}${hint ? ` aria-describedby="${id}-hint"` : ""}`;
+  const input = field.type === "enum"
+    ? `<select ${attributes}><option value="">Choose a status</option>
+        ${field.options.map(value => `<option value="${esc(value)}">${esc(titleCase(value))}</option>`).join("")}</select>`
+    : `<input ${attributes} ${field.type === "money" ? 'inputmode="decimal"' : field.type === "date" ? 'type="date"' : name === "open_exception" ? 'placeholder="Describe the issue"' : ""}>`;
+  return `<div class="field"><label for="${id}">${esc(field.label)}${field.required ? " *" : ""}</label>
+    ${input}${hint ? `<span class="hint" id="${id}-hint">${esc(hint)}</span>` : ""}</div>`;
+}
+
+export function evidenceAmount(text) {
+  if (!/^\$?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(text)) return null;
+  const [whole, cents = ""] = text.replace(/[$,]/g, "").split(".");
+  const amount = Number(whole + cents.padEnd(2, "0"));
+  return Number.isSafeInteger(amount) ? amount : null;
 }
 
 export async function viewTask(taskId) {
@@ -219,21 +242,21 @@ function peer(task) {
   const validated = task.state === "VALIDATED";
   const hasReceipt = Boolean(latest);
   const ledger = comp === "ledger";
-  const heading = validated ? "Evidence recorded" : task.state === "REJECTED" ? "Evidence needs attention" : requestLabel(task);
+  const heading = validated ? "Evidence recorded" : requestLabel(task);
 
   return `<div class="page peer${ledger ? " peer--l" : ""}">
     <header class="peer__head">
-      <p class="kicker">Evidence request · scoped to one case</p>
+      <p class="kicker">Evidence request · one case</p>
       <h1>${esc(heading)}</h1>
-      <p class="lede">${validated ? (hasReceipt ? "Your submission was received and validated. This receipt is read from the server record, not from this browser."
+      <p class="lede">${validated ? (hasReceipt ? "Your submission was received and validated. This receipt is read from the closing record."
         : "The server reports this request validated. Its receipt could not be read on this visit; try again below.")
-        : usable ? "Provide only the fields below. The server refuses anything outside this request."
-          : task.state === "REJECTED" ? "Ask the closing team for a new invitation. This request is closed. Review the receipt below before resubmitting."
+        : usable ? "Confirm the requested details for the closing team. Only this request is visible to you."
+          : task.state === "REJECTED" ? "Ask the closing team for a new invitation. This request is closed."
           : "This request is not open for submission."}</p>
       <div class="peer__meta">
-        <span>${badge(titleCase(task.state), toneFor(task.state))}</span>
-        <span>${task.loan_ref ? `Case ${esc(task.loan_ref)}` : "One case, scoped by invitation"}</span>
-        <span>Due ${esc(shortDate(task.expires_at))}</span>
+        <span>${badge(usable ? "Your response needed" : titleCase(task.state), toneFor(task.state))}</span>
+        ${task.loan_ref ? `<span>Case ${esc(task.loan_ref)}</span>` : ""}
+        ${usable ? `<span>Due ${esc(shortDate(task.expires_at))}</span>` : ""}
       </div>
     </header>
 
@@ -242,12 +265,11 @@ function peer(task) {
 
     <div class="peer__grid">
       <section class="panel peer__form">
-        <div class="panel__head"><h2>${validated ? "Submitted evidence" : "What to provide"}</h2><span>${fields.length} permitted fields</span></div>
+        <div class="panel__head"><h2>${usable ? "What to provide" : "Submission record"}</h2><span>${usable ? "* Required" : "Closed"}</span></div>
         ${task.instructions ? `<p>${esc(task.instructions)}</p>` : ""}
         ${usable ? `<form data-task-form novalidate>
           ${fields.map(([name, field]) => fieldMarkup(name, field)).join("")}
-          <p class="fine">Fields marked * are required. Enter amounts in dollars. A bound binder also needs coverage.
-            This submission is evidence only; it does not change the lender's disclosed figures.</p>
+          <p class="fine">After submission, you’ll receive a receipt. The closing team can review your evidence. This does not change the disclosed figures.</p>
           <div id="task-error" role="alert"></div>
           <button class="btn btn--primary" type="submit">Submit evidence</button>
         </form>`
@@ -258,7 +280,7 @@ function peer(task) {
           <p class="panel__k">${validated ? "The request on record" : "What this request is for"}</p>
           <p>${validated
             ? `The closing team requested ${esc(requestPhrase(task))} for this case. The server validated the submission; no lender figure was changed by it.`
-            : `The closing team requested ${esc(requestPhrase(task))} for this case. The server permits only the fields below.`}</p>
+            : `The closing team requested ${esc(requestPhrase(task))} for this case. Share only the information requested in this form.`}</p>
           <p class="fine">Requested by the closing team${task.loan_ref ? ` · case ${esc(task.loan_ref)}` : ""}${task.expected_version != null ? ` · version ${esc(task.expected_version)}` : ""}</p>
           <details class="tech"><summary>Reference identifier</summary><p class="mono fine">${esc(task.task_id)}</p></details>
         </section>
@@ -266,7 +288,7 @@ function peer(task) {
           <p class="panel__k">${validated ? "After the submission" : "Confirmation"}</p>
           <p>${validated
             ? "The server validated the fields and recorded this receipt. The closing team sees the evidence; you cannot see other cases, lender figures or decisions."
-            : "After submission, the server validates the fields and returns a receipt with its state and the fields the closing team can see."}</p>
+            : "Your receipt shows whether the evidence was accepted. If it is rejected, contact the closing team for a new request."}</p>
           ${validated ? "" : `<p class="fine">You cannot see other cases, lender figures or decisions from this account.</p>`}
         </section>
         ${latest && usable ? `<section class="panel"><p class="panel__k">Previous submission</p>${receiptMarkup([latest])}</section>` : ""}
@@ -290,12 +312,15 @@ function wirePeer(task) {
     form.elements.fee_key.readOnly = true;
   }
   const syncCoverageRequired = () => {
-    const bound = form.elements.binder_status?.value === "BOUND";
+    const status = form.elements.binder_status?.value;
+    const hint = form.querySelector("#tf-binder_status-hint");
+    if (hint) hint.textContent = BINDER_STATUS[status] || hints.binder_status;
     const cov = form.elements.coverage_amount_minor;
     if (!cov) return;
-    cov.toggleAttribute("aria-required", bound);
-    const labelSpan = cov.closest("label")?.querySelector(":scope > span");
-    if (labelSpan) labelSpan.textContent = bound ? "Coverage amount *" : "Coverage amount";
+    cov.required = status === "BOUND";
+    cov.labels[0].textContent = cov.required ? "Coverage amount *" : "Coverage amount";
+    cov.removeAttribute("aria-invalid");
+    form.querySelector("#task-error").replaceChildren();
   };
   form.elements.binder_status?.addEventListener("change", syncCoverageRequired);
   syncCoverageRequired();
@@ -305,26 +330,26 @@ function wirePeer(task) {
     const spec = taskFields(task.kind);
     const permitted = task.permitted_fields?.length ? new Set(task.permitted_fields) : null;
     const fields = {};
-    let invalid = false;
+    const problems = [];
     errorBox.innerHTML = "";
     for (const [name, field] of Object.entries(spec)) {
       if (permitted && !permitted.has(name)) continue;
       const node = form.querySelector(`[name="${name}"]`);
       const raw = (node?.value || "").trim();
       node?.removeAttribute("aria-invalid");
-      const coverage = name === "coverage_amount_minor" && form.elements.binder_status?.value === "BOUND";
-      const invalidMoney = field.type === "money" && raw && (!/^\$?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(raw)
-        || !Number.isSafeInteger(toMinor(raw)));
-      if ((field.required && !raw) || invalidMoney || (coverage && !(toMinor(raw) > 0))) {
-        node?.setAttribute("aria-invalid", "true");
-        invalid = true;
-        continue;
-      }
-      if (!raw) continue;
-      fields[name] = field.type === "money" ? toMinor(raw) : raw;
+      const amount = field.type === "money" && raw ? evidenceAmount(raw) : null;
+      let error;
+      if (node.required && !raw) error = `${field.label} is required.`;
+      if (field.type === "money" && raw && amount == null) error = `Enter ${field.label.toLowerCase()} in dollars with at most two decimal places.`;
+      if (name === "coverage_amount_minor" && node.required && amount === 0) error = "Coverage must be greater than zero for a bound policy.";
+      if (field.type === "date" && !node.validity.valid) error = "Enter a valid start date.";
+      if (error) {
+        node.setAttribute("aria-invalid", "true");
+        problems.push(esc(error));
+      } else if (raw) fields[name] = field.type === "money" ? amount : raw;
     }
-    if (invalid) {
-      errorBox.innerHTML = notice("Complete the required fields", "<p>Check the highlighted fields. A bound binder requires positive coverage. Enter dollars with up to two decimal places.</p>", "bad");
+    if (problems.length) {
+      errorBox.innerHTML = notice("Check your response", `<p>${problems.join(" ")}</p>`, "bad");
       form.querySelector('[aria-invalid="true"]')?.focus();
       return;
     }
@@ -336,8 +361,8 @@ function wirePeer(task) {
         state.notice = notice(
           result.state === "VALIDATED" ? "Evidence accepted by the server" : "Evidence received — needs attention",
           `<p>${result.state === "VALIDATED" ? "The closing team can see this on the case." : "The server returned reasons; the closing team will review them."}</p>
-           <p class="fine">State ${esc(result.state || "—")}${result.applied_version != null ? ` · applied to v${esc(result.applied_version)}` : ""}${submissionId ? ` · submission ${esc(submissionId)}` : ""}</p>
-           <p class="fine">The receipt is read back from the server now; this browser is not the record.</p>`,
+           <p class="fine">${esc(titleCase(result.state || "Received"))}</p>
+           <p class="fine">You can reopen this receipt while you have access to the request.</p>`,
           result.state === "VALIDATED" ? "ok" : "warn");
         let fresh = task;
         try { fresh = await api.task(task.task_id) || task; } catch { /* the accepted submission is already durable */ }

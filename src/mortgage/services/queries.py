@@ -199,8 +199,10 @@ def _task_views(conn: Connection, tenant_id: str, task_ids: list[str], *, peer: 
     """
     if not task_ids:
         return []
-    rows = {row["task_id"]: row for row in page_rows(conn, """SELECT t.*, l.external_ref FROM task t
+    rows = {row["task_id"]: row for row in page_rows(conn, """SELECT t.*, l.external_ref, p.display_name AS assignee_name FROM task t
             LEFT JOIN loan l ON l.tenant_id = t.tenant_id AND l.loan_id = t.loan_id
+            LEFT JOIN membership m ON m.tenant_id = t.tenant_id AND m.principal_id = t.assignee_principal_id
+            LEFT JOIN principal p ON p.principal_id = m.principal_id
             WHERE t.tenant_id = :t AND t.task_id IN :ids""", tenant_id, task_ids)}
     submissions = submission_views(conn, tenant_id, task_ids, peer=peer)
     items = []
@@ -209,6 +211,8 @@ def _task_views(conn: Connection, tenant_id: str, task_ids: list[str], *, peer: 
         if row is None:
             continue
         view = format_task(row, loan_ref=row["external_ref"], peer=peer, restricted=False)
+        if not peer:
+            view["assignee_name"] = row["assignee_name"]
         view["created_at"] = row["created_at"]
         view["expected_version"] = row["expected_version"]
         if not peer:
@@ -471,6 +475,14 @@ def loan_evaluations(conn: Connection, p: Principal, loan_id: str) -> dict[str, 
     rows = all_rows(conn, """SELECT evaluation_id, loan_version, status, rule_pack_id, result_hash, created_at, created_by FROM evaluation
                              WHERE tenant_id = :t AND loan_id = :l ORDER BY created_at DESC""", t=p.tenant_id, l=loan_id)
     return {"items": rows}
+
+
+def audit_actor_names(conn: Connection, tenant_id: str, events: list[dict]) -> dict[str, str]:
+    """Current display names for this page's actors, separate from the original hash-linked envelopes."""
+    ids = {e["actor_ref"].removeprefix("principal:") for e in events if e.get("actor_ref", "").startswith("principal:")}
+    return {r["principal_id"]: r["display_name"] for r in page_rows(conn, """
+        SELECT m.principal_id, p.display_name FROM membership m JOIN principal p ON p.principal_id = m.principal_id
+        WHERE m.tenant_id = :t AND m.principal_id IN :ids""", tenant_id, sorted(ids))}
 
 
 def audit_export(conn: Connection, p: Principal, loan_id: str) -> dict[str, Any]:
