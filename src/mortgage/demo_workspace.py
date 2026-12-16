@@ -15,6 +15,7 @@ import base64
 import json
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -163,9 +164,13 @@ class Browser:
     def __init__(self, base: str, origin: str, cookie_name: str):
         self.base, self.origin, self.cookie_name = base.rstrip("/"), origin, cookie_name
         self.cookie: str | None = None
+        # A real client sends the origin's Host; the API answers 421 to any host outside TRUSTED_HOSTS.
+        self.host = _host_of(origin)
 
     def call(self, method: str, path: str, body: Any = None, *, ok: tuple[int, ...] = (200, 201, 202)) -> Any:
         headers = {"Accept": "application/json", "Origin": self.origin, "X-Verdict-Request": "1"}
+        if self.host:
+            headers["Host"] = self.host
         data = None
         if body is not None:
             data = json.dumps(body).encode()
@@ -191,11 +196,22 @@ class Browser:
         return payload
 
 
-def wait_until_healthy(base: str, timeout: float = 60.0) -> None:
+def _host_of(origin: str) -> str:
+    """The Host header a real client sends for this origin, so the API's trusted-host gate accepts it."""
+    return (urllib.parse.urlsplit(origin).netloc or origin).split("//")[-1].strip("/")
+
+
+def wait_until_healthy(base: str, timeout: float = 60.0, host: str | None = None) -> None:
+    # The API answers 421 to any host outside TRUSTED_HOSTS, so a probe without the configured Host
+    # would never read as ready and every hosted visit would die at the deadline.
+    request_host = (host or "").strip()
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
-            with urllib.request.urlopen(base.rstrip("/") + "/readyz", timeout=5) as response:
+            request = urllib.request.Request(
+                base.rstrip("/") + "/readyz", headers={"Host": request_host} if request_host else {}
+            )
+            with urllib.request.urlopen(request, timeout=5) as response:
                 if response.status == 200:
                     return
         except (OSError, urllib.error.URLError):
@@ -283,7 +299,7 @@ def seed_workspace_http(base: str, origin: str, manifest: dict[str, Any], *,
     if manifest.get("personas"):
         raise SeedError("an earlier seeding run stopped part-way; start again with --demo --reset")
     tenant = manifest["tenant_id"]
-    wait_until_healthy(base)
+    wait_until_healthy(base, host=_host_of(origin))
     terms, estimate, sample = _fixtures()
     people = {p["key"]: dict(p) for p in (manifest.get("people") or PERSONAS)}
     counterparty = people.get("counterparty") or COUNTERPARTY
