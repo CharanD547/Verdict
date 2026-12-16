@@ -13,7 +13,7 @@ COPY db ./db
 COPY fixtures ./fixtures
 COPY frontend ./frontend
 COPY peers ./peers
-COPY tools/render_deployment.py tools/upload_backup.py ./tools/
+COPY tools/render_deployment.py tools/upload_backup.py tools/healthcheck.py ./tools/
 COPY README.md ./
 RUN uv sync --locked --no-dev --extra postgres --extra s3
 
@@ -26,8 +26,10 @@ RUN mkdir -p /app/var && chown verdict:verdict /app/var
 ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 USER verdict
 EXPOSE 8000
+# The probe must send a trusted Host: the API answers 421 to any other, so a headerless probe would
+# report a healthy server as permanently unhealthy. tools/healthcheck.py derives it from TRUSTED_HOSTS.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=4).status == 200 else 1)"
+  CMD ["python", "tools/healthcheck.py"]
 # --proxy-headers so rate limits and logs see the visitor, trusting only the Caddy container on the compose network.
 CMD ["uvicorn", "mortgage.api.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", \
      "--proxy-headers", "--forwarded-allow-ips", "*"]
