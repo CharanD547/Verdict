@@ -1274,6 +1274,29 @@ body[data-settled="true"] .topbar-actions {
     gap: 12px;
   }
 
+  /* The default grid track resolves to the card's min-content width, so long mono labels pushed the
+     card ~110px past the viewport where overflow-x: clip hid it. One shrinkable track plus wrapping
+     keeps the timeline inside a 390px screen. */
+  .timeline-stops {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .timeline-card {
+    min-width: 0;
+  }
+
+  .timeline-card__ver {
+    flex-wrap: wrap;
+  }
+
+  .timeline-card__ver span,
+  .timeline-card__title,
+  .timeline-card__body,
+  .timeline-spine-break {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
   .timeline-marker {
     grid-column: 1;
     grid-row: 1;
