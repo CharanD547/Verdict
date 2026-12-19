@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "verdict_closing_desk"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

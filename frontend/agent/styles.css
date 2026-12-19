@@ -1,0 +1,246 @@
+/* Public closing desk page. The agent runtime injects its own base CSS. */
+:root {
+  --bg: #080b10;
+  --surface: #0f151e;
+  --surface-2: #141c27;
+  --ink: #f3efe7;
+  --ink-2: rgba(243, 239, 231, 0.82);
+  --muted: rgba(243, 239, 231, 0.66);
+  --hair: rgba(243, 239, 231, 0.11);
+  --hair-2: rgba(243, 239, 231, 0.2);
+  --brass: #c9a46b;
+  --brass-2: #e2c48f;
+  --green: #7fcf9f;
+  --green-dim: rgba(127, 207, 159, 0.13);
+  --amber: #e5b65b;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(1100px 520px at 85% -10%, rgba(201, 164, 107, 0.10), transparent 60%),
+    radial-gradient(900px 480px at 0% 0%, rgba(47, 93, 80, 0.18), transparent 55%),
+    var(--bg);
+}
+
+a { color: var(--brass-2); }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--brass-2); outline-offset: 3px; }
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px clamp(18px, 4vw, 48px);
+  border-bottom: 1px solid var(--hair);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--ink);
+  text-decoration: none;
+  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  font-size: 17px;
+  letter-spacing: 0.16em;
+}
+
+.brand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  align-self: center;
+  border: 1px solid var(--brass);
+  border-radius: 6px;
+  color: var(--brass-2);
+  font-size: 15px;
+  letter-spacing: 0;
+}
+
+.brand-sub {
+  color: var(--muted);
+  font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.masthead nav a {
+  color: var(--ink-2);
+  font-size: 13.5px;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  padding-bottom: 2px;
+}
+.masthead nav a:hover { color: var(--brass-2); border-bottom-color: var(--brass); }
+
+main {
+  width: min(1060px, 100% - 2 * clamp(18px, 4vw, 40px));
+  margin: 0 auto;
+  padding: clamp(28px, 5vw, 56px) 0 40px;
+  display: grid;
+  gap: clamp(24px, 4vw, 40px);
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  color: var(--brass);
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0 0 14px;
+  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  font-weight: 500;
+  font-size: clamp(34px, 6vw, 56px);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+}
+
+.lede-copy {
+  margin: 0;
+  max-width: 72ch;
+  color: var(--ink-2);
+  font-size: 16.5px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.fact {
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  padding: 16px 18px;
+}
+
+.fact h2, .assistant h2 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.case-list, .cap-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+}
+
+.case-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+}
+.case-list code, .cap-list code {
+  font-family: "SFMono-Regular", ui-monospace, Consolas, monospace;
+  font-size: 12.5px;
+  color: var(--brass-2);
+}
+.case-list span { color: var(--ink-2); font-size: 12.5px; }
+.note-item { color: var(--muted); font-size: 13px; }
+
+.cap-list { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 5px 18px; }
+.cap-list li { font-size: 13px; }
+
+.assistant {
+  background: linear-gradient(180deg, rgba(20, 28, 39, 0.92), rgba(15, 21, 30, 0.96));
+  border: 1px solid var(--hair-2);
+  border-radius: 16px;
+  padding: clamp(18px, 3vw, 30px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.assistant > h2 {
+  color: var(--brass);
+  font-size: 12.5px;
+}
+
+.assistant-note {
+  margin: 0 0 8px;
+  max-width: 80ch;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+#assistant-status {
+  margin: 0 0 16px;
+  padding: 9px 12px;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  background: rgba(127, 207, 159, 0.06);
+  color: var(--ink-2);
+  font-size: 13.5px;
+}
+
+#agent-app { display: grid; gap: 12px; min-width: 0; }
+/* Keep the runtime's network title readable on the dark page background. */
+#agent-app .ns-title { color: var(--brass-2); }
+#agent-app [data-ns-slot="chat"] { min-width: 0; }
+
+.assistant-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 18px;
+}
+
+.assistant-settings {
+  flex: 1 1 320px;
+  min-width: 0;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: rgba(8, 11, 16, 0.45);
+  padding: 8px 12px;
+}
+.assistant-settings > summary {
+  cursor: pointer;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 4px 0;
+}
+.assistant-settings[open] > summary { margin-bottom: 8px; color: var(--brass-2); }
+.assistant-settings [data-ns-slot="settings"] { min-width: 0; }
+
+.foot {
+  border-top: 1px solid var(--hair);
+  padding: 18px clamp(18px, 4vw, 48px) 28px;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-align: center;
+}
+.foot p { margin: 0; }
+
+@media (max-width: 640px) {
+  .brand-sub { display: none; }
+  .masthead { padding: 14px 16px; }
+  main { width: min(1060px, 100% - 28px); }
+}

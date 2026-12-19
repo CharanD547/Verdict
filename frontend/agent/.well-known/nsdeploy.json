@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "verdict_closing_desk",
+      "front_man": "closing_desk",
+      "aliases": [
+        "verdict_closing_desk",
+        "closing_desk"
+      ],
+      "url": "verdict_closing_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

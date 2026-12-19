@@ -36,6 +36,7 @@ MODEL = "neuro-san-mock-scripted"
 LOG = ROOT / "var" / "scripted-router.jsonl"
 TASK_ID = re.compile(r"\btask-[A-Za-z0-9_-]+")
 PROPOSAL_ID = re.compile(r"\bprop-[A-Za-z0-9_-]+")
+CASE_REF = re.compile(r"\bSYN-[A-Z0-9]+-[0-9]{4,}\b")
 NO_ANSWER = ("The user declined", "Skipped", "Error from")
 STALL_MARK = "[stall]"
 STALL_SECONDS = 30
@@ -134,6 +135,9 @@ class Script:
     # apart by the opening of its own instructions in the published network file.
     @staticmethod
     def decide(t: Turn) -> dict[str, Any]:
+        # The public read-only closing desk (/agent/) names its site in every agent's instructions.
+        if "verdict public closing desk" in t.system.lower():
+            return Script.public_desk(t)
         if "website_submit_binder_evidence" in t.tools:
             return Script.partner(t, "website_get_binder_requirements", "website_submit_binder_evidence")
         if "website_submit_fee_revision" in t.tools:
@@ -147,6 +151,97 @@ class Script:
         if "closing coordinator explain controls and verify the audit trail" in t.system:
             return Script.audit(t)
         return say("The scripted test router has no script for this agent.")
+
+    @staticmethod
+    def public_desk(t: Turn) -> dict[str, Any]:
+        if "explain evidence and findings for one synthetic case" in t.system:
+            return Script.public_evidence(t)
+        if "explain review, authorization and audit status for one synthetic case" in t.system:
+            return Script.public_controls(t)
+        return Script.public_front(t)
+
+    @staticmethod
+    def public_case(t: Turn) -> str:
+        match = CASE_REF.search(t.request)
+        return match.group(0) if match else "SYN-DEMO-0001"
+
+    @staticmethod
+    def public_subagent_text(raw: str) -> str:
+        """The specialist's own text from the runtime's subagent result (may be a CRUSE envelope)."""
+        raw = raw.strip()
+        try:
+            parsed = json.loads(raw)
+        except ValueError:
+            parsed = None
+        if isinstance(parsed, dict) and isinstance(parsed.get("text"), str):
+            raw = parsed["text"]
+        return raw.removeprefix("[scripted test router, not a model] ").strip()
+
+    @staticmethod
+    def public_front(t: Turn) -> dict[str, Any]:
+        """Front agent: read the case status, ask the matching specialist(s), then summarize."""
+        case_ref = Script.public_case(t)
+        summary = t.last("website_get_case_status")
+        if summary is None:
+            return call("website_get_case_status", {"case_ref": case_ref})
+        text = t.request.lower()
+        wants_evidence = any(w in text for w in ("toleran", "cure", "finding", "fee", "apr", "held", "why", "evidence", "requirement", "outstanding", "block", "binder", "task"))
+        wants_controls = any(w in text for w in ("review", "authori", "approv", "proposal", "decision", "audit", "chain"))
+        if wants_evidence and not t.done("evidence_reviewer"):
+            return call("evidence_reviewer", {"request": f"Case {case_ref}: {t.request}"})
+        if wants_controls and not t.done("controls_reviewer"):
+            return call("controls_reviewer", {"request": f"Case {case_ref}: {t.request}"})
+        parts = [f"Case {case_ref} is {find(summary, 'readiness')} at version {find(summary, 'version')}; "
+                 f"{find(summary, 'pending_proposal_count')} pending proposal(s); release_allowed is false."]
+        for name in ("evidence_reviewer", "controls_reviewer"):
+            for _parsed, raw in t.done(name):
+                text = Script.public_subagent_text(raw)
+                if text:
+                    parts.append(text)
+        return say(" ".join(parts))
+
+    @staticmethod
+    def public_evidence(t: Turn) -> dict[str, Any]:
+        """Evidence specialist: tolerance explanation, scoped findings, outstanding requirements."""
+        case_ref = Script.public_case(t)
+        if t.last("website_explain_tolerance_findings") is None:
+            return call("website_explain_tolerance_findings", {"case_ref": case_ref})
+        if t.last("website_list_evidence_findings") is None:
+            return call("website_list_evidence_findings", {"case_ref": case_ref})
+        requirements = t.last("website_list_outstanding_evidence_requirements")
+        if requirements is None:
+            return call("website_list_outstanding_evidence_requirements", {"case_ref": case_ref})
+        tolerance = (t.last("website_explain_tolerance_findings") or {}).get("data") or {}
+        amounts = tolerance.get("amounts") or {}
+        findings = (t.last("website_list_evidence_findings") or {}).get("data") or {}
+        rules = ", ".join(f"{f.get('rule_id')} {f.get('status')}" for f in findings.get("findings") or [])
+        outstanding = (requirements.get("data") or {}).get("outstanding") or []
+        if not amounts:
+            return say(f"Case {case_ref}: no evaluation is recorded yet, so there are no tolerance findings. "
+                       f"Outstanding evidence items: {len(outstanding)}. Read-only; release_allowed is false.")
+        return say(f"Case {case_ref}: tolerance cure credit {amounts.get('trid_cure_minor')} minor units and "
+                   f"finance-charge understatement {amounts.get('finance_charge_understatement_minor')} minor units are separate amounts. "
+                   f"Computed APR {tolerance.get('apr', {}).get('computed_pct')}% vs original {tolerance.get('apr', {}).get('original_pct')}%. "
+                   f"Rules: {rules}. "
+                   f"Outstanding evidence: " + (", ".join(f"{o.get('source')} {o.get('kind')} ({o.get('state') or o.get('finding_status')})" for o in outstanding) or "none") +
+                   ". Read-only; release_allowed is false.")
+
+    @staticmethod
+    def public_controls(t: Turn) -> dict[str, Any]:
+        """Controls specialist: review/authorization status and permitted audit summary."""
+        case_ref = Script.public_case(t)
+        if t.last("website_get_review_authorization_status") is None:
+            return call("website_get_review_authorization_status", {"case_ref": case_ref})
+        audit_data = t.last("website_get_audit_summary")
+        if audit_data is None:
+            return call("website_get_audit_summary", {"case_ref": case_ref})
+        review = (t.last("website_get_review_authorization_status") or {}).get("data") or {}
+        audit_body = (audit_data or {}).get("data") or {}
+        proposals = ", ".join(f"{p.get('action_type')} {p.get('status')}" for p in review.get("proposals") or []) or "none"
+        return say(f"Case {case_ref}: {review.get('pending_approval_count')} proposal(s) await independent human approval "
+                   f"({proposals}); readiness {review.get('readiness')}. Audit chain valid {audit_body.get('valid')} "
+                   f"({audit_body.get('checked')} events checked, head {audit_body.get('head_hash')}). "
+                   f"No agent may approve; release_allowed is false.")
 
     @staticmethod
     def front(t: Turn) -> dict[str, Any]:

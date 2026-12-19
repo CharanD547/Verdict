@@ -1,0 +1,203 @@
+"""Public read-only synthetic capabilities (/v1/public/*) for the /agent/ closing desk.
+
+Every test uses the real HTTP app and database. The public surface must be anonymous, GET only,
+synthetic-demo-tenant only, scoped to one case and free of any tenant data when no demo data is
+configured (workspace, showcase, or a manifest naming another tenant).
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import replace
+
+from fastapi.testclient import TestClient
+
+from mortgage.api.app import create_app
+from tests.conftest import CLOSER
+
+CAPABILITIES = [
+    "get_case_status",
+    "list_evidence_findings",
+    "list_outstanding_evidence_requirements",
+    "explain_tolerance_findings",
+    "get_audit_summary",
+    "get_review_authorization_status",
+]
+
+
+def read(client: TestClient, case_ref: str, capability: str) -> dict:
+    r = client.get(f"/v1/public/cases/{case_ref}/{capability}")
+    assert r.status_code == 200, r.text
+    assert r.headers["access-control-allow-origin"] == "*"
+    assert "no-store" in r.headers["cache-control"]
+    body = r.json()
+    assert body["case_ref"] == case_ref and body["capability"] == capability
+    assert body["synthetic"] is True and body["read_only"] is True and body["human_authorization_required"] is True
+    assert body["source"] == "verdict-fastapi-public"
+    return body["data"]
+
+
+def upload_cd(env) -> dict:
+    env.upload("loan-demo-001", "scenario_a/closing_disclosure.json", "closing_disclosure")
+    env.worker.run_until_idle()
+    loan = env.loan("loan-demo-001")
+    assert loan["version"] == 2 and loan["readiness"] == "HELD"
+    return env.client.get(f"/v1/evaluations/{loan['latest_evaluation_id']}", headers=CLOSER).json()
+
+
+def test_public_catalog_is_anonymous_read_only_and_scoped(env):
+    r = env.client.get("/v1/public/cases")
+    assert r.status_code == 200
+    assert r.headers["access-control-allow-origin"] == "*"
+    body = r.json()
+    assert body["synthetic"] is True and body["read_only"] is True
+    items = body["items"]
+    refs = [i["case_ref"] for i in items]
+    assert refs == ["SYN-A-0001", "SYN-B-0002", "SYN-C-0003", "SYN-R-0004"]
+    assert all(i["release_allowed"] is False for i in items)
+
+    r = env.client.get("/v1/public/capabilities")
+    assert r.status_code == 200 and r.headers["access-control-allow-origin"] == "*"
+    caps = r.json()
+    assert [c["name"] for c in caps["items"]] == CAPABILITIES
+    for cap in caps["items"]:
+        assert cap["effect"] == "read" and cap["method"] == "GET"
+        schema = cap["input_schema"]
+        assert schema["properties"]["case_ref"]["enum"] == refs
+        assert schema["required"] == ["case_ref"] and schema["additionalProperties"] is False
+
+
+def test_public_status_tolerance_and_findings_come_from_the_engine(env):
+    upload_cd(env)
+
+    status = read(env.client, "SYN-A-0001", "get_case_status")
+    assert status["readiness"] == "HELD" and status["version"] == 2
+    assert status["cure_credit_minor"] == 0
+    assert status["release_allowed"] is False and status["human_authorization_required"] is True
+    # The workspace's action list and internal ids never leak to the public projection.
+    assert "allowed_actions" not in status and "loan_id" not in status
+    assert {b["rule_id"] for b in status["blocking_reasons"]} >= {"TRID_ZERO", "TRID_TEN", "TRID_CURE", "FINANCE_CHARGE"}
+
+    tol = read(env.client, "SYN-A-0001", "explain_tolerance_findings")
+    assert tol["amounts"]["trid_cure_minor"] == 61500
+    assert tol["amounts"]["finance_charge_understatement_minor"] == 49500
+    assert tol["apr"]["computed_pct"] == "7.1288" and tol["apr"]["original_pct"] == "7.1163"
+    assert tol["computed"]["apr_pct"] == "7.1288"
+    assert {f["rule_id"] for f in tol["findings"]} == {"TRID_ZERO", "TRID_TEN", "TRID_CURE", "APR_REGULAR", "FINANCE_CHARGE"}
+    assert "separate amounts" in tol["note"] and tol["release_allowed"] is False
+
+    findings = read(env.client, "SYN-A-0001", "list_evidence_findings")
+    assert findings["readiness"] == "HELD" and findings["evaluation_id"] == tol["evaluation_id"]
+    by_rule = {f["rule_id"]: f for f in findings["findings"]}
+    assert by_rule["HAZARD_INSURANCE"]["status"] == "PASS"
+    assert by_rule["TRID_ZERO"]["amount_minor"] == 49500
+    assert set(by_rule["TRID_ZERO"]) == {"finding_id", "rule_id", "status", "severity", "blocking", "summary",
+                                         "amount_minor", "state", "evidence_refs"}
+    # No evaluation recorded on the collecting case: grounded empties, not invented results.
+    collecting = read(env.client, "SYN-R-0004", "get_case_status")
+    assert collecting["readiness"] == "COLLECTING" and collecting["latest_evaluation_id"] is None
+    empty_tol = read(env.client, "SYN-R-0004", "explain_tolerance_findings")
+    assert empty_tol["evaluation_id"] is None and empty_tol["amounts"] is None and empty_tol["findings"] == []
+    empty_findings = read(env.client, "SYN-R-0004", "list_evidence_findings")
+    assert empty_findings["findings"] == [] and "No evaluation" in empty_findings["note"]
+
+
+def test_public_outstanding_evidence_reflects_open_finding_and_task(env):
+    ev = env.evaluate("loan-demo-002")
+    hazard = next(f for f in ev["findings"] if f["rule_id"] == "HAZARD_INSURANCE")
+    assert hazard["status"] == "FAIL" and hazard["blocking"] is True
+    req = read(env.client, "SYN-B-0002", "list_outstanding_evidence_requirements")
+    assert req["tasks"] == []
+    item = next(o for o in req["outstanding"] if o["source"] == "finding")
+    assert item["kind"] == "INSURANCE_BINDER" and item["rule_id"] == "HAZARD_INSURANCE"
+    assert item["finding_id"] == hazard["finding_id"] and item["finding_status"] == "FAIL"
+
+    upload_cd(env)
+    task = env.client.post("/v1/loans/loan-demo-001/tasks", headers=CLOSER,
+                           json={"kind": "INSURANCE_BINDER", "assignee_principal_id": "insurer-ivy"}).json()
+    req = read(env.client, "SYN-A-0001", "list_outstanding_evidence_requirements")
+    open_task = next(o for o in req["outstanding"] if o["source"] == "task")
+    assert open_task["task_id"] == task["task_id"] and open_task["kind"] == "INSURANCE_BINDER"
+    assert open_task["state"] in ("CREATED", "INVITED") and "binder_status" in open_task["requested_fields"]
+    assert "nothing was requested" in req["note"].lower()
+
+
+def test_public_audit_summary_and_review_status_are_bounded(env):
+    ev = upload_cd(env)
+    audit = read(env.client, "SYN-A-0001", "get_audit_summary")
+    assert audit["valid"] is True and audit["checked"] == audit["event_count"] and audit["event_count"] >= 2
+    assert len(audit["head_hash"]) == 64 and audit["event_types"]["loan.created"] == 1
+    assert set(audit) == {"case_ref", "valid", "checked", "head_hash", "reason", "event_count", "event_types",
+                          "first_event_hash", "last_event_hash", "synthetic", "read_only", "release_allowed",
+                          "human_authorization_required", "note"}
+    assert "tamper evidence only" in audit["note"]
+
+    review = read(env.client, "SYN-A-0001", "get_review_authorization_status")
+    assert review["proposals"] == [] and review["pending_approval_count"] == 0
+    assert review["human_authorization_required"] is True and review["release_allowed"] is False
+
+    c = ev["computed"]
+    prop = env.propose("loan-demo-001", [
+        {"op": "set_cure_credit", "amount_minor": c["required_cure_minor"]},
+        {"op": "set_disclosed_terms", "apr_pct": c["apr_pct"], "finance_charge_minor": c["finance_charge_minor"],
+         "amount_financed_minor": c["amount_financed_minor"]},
+    ])
+    review = read(env.client, "SYN-A-0001", "get_review_authorization_status")
+    assert review["pending_approval_count"] == 1
+    assert review["pending_approval_proposal_ids"] == [prop["proposal_id"]]
+    shown = next(p for p in review["proposals"] if p["proposal_id"] == prop["proposal_id"])
+    assert shown["action_type"] == "CORRECTION" and shown["status"] == "PENDING_REVIEW"
+    assert shown["is_fresh"] is True and shown["required_approver_role"] == "approver" and shown["decision"] is None
+    # The proposal is still only pending: the public read never decides it.
+    assert env.loan("loan-demo-001")["version"] == 2
+
+
+def test_public_surface_refuses_writes_and_unknown_targets(env):
+    for cap in CAPABILITIES:
+        assert env.client.post(f"/v1/public/cases/SYN-A-0001/{cap}", json={"case_ref": "SYN-A-0001"}).status_code == 405
+        assert env.client.put(f"/v1/public/cases/SYN-A-0001/{cap}").status_code == 405
+        assert env.client.delete(f"/v1/public/cases/SYN-A-0001/{cap}").status_code == 405
+    assert env.client.post("/v1/public/cases/SYN-A-0001/approve", json={}).status_code == 405
+
+    for bad in ("/v1/public/cases/SYN-A-0001/approve",
+                "/v1/public/cases/SYN-A-0001/create_task",
+                "/v1/public/cases/SYN-ZZZZ-9999/get_case_status",
+                "/v1/public/cases/loan-demo-001/get_case_status"):
+        r = env.client.get(bad)
+        assert r.status_code == 404, (bad, r.status_code)
+        assert r.headers["access-control-allow-origin"] == "*"
+    # A traversal attempt leaves the public namespace and meets the normal workspace auth gate.
+    traversal = env.client.get("/v1/public/cases/../loans/loan-demo-001")
+    assert traversal.status_code in (401, 403, 404)
+    assert "snapshot" not in traversal.text
+
+
+def test_public_surface_is_closed_without_demo_data(env, tmp_path):
+    seeded_refs = [i["case_ref"] for i in env.client.get("/v1/public/cases").json()["items"]]
+    assert "SYN-A-0001" in seeded_refs
+
+    def client_with(**overrides) -> TestClient:
+        return TestClient(create_app(replace(env.settings, **overrides), env.db), raise_server_exceptions=True)
+
+    workspace = client_with(demo_mode=False, showcase_mode=False, synthetic_demo_manifest=None)
+    assert workspace.get("/v1/public/cases").json()["items"] == []
+    caps = workspace.get("/v1/public/capabilities").json()
+    assert caps["items"] == [] and "No synthetic" in caps["reason"]
+    assert workspace.get("/v1/public/cases/SYN-A-0001/get_case_status").status_code == 404
+
+    manifest = tmp_path / "demo.json"
+    manifest.write_text(json.dumps({"tenant_id": "tenant-demo", "status": "ready"}), encoding="utf-8")
+    demo = client_with(demo_mode=False, showcase_mode=False, synthetic_demo_manifest=manifest)
+    assert [i["case_ref"] for i in demo.get("/v1/public/cases").json()["items"]] == seeded_refs
+    assert read(demo, "SYN-A-0001", "get_case_status")["readiness"] == "COLLECTING"
+    assert [c["name"] for c in demo.get("/v1/public/capabilities").json()["items"]] == CAPABILITIES
+
+    # Showcase tenants and a manifest naming another tenant never expose tenant-demo's cases.
+    showcase = client_with(demo_mode=False, showcase_mode=True, synthetic_demo_manifest=manifest)
+    assert showcase.get("/v1/public/cases").json()["items"] == []
+    other = tmp_path / "other.json"
+    other.write_text(json.dumps({"tenant_id": "tenant-someone-else", "status": "ready"}), encoding="utf-8")
+    foreign = client_with(demo_mode=False, showcase_mode=False, synthetic_demo_manifest=other)
+    assert foreign.get("/v1/public/cases").json()["items"] == []
+    assert foreign.get("/v1/public/capabilities").json()["items"] == []
+    assert foreign.get("/v1/public/cases/SYN-A-0001/get_case_status").status_code == 404

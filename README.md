@@ -80,6 +80,7 @@ Details, expected output and troubleshooting: [QUICKSTART.md](QUICKSTART.md).
 | `/v1/…` | The API; `/docs` in local mode only |
 | `/healthz`, `/readyz`, `/healthz/worker` | Liveness, readiness, worker heartbeat |
 | `/workspace/` | Testing fixture from the backend's own acceptance harness — not linked from any product screen |
+| `/agent/` | Public read-only closing desk (Cognizant Open Agentic Web Phase One): browser-executed agent runtime on a visitor's own key, reading synthetic cases from `GET /v1/public/*`; see [docs/COGNIZANT-PHASE-ONE.md](docs/COGNIZANT-PHASE-ONE.md) |
 
 ## Layout
 
@@ -93,6 +94,7 @@ Details, expected output and troubleshooting: [QUICKSTART.md](QUICKSTART.md).
 | `src/mortgage/config.py` | Deployment configuration validation and the browser security policy. |
 | `db/migrations/` | 0001–0016, portable schema with dialect-specific immutability triggers. |
 | `frontend/` | The product: landing, dossier, sign-in, workspace, `lib/`, `shared/ws/`, fonts, film. |
+| `frontend/agent/` | Public read-only synthetic agent site (`/agent/`): manifest, resolved network, read-only site actions, unchanged pinned Cognizant runtime copy. |
 | `fixtures/` | Rule pack `demo-fixed-v1`, identities, scenario loans and artifacts, expected values. |
 | `tools/` | Launcher, provisioning, OpenAPI export and the acceptance drivers. |
 | `evidence/release/` | This release's acceptance report, screenshots and migration record. |
@@ -123,6 +125,7 @@ What was not verified, and what the platform hand-off still needs, is in
 * [ATTRIBUTION.md](ATTRIBUTION.md) — provenance of every part of this tree
 * [docs/BACKEND-MAP.md](docs/BACKEND-MAP.md) — every route and state transition
 * [docs/production/DEPLOYMENT-ARCHITECTURE.md](docs/production/DEPLOYMENT-ARCHITECTURE.md) — the deployment image
+* [docs/COGNIZANT-PHASE-ONE.md](docs/COGNIZANT-PHASE-ONE.md) — public read-only agent site, official checker results, evidence and handoff (2026-12-19, local commit)
 
 The rule pack is **not legal approval**: it is the regular equal-period APR subset with fixture
 thresholds. See the limitations document before treating any number here as a compliance result.

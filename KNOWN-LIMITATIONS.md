@@ -14,6 +14,24 @@ Written to be read before anyone relies on this tree. Each line distinguishes *v
 * **No OCR or PDF text extraction.** Uploaded documents are screened (malformed, executable, active
   content), stored and classified through the server's accepted sets; text is not parsed out of them.
 
+## Public agent site (`/agent/`, Cognizant Open Agentic Web Phase One · 2026-12-19)
+
+* **Read-only and synthetic only.** `/v1/public/*` serves the six read capabilities only for the
+  synthetic demo tenant (`serve.py --demo` manifest tenant or `tenant-demo` in demo mode); with no
+  demo data configured (workspace, showcase, a manifest naming another tenant) it returns an empty
+  catalog and `404` reads. Every payload has `release_allowed: false`; nothing can be written,
+  approved, sent to a counterparty, or released.
+* **Real model request not exercised.** No provider key exists in the build environment. The
+  official checker reports `page.model` INFO (skipped, `CONFORMANCE_OTARI_API_KEY` not set); the
+  baseline workspace check failed P1 `page.runs` because the generic driver found no key field.
+  The recorded walkthrough used `tools/scripted_router.py` — a deterministic test router, not a
+  model — and is labelled as such in every reply and in `walkthrough.json`.
+* **https in the published site.** The checker warns that loopback http is for testing only; the
+  published `/agent/` site, manifest and runtime must be served over https.
+* **No MCP facade and no partners.** `agent_mcp.available` is false (the network runs in the
+  visitor's browser); `allowed_peers` is empty and the peer policy is closed.
+* **Detail and evidence.** `docs/COGNIZANT-PHASE-ONE.md`, `evidence/cognizant-phase1/`.
+
 ## Verification baseline
 
 * **What the test figures mean.** `uv run pytest` collects 390 tests: 389 pass and 1 is skipped

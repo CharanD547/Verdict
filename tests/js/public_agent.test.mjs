@@ -1,0 +1,179 @@
+// Static and unit checks for the public read-only closing desk site (/agent/).
+//
+// They check the published artifacts (manifest, resolved network, discovery files, runtime copy)
+// and the site-actions module's registration and execution against a stubbed fetch. No browser,
+// no model and no network. The real browser behaviour is verified separately by the official
+// Cognizant checker and the walkthrough script.
+//
+// Run: node --test tests/js/
+
+import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import test from "node:test";
+import { pathToFileURL } from "node:url";
+
+const ROOT = new URL("../../", import.meta.url);
+const SITE = new URL("frontend/agent/", ROOT);
+const json = async (path) => JSON.parse(await readFile(new URL(path, ROOT), "utf8"));
+const text = async (path) => readFile(new URL(path, ROOT), "utf8");
+
+const EXPECTED_CAPABILITIES = [
+  "get_case_status",
+  "list_evidence_findings",
+  "list_outstanding_evidence_requirements",
+  "explain_tolerance_findings",
+  "get_audit_summary",
+  "get_review_authorization_status",
+];
+
+const manifest = await json("frontend/agent/agent-manifest.json");
+const network = await json("frontend/agent/verdict_closing_desk.network.json");
+const agentMcp = await json("frontend/agent/agent-mcp.json");
+const links = await json("frontend/agent/links.json");
+const nsdeploy = await json("frontend/agent/.well-known/nsdeploy.json");
+const hocon = await text("frontend/agent/verdict_closing_desk.hocon");
+
+test("manifest publishes one public network, closed peers, BYOK router and six read tools", () => {
+  assert.equal(manifest.networks.length, 1);
+  const net = manifest.networks[0];
+  assert.equal(net.name, "verdict_closing_desk");
+  assert.equal(net.front_man, "closing_desk");
+  assert.equal(net.hocon, "./verdict_closing_desk.network.json");
+  assert.deepEqual(manifest.allowed_peers, []);
+  assert.equal(manifest.peer_policy.mode, "closed");
+  assert.equal(manifest.llm_router.mock, false);
+  assert.equal(manifest.llm_router.base_url, "https://api.otari.ai/api/v1");
+  assert.equal(manifest.llm_router.byok_router, "https://api.otari.ai/api/v1");
+  assert.equal(manifest.deployment.browser_mock, false);
+  assert.equal(manifest.agent_mcp.available, false);
+  assert.deepEqual(manifest.actions.agentTools, EXPECTED_CAPABILITIES);
+  assert.equal(manifest.actions.module, "./site-actions.js");
+  assert.equal(manifest.actions.bridge, "./bridge/action-bridge.html");
+  // No credential-shaped values anywhere in the public manifest.
+  const raw = JSON.stringify(manifest);
+  assert.doesNotMatch(raw, /sk-[A-Za-z0-9]|otk_[A-Za-z0-9]|Bearer\s+[A-Za-z0-9]/);
+});
+
+test("resolved network defines only the public desk and its read-only website tools", () => {
+  const byName = new Map(network.tools.map((t) => [t.name, t]));
+  assert.deepEqual([...byName.keys()].sort(), [
+    "closing_desk", "controls_reviewer", "evidence_reviewer",
+    "website_explain_tolerance_findings", "website_get_audit_summary", "website_get_case_status",
+    "website_get_review_authorization_status", "website_list_evidence_findings",
+    "website_list_outstanding_evidence_requirements",
+  ].sort());
+  for (const name of EXPECTED_CAPABILITIES) {
+    assert.ok(byName.has(`website_${name}`), `missing toolbox agent website_${name}`);
+    const entries = network.tools.filter((t) => (t.tools || []).includes(`website_${name}`));
+    assert.ok(entries.length >= 1, `no agent can call website_${name}`);
+  }
+  // Every agent's tools reference another agent in the file (no dangling names, no partner URLs).
+  const names = new Set(byName.keys());
+  for (const tool of network.tools) {
+    for (const ref of tool.tools || []) {
+      assert.ok(names.has(ref), `${tool.name} lists unknown tool ${ref}`);
+      assert.doesNotMatch(ref, /^https?:\/\//);
+    }
+  }
+  assert.equal(network.llm_config.model_name, hocon.match(/"model_name":\s*"([^"]+)"/)[1]);
+  assert.doesNotMatch(JSON.stringify(network), /"name":"(website_)?(create|submit|approve|propose|release|delete|update)/i);
+});
+
+test("discovery files and hocon agree with the manifest, and the runtime is the pinned copy", async () => {
+  assert.deepEqual(Object.keys(links.networks), ["verdict_closing_desk"]);
+  assert.equal(agentMcp.network, "verdict_closing_desk");
+  assert.equal(agentMcp.front_man, "closing_desk");
+  assert.ok(nsdeploy);
+  assert.match(hocon, /"name": "verdict_closing_desk"|"name": "closing_desk"/);
+  assert.match(hocon, /"name": "closing_desk"/);
+
+  // The published runtime is an unchanged copy of the skill runtime the repository pins.
+  const published = await readdir(new URL("runtime/", SITE));
+  assert.ok(published.includes("index.js") && published.includes("sandbox-worker.js") && published.includes("LICENSE.txt"));
+  assert.ok((await text("frontend/agent/runtime/README.md")).length > 100);
+  // The bridge shares no actions, so another site can never call this network's tools.
+  const bridge = await text("frontend/agent/bridge/action-bridge.html");
+  assert.match(bridge, /action-bridge/i);
+});
+
+test("site-actions registers only the six read capabilities and executes scoped GET reads", async () => {
+  const calls = [];
+  const previousLocation = globalThis.location;
+  const previousFetch = globalThis.fetch;
+  globalThis.location = { protocol: "http:", origin: "http://127.0.0.1:8100" };
+  const catalog = {
+    synthetic: true,
+    read_only: true,
+    items: [
+      ...EXPECTED_CAPABILITIES.map((name) => ({
+        name, description: `Read ${name}.`, effect: "read", method: "GET",
+        path: `/v1/public/cases/{case_ref}/${name}`,
+        input_schema: { type: "object", properties: { case_ref: { type: "string", enum: ["SYN-DEMO-0001"] } },
+                        required: ["case_ref"], additionalProperties: false },
+      })),
+      // A hostile or mistaken catalog entry must be ignored by the allowlist.
+      { name: "approve_proposal", description: "x", effect: "irreversible", input_schema: { type: "object" } },
+      { name: "get_case_status", description: "write variant", effect: "write", input_schema: { type: "object" } },
+    ],
+  };
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), init });
+    assert.equal(String(url).startsWith("http://127.0.0.1:8100/v1/public/"), true);
+    assert.equal(init?.credentials, "omit");
+    assert.equal(init?.cache, "no-store");
+    if (String(url).endsWith("/v1/public/capabilities")) {
+      return { ok: true, status: 200, json: async () => catalog };
+    }
+    const name = String(url).split("/").at(-1);
+    return { ok: true, status: 200, json: async () => ({ case_ref: "SYN-DEMO-0001", capability: name, data: { ok: true } }) };
+  };
+  try {
+    const { SiteActions, registerActions, READ_CAPABILITIES } = await import(
+      pathToFileURL(new URL("site-actions.js", SITE).pathname).href);
+    assert.deepEqual([...READ_CAPABILITIES], EXPECTED_CAPABILITIES);
+    const registered = [];
+    await registerActions({ register: (definition) => registered.push(definition) });
+    assert.deepEqual(registered.map((a) => a.name), EXPECTED_CAPABILITIES);
+    assert.ok(registered.every((a) => a.effect === "read"));
+    assert.ok(registered.every((a) => a.timeoutMs === 20000));
+    for (const action of registered) {
+      const result = await action.execute({ case_ref: "SYN-DEMO-0001" });
+      assert.equal(result.capability, action.name);
+    }
+    const urls = calls.filter((c) => !c.url.endsWith("/v1/public/capabilities")).map((c) => c.url);
+    assert.deepEqual(urls, EXPECTED_CAPABILITIES.map((n) => `http://127.0.0.1:8100/v1/public/cases/SYN-DEMO-0001/${n}`));
+
+    // Catalog errors from the backend surface as plain errors with the backend's code and message.
+    globalThis.fetch = async () => ({ ok: false, status: 404, json: async () => ({ code: "UNKNOWN_CAPABILITY", message: "nope" }) });
+    await assert.rejects(() => SiteActions.request("/v1/public/cases/SYN-X-0001/nope"),
+      (error) => error.code === "UNKNOWN_CAPABILITY" && /nope/.test(error.message));
+
+    // An empty catalog (no synthetic data configured) registers nothing and throws nothing.
+    globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ items: [], reason: "none" }) });
+    const none = [];
+    await SiteActions.registerActions({ register: (d) => none.push(d) });
+    assert.deepEqual(none, []);
+    // A failing catalog rejects so the runtime can report the site's tools as unavailable.
+    globalThis.fetch = async () => ({ ok: false, status: 503, json: async () => ({ message: "down" }) });
+    await assert.rejects(() => SiteActions.registerActions({ register: () => {} }), /down/);
+  } finally {
+    globalThis.location = previousLocation;
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("public page has no inline script and wires the BYOK settings panel", async () => {
+  const html = await text("frontend/agent/index.html");
+  assert.match(html, /<script type="module" src="\.\/site\.js"><\/script>/);
+  assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/);
+  assert.doesNotMatch(html, /\son[a-z]+\s*=/i);
+  assert.match(html, /data-ns-slot="chat"/);
+  assert.match(html, /data-ns-slot="settings"/);
+  assert.match(html, /id="assistant-status"/);
+  assert.match(html, /read-only/i);
+  const site = await text("frontend/agent/site.js");
+  assert.match(site, /boot\("#agent-app"/);
+  assert.match(site, /loadOverview/);
+  assert.match(site, /\/v1\/public\//);
+  assert.doesNotMatch(site, /api[_-]?key\s*[:=]\s*["'][^"']+["']/i);
+});

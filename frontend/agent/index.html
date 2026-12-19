@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Closing desk · Verdict public read-only agent</title>
+  <meta name="description" content="A read-only public agent for synthetic mortgage closing cases. It runs in your browser on your own model key and reads Verdict's deterministic results.">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="../"><span class="brand-mark" aria-hidden="true">V</span> VERDICT <span class="brand-sub">Closing control plane</span></a>
+    <nav aria-label="Site"><a href="../workspace/">Authorized workspace</a></nav>
+  </header>
+
+  <main>
+    <section class="lede" aria-labelledby="page-title">
+      <p class="eyebrow">Public closing desk · Synthetic cases · Read-only</p>
+      <h1 id="page-title">Ask the closing file.</h1>
+      <p class="lede-copy">This page's agent runs in your browser on your own model key. Its tools read Verdict's FastAPI backend for the synthetic demonstration cases only. Every amount is the deterministic engine's stored result. It cannot change data, contact anyone, approve a proposal or release a closing.</p>
+      <div class="facts">
+        <div class="fact">
+          <h2>Synthetic cases on this server</h2>
+          <ul id="public-cases" class="case-list"><li class="note-item">Loading synthetic cases…</li></ul>
+        </div>
+        <div class="fact">
+          <h2>Read-only capabilities</h2>
+          <ul id="public-capabilities" class="cap-list"><li class="note-item">Loading capabilities…</li></ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Closing desk</h2>
+      <p class="assistant-note">Your messages and this page's case data go to the AI provider you choose in settings below. Your API key stays in this browser. This page needs no account.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load; the case overview above still works.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-tools">
+          <div data-ns-slot="agents"></div>
+          <details class="assistant-settings">
+            <summary>⚙ AI model settings</summary>
+            <div data-ns-slot="settings"></div>
+          </details>
+        </div>
+        <div data-ns-slot="chat"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Verdict · synthetic demonstration only · no financial, legal or tax advice · no closing release from this page.</p>
+  </footer>
+</body>
+</html>

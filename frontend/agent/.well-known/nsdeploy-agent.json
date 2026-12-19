@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "verdict_closing_desk",
+  "front_man": "closing_desk",
+  "available": false,
+  "reason": "The network runs in the visitor's browser. The control plane's capability MCP server at /mcp accepts only human-authorized, run-scoped credentials and is not a public facade."
+}

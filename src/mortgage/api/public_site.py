@@ -1,0 +1,318 @@
+"""Public read-only synthetic capabilities for the /agent/ closing desk.
+
+The public page runs its agent in the visitor's browser on the visitor's own model key. Its
+tools are ordinary GET requests to these routes. Reads go through the same domain services
+the authorized workspace uses, but only for the synthetic demonstration tenant, only for
+SYN- case references, and only for the six capabilities below. No write, approval, peer
+contact or money movement is reachable here.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections import Counter
+from typing import Any, Callable
+
+from fastapi import APIRouter
+from fastapi.responses import JSONResponse
+
+from .. import gateway
+from ..db import Database, Settings, all_rows, one
+from ..errors import DomainError
+from ..policy.firewall import Principal
+from ..services import audit, queries
+from ..services.evaluations import get_evaluation
+from ..services.loans import Ctx, get_loan_row
+
+DEMO_TENANT = "tenant-demo"  # tools/serve_demo.py and the test suite
+PUBLIC_READER_ID = "public-reader"
+PUBLIC_CORRELATION = "public-read"
+PUBLIC_HEADERS = {"Access-Control-Allow-Origin": "*", "Cache-Control": "no-store", "Vary": "Origin"}
+CASE_REF = re.compile(r"^SYN-[A-Z0-9]+-[0-9]{4,}$")
+TOLERANCE_RULES = ("TRID_ZERO", "TRID_TEN", "TRID_CURE", "APR_REGULAR", "FINANCE_CHARGE")
+_FLAGS = {"synthetic": True, "read_only": True, "release_allowed": False, "human_authorization_required": True}
+
+Reader = Callable[[Database, Settings, dict[str, Any]], dict[str, Any]]
+
+
+def _json(body: dict[str, Any], status: int = 200) -> JSONResponse:
+    return JSONResponse(body, status_code=status, headers=PUBLIC_HEADERS)
+
+
+def _tenant(settings: Settings) -> str | None:
+    """The one tenant whose synthetic cases are public, or None when no demo data is configured.
+
+    `serve.py --demo` publishes through the synthetic demo manifest; `serve_demo.py` and the tests
+    use demo_mode. Showcase and ordinary workspace tenants are never public.
+    """
+    if settings.showcase_mode:
+        return None
+    if settings.synthetic_demo_manifest is not None:
+        try:
+            manifest = json.loads(settings.synthetic_demo_manifest.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        tenant = manifest.get("tenant_id") if isinstance(manifest, dict) else None
+        return tenant if isinstance(tenant, str) and tenant else None
+    return DEMO_TENANT if settings.demo_mode else None
+
+
+def _cases(conn, tenant: str) -> list[dict[str, Any]]:
+    rows = all_rows(conn, """SELECT tenant_id, loan_id, external_ref, current_version, readiness, latest_evaluation_id
+                             FROM loan WHERE tenant_id = :t ORDER BY external_ref, loan_id""", t=tenant)
+    return [r for r in rows if CASE_REF.match(r["external_ref"] or "")]
+
+
+def _find_case(conn, tenant: str, case_ref: str) -> dict[str, Any] | None:
+    if not CASE_REF.match(case_ref or ""):
+        return None
+    return one(conn, """SELECT tenant_id, loan_id, external_ref, current_version, readiness, latest_evaluation_id
+                        FROM loan WHERE tenant_id = :t AND external_ref = :r""", t=tenant, r=case_ref)
+
+
+def _ctx(db: Database, settings: Settings, loan: dict[str, Any]) -> Ctx:
+    # A fixed unauthenticated reader scoped to this single synthetic loan. The role supplies the
+    # read permissions the shared services check; no write handler is called from this module.
+    principal = Principal(PUBLIC_READER_ID, loan["tenant_id"], "closer", "org-public-reader",
+                          (loan["loan_id"],), "Public read-only reader", demo_mode=True)
+    return Ctx(db, settings, principal, PUBLIC_CORRELATION)
+
+
+def _case_status(db: Database, settings: Settings, loan: dict[str, Any]) -> dict[str, Any]:
+    c = _ctx(db, settings, loan)
+    s = gateway.get_loan_summary(c, gateway.LoanArgs(loan_id=loan["loan_id"]))
+    return {
+        "case_ref": s["external_ref"], "version": s["version"], "readiness": s["readiness"],
+        "readiness_reason": s["readiness_reason"], "latest_evaluation_id": s["latest_evaluation_id"],
+        "closing_date": s["closing_date"], "terms": s["terms"], "cure_credit_minor": s["cure_credit_minor"],
+        "blocking_reasons": [{k: b.get(k) for k in ("code", "rule_id", "message")} for b in s["blocking_reasons"]],
+        "pending_proposal_count": len(s["pending_proposals"]),
+        **_FLAGS,
+        "note": ("Synthetic case. Status and blockers come from Verdict's deterministic control plane. "
+                 "release_allowed is always false: this surface is read-only and a human must authorize any closing."),
+    }
+
+
+def _evidence_findings(db: Database, settings: Settings, loan: dict[str, Any]) -> dict[str, Any]:
+    c = _ctx(db, settings, loan)
+    x = gateway.list_open_findings(c, gateway.LoanArgs(loan_id=loan["loan_id"]))
+    out = {
+        "case_ref": loan["external_ref"], "version": x["version"], "readiness": x.get("readiness", loan["readiness"]),
+        "evaluation_id": x.get("evaluation_id"), "evaluation_status": x.get("status"),
+        "rule_pack_id": x.get("rule_pack_id"), "amounts": x.get("amounts"), "apr": x.get("apr"),
+        "findings": x.get("findings") or [],
+        **_FLAGS,
+        "note": ("Findings are the deterministic arbiter's stored results for the latest evaluation, scoped to "
+                 "this synthetic case. Evidence references are ids only; no document text is returned."),
+    }
+    if x.get("evaluation_id") is None:
+        out.update(evaluation_status=None, rule_pack_id=None, amounts=None, apr=None,
+                   note="No evaluation is recorded for this case yet. Findings are empty.")
+    return out
+
+
+def _outstanding_requirements(db: Database, settings: Settings, loan: dict[str, Any]) -> dict[str, Any]:
+    c = _ctx(db, settings, loan)
+    with db.read() as conn:
+        row = get_loan_row(conn, c.tenant_id, loan["loan_id"])
+        task_items = queries.loan_tasks(conn, c.principal, loan["loan_id"])["items"]
+        tasks = []
+        for t in task_items:
+            try:
+                fields = sorted(queries.task_requirements(t["kind"])["fields"].keys())
+            except DomainError:
+                fields = []
+            tasks.append({
+                "task_id": t["task_id"], "kind": t["kind"], "state": t["state"],
+                "assignee_name": t.get("assignee_name"), "expires_at": t["expires_at"],
+                "requested_fields": fields, "submission_count": len(t.get("submissions") or []),
+                "finding_id": t.get("finding_id"), "simulated_counterparty": True,
+            })
+        requirement_findings = []
+        if row.get("latest_evaluation_id"):
+            ev = get_evaluation(conn, c.tenant_id, row["latest_evaluation_id"])
+            for f in ev["findings"]:
+                kind = next((k for k, r in gateway.EVIDENCE_RULE.items() if r and r == f["rule_id"]), None)
+                if kind and f["status"] in ("FAIL", "UNKNOWN", "MISSING"):
+                    requirement_findings.append({
+                        "kind": kind, "rule_id": f["rule_id"], "finding_id": f["finding_id"],
+                        "finding_status": f["status"], "blocking": f.get("blocking"), "summary": f.get("summary"),
+                    })
+    open_tasks = [t for t in tasks if t["state"] in ("CREATED", "INVITED") and t["submission_count"] == 0]
+    outstanding = [
+        {"source": "task", "kind": t["kind"], "state": t["state"], "task_id": t["task_id"],
+         "assignee_name": t.get("assignee_name"), "expires_at": t["expires_at"], "requested_fields": t["requested_fields"]}
+        for t in open_tasks
+    ] + [{"source": "finding", **r} for r in requirement_findings]
+    return {
+        "case_ref": loan["external_ref"], "version": loan["current_version"], "readiness": row["readiness"],
+        "tasks": tasks, "evidence_requirement_findings": requirement_findings, "outstanding": outstanding,
+        **_FLAGS,
+        "note": ("Outstanding requirements come from stored task records and deterministic findings. "
+                 "Nothing was requested, sent or changed by this read."),
+    }
+
+
+def _tolerance_findings(db: Database, settings: Settings, loan: dict[str, Any]) -> dict[str, Any]:
+    c = _ctx(db, settings, loan)
+    with db.read() as conn:
+        get_loan_row(conn, c.tenant_id, loan["loan_id"])
+        if not loan.get("latest_evaluation_id"):
+            return {
+                "case_ref": loan["external_ref"], "version": loan["current_version"], "evaluation_id": None,
+                "evaluation_status": None, "evaluation_is_current": None, "rule_pack_id": None,
+                "amounts": None, "apr": None, "computed": None, "findings": [], "cure_credit_minor": None,
+                **_FLAGS, "note": "No evaluation is recorded for this case yet.",
+            }
+        ev = get_evaluation(conn, c.tenant_id, loan["latest_evaluation_id"])
+    findings = [{k: f.get(k) for k in ("finding_id", "rule_id", "status", "severity", "blocking", "amount_minor", "summary")}
+                for f in ev["findings"] if f["rule_id"] in TOLERANCE_RULES]
+    return {
+        "case_ref": loan["external_ref"], "version": ev["loan_version"], "evaluation_id": ev["evaluation_id"],
+        "evaluation_status": ev["status"], "evaluation_is_current": ev["is_current"], "rule_pack_id": ev["rule_pack_id"],
+        "amounts": ev["amounts"], "apr": ev["apr"], "computed": ev["computed"], "findings": findings,
+        **_FLAGS,
+        "note": ("Every amount and rate is the deterministic engine's stored result. amounts.trid_cure_minor is the "
+                 "zero-tolerance cure credit; amounts.finance_charge_understatement_minor is the finance-charge "
+                 "understatement. They are separate amounts and must not be added or offset. Nothing here changes a disclosure."),
+    }
+
+
+def _audit_summary(db: Database, settings: Settings, loan: dict[str, Any]) -> dict[str, Any]:
+    c = _ctx(db, settings, loan)
+    with db.read() as conn:
+        get_loan_row(conn, c.tenant_id, loan["loan_id"])
+        chain = audit.load_chain(conn, c.tenant_id, loan["loan_id"])
+        result = audit.verify_loan_chain(conn, c.tenant_id, loan["loan_id"])
+    counts = Counter(str(e.get("event_type", "UNKNOWN")) for e in chain)
+    return {
+        "case_ref": loan["external_ref"], "valid": bool(result.get("valid")), "checked": result.get("checked"),
+        "head_hash": result.get("head_hash"), "reason": result.get("reason"),
+        "event_count": len(chain), "event_types": dict(sorted(counts.items())),
+        "first_event_hash": chain[0].get("event_hash") if chain else None,
+        "last_event_hash": chain[-1].get("event_hash") if chain else None,
+        **_FLAGS,
+        "note": ("Permitted audit summary only: hash-chain verification result plus event types and counts. "
+                 "No actor identities or payloads are included. A valid hash chain is tamper evidence only; "
+                 "it is not WORM storage and not legal authorization."),
+    }
+
+
+def _review_status(db: Database, settings: Settings, loan: dict[str, Any]) -> dict[str, Any]:
+    c = _ctx(db, settings, loan)
+    with db.read() as conn:
+        row = get_loan_row(conn, c.tenant_id, loan["loan_id"])
+        page = queries.approvals(conn, c.principal)
+    proposals_out = []
+    for v in page["items"]:
+        if v["loan_id"] != loan["loan_id"]:
+            continue
+        dec = v.get("decision")
+        proposals_out.append({
+            "proposal_id": v["proposal_id"], "action_type": v["action_type"], "status": v["status"],
+            "status_reason": v.get("status_reason"), "expected_version": v["expected_version"],
+            "loan_current_version": v.get("loan_current_version"), "is_fresh": v.get("is_fresh"),
+            "required_approver_role": "approver", "expires_at": v.get("expires_at"),
+            "decision": None if not dec else {"disposition": dec.get("disposition"), "recorded_at": dec.get("created_at"),
+                                              "resulting_version": dec.get("resulting_version")},
+        })
+    pending = [p for p in proposals_out if p["status"] == "PENDING_REVIEW"]
+    return {
+        "case_ref": loan["external_ref"], "version": row["current_version"], "readiness": row["readiness"],
+        "proposals": proposals_out, "pending_approval_count": len(pending),
+        "pending_approval_proposal_ids": [p["proposal_id"] for p in pending],
+        "decided_count": sum(1 for p in proposals_out if p["status"] in ("APPROVED", "REJECTED", "EXPIRED")),
+        **_FLAGS,
+        "note": ("Only a separate human approver can decide a proposal. No agent may approve, reject, commit or "
+                 "release funds. A pending proposal has not changed any committed value."),
+    }
+
+
+# (name, reader, model-facing description). Order is the catalog's presentation order.
+CAPABILITIES: tuple[tuple[str, Reader, str], ...] = (
+    ("get_case_status", _case_status,
+     "Read a synthetic closing case's current readiness, version, closing date, loan terms, cure credit, blocking reasons and pending proposal count. Call this first."),
+    ("list_evidence_findings", _evidence_findings,
+     "List the deterministic rule findings and stored amounts for the case's latest evaluation, scoped to this one synthetic case. Evidence references are ids only."),
+    ("list_outstanding_evidence_requirements", _outstanding_requirements,
+     "List stored counterparty tasks and open evidence findings so the caller can see what evidence is still outstanding for the synthetic case. Sends nothing."),
+    ("explain_tolerance_findings", _tolerance_findings,
+     "Explain the deterministic TRID tolerance, APR and finance-charge findings for the case with stored amounts, rates and computed values. Does not change the disclosure."),
+    ("get_audit_summary", _audit_summary,
+     "Verify the case's audit hash chain and return the verification result, event types, counts and chain hashes. No actor identities or payload details."),
+    ("get_review_authorization_status", _review_status,
+     "Show proposals awaiting independent human approval or already decided, with freshness, readiness and decision disposition. No agent can approve or release."),
+)
+BY_NAME = {name: reader for name, reader, _ in CAPABILITIES}
+
+
+def _input_schema(case_refs: list[str]) -> dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": {
+            "case_ref": {
+                "type": "string",
+                "description": "Synthetic public case reference, for example SYN-DEMO-0001.",
+                "enum": case_refs,
+            },
+        },
+        "required": ["case_ref"],
+        "additionalProperties": False,
+    }
+
+
+def build_router(db: Database, settings: Settings) -> APIRouter:
+    api = APIRouter(prefix="/v1/public", tags=["public-agent"])
+
+    @api.get("/cases")
+    def list_cases() -> JSONResponse:
+        with db.read() as conn:
+            tenant = _tenant(settings)
+            cases = _cases(conn, tenant) if tenant else []
+        return _json({
+            "synthetic": True, "read_only": True,
+            "items": [{"case_ref": c["external_ref"], "version": c["current_version"], "readiness": c["readiness"],
+                       "release_allowed": False} for c in cases],
+        })
+
+    @api.get("/capabilities")
+    def list_capabilities() -> JSONResponse:
+        with db.read() as conn:
+            tenant = _tenant(settings)
+            cases = _cases(conn, tenant) if tenant else []
+        refs = [c["external_ref"] for c in cases]
+        if not refs:
+            return _json({"synthetic": True, "read_only": True, "items": [],
+                          "reason": "No synthetic public demonstration cases are loaded on this server."})
+        schema = _input_schema(refs)
+        return _json({
+            "synthetic": True, "read_only": True,
+            "items": [{"name": name, "description": description, "method": "GET", "effect": "read",
+                       "path": f"/v1/public/cases/{{case_ref}}/{name}", "input_schema": schema}
+                      for name, _, description in CAPABILITIES],
+        })
+
+    @api.get("/cases/{case_ref}/{capability}")
+    def read_capability(case_ref: str, capability: str) -> JSONResponse:
+        reader = BY_NAME.get(capability)
+        if reader is None:
+            return _json({"code": "UNKNOWN_CAPABILITY",
+                          "message": f"Unknown public read capability {capability!r}."}, 404)
+        with db.read() as conn:
+            tenant = _tenant(settings)
+            loan = _find_case(conn, tenant, case_ref) if tenant else None
+        if loan is None:
+            return _json({"code": "PUBLIC_CASE_NOT_FOUND",
+                          "message": f"No synthetic public case named {case_ref!r} is available.",
+                          "capability": capability}, 404)
+        try:
+            data = reader(db, settings, loan)
+        except DomainError as exc:
+            status = int(getattr(exc, "status", getattr(exc, "status_code", 400)))
+            return _json({"code": getattr(exc, "code", "PUBLIC_READ_FAILED"), "message": str(exc),
+                          "case_ref": case_ref, "capability": capability}, status)
+        return _json({"case_ref": case_ref, "capability": capability, "source": "verdict-fastapi-public",
+                      "synthetic": True, "read_only": True, "human_authorization_required": True, "data": data})
+
+    return api
