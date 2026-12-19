@@ -1,0 +1,48 @@
+name: Complete Phase One runtime
+
+on:
+  push:
+    paths:
+      - .github/workflows/complete-phase1-runtime.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  complete:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Fetch pinned runtime files
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://raw.githubusercontent.com/cognizant-ai-labs/agentic-web/b33d11b22326668f030ab7496083980b0b6fc5db/skills/agentify-website/runtime"
+          curl -fsSL "$base/ui.js" -o frontend/agent/runtime/ui.js
+          mkdir -p frontend/agent/runtime/generated
+          curl -fsSL "$base/generated/agent-runner.bundle.js" -o frontend/agent/runtime/generated/agent-runner.bundle.js
+
+      - name: Verify pinned blobs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object frontend/agent/runtime/ui.js)" = "34c3c1dbf4a06743b59dcf435ce710e0a0740d0e"
+          test "$(git hash-object frontend/agent/runtime/generated/agent-runner.bundle.js)" = "20376b51780d5b184f4c96467a0a78f27c81ce3b"
+
+      - name: Commit and push
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frontend/agent/runtime/ui.js frontend/agent/runtime/generated/agent-runner.bundle.js
+          if git diff --cached --quiet; then
+            echo "Nothing to commit."
+            exit 0
+          fi
+          git commit -m "Add pinned Phase One runtime UI and runner bundle"
+          git push origin HEAD:main
