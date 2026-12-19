@@ -1,0 +1,367 @@
+{
+  "milestone": "Cognizant Open Agentic Web \u2014 Phase One",
+  "recorded_at": "2026-12-19T13:53:23.572254+00:00",
+  "agent": {
+    "role": "Freebuff cloud implementation agent (Buffy) in this chat workspace",
+    "base_model": "not exposed in this environment; reported as Freebuff cloud agent, not a VPS agent",
+    "other_agents": "Free-Pi, OpenCode and Antigravity run on the separate DevOS VPS and cannot edit this workspace; no work was faked for them"
+  },
+  "repository": {
+    "repo": "https://github.com/aaravjj2/Verdict",
+    "branch": "main",
+    "base_commit": "5616ce237aca23d04e5c615ff8f8b0b737c5ce0f",
+    "pushed": false,
+    "push_note": "sandbox has no GitHub credentials; commit is local on main"
+  },
+  "cognizant_upstream": {
+    "repo": "https://github.com/cognizant-ai-labs/agentic-web",
+    "commit": "b33d11b22326668f030ab7496083980b0b6fc5db",
+    "commit_date": "2026-12-18",
+    "commit_subject": "Merge pull request #283 from cognizant-ai-labs/regexp",
+    "checker": "conformance/check_site.mjs (used unmodified)",
+    "runtime_copy": "frontend/agent/runtime/ is a byte-identical copy of skills/agentify-website/runtime/"
+  },
+  "fresh_baseline": {
+    "python": {
+      "command": "uv run pytest --junitxml=var/baseline/pytest.xml",
+      "tests": 534,
+      "passed": 534,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "warnings": 2,
+      "seconds": 325.259,
+      "started": "2026-12-19T13:10:36+00:00"
+    },
+    "javascript": {
+      "command": "node --test tests/js/*.test.mjs",
+      "tests": 70,
+      "passed": 70,
+      "failed": 0
+    },
+    "ci_for_base_commit": {
+      "run": "https://github.com/aaravjj2/Verdict/actions/runs/50442539198",
+      "jobs": [
+        "showcase",
+        "docker",
+        "python-postgres",
+        "python-sqlite",
+        "javascript"
+      ],
+      "conclusion": "success"
+    }
+  },
+  "official_checker_pre_change_baseline": {
+    "target": "http://127.0.0.1:8010/workspace/",
+    "files_only": {
+      "result": "FAIL",
+      "summary": "Result: FAIL. The files meet the Stage 1 criteria, but the page check didn't run (--files-only), so this doesn't say whether the page runs the network (\u00a73, \u00a76). Run the check without --files-only.",
+      "checks": 22,
+      "raw": "evidence/cognizant-phase1/baseline-files-only.json"
+    },
+    "full": {
+      "result": "FAIL",
+      "summary": "Result: FAIL (P1 page.runs)",
+      "checks": 23,
+      "failing": [
+        "page.runs"
+      ],
+      "page": {
+        "ran": true,
+        "url": "http://127.0.0.1:8010/workspace/",
+        "chrome": "Chrome/161.0.8219.4",
+        "driver": "generic",
+        "path": "no-key",
+        "provider": null,
+        "model": null,
+        "format": null,
+        "tries": [
+          {
+            "try": 1,
+            "outcome": "finished",
+            "ms": 20755
+          },
+          {
+            "try": 2,
+            "outcome": "finished",
+            "ms": 20187
+          }
+        ],
+        "real_request": {
+          "made": false,
+          "status": null,
+          "fault": null
+        },
+        "error": null
+      },
+      "raw": "evidence/cognizant-phase1/baseline-full.json"
+    }
+  },
+  "environment_sanity_reference_site": {
+    "target": "http://127.0.0.1:8080/ (unmodified examples/guesthouse_agentified at the pinned commit)",
+    "result": "PASS",
+    "summary": "Result: PASS. The files and the page meet the Stage 1 criteria. The check skipped the real model request (no key was set), so it didn't confirm that a real model accepts the page's requests.",
+    "raw": "evidence/cognizant-phase1/ref-check.json"
+  },
+  "official_checker_final": {
+    "command": "HOME=/workspace/homes/4c24d8f50d081df487170420 node _upstream/agentic-web/conformance/check_site.mjs http://127.0.0.1:8100/agent/ --local-site --json --chrome \"$HOME/chrome-libs/chrome\" --timeout 8000",
+    "server_start": "MODEL_ROUTER_ORIGINS=\"https://api.otari.ai,https://eu.api.otari.ai,https://otari.ai,https://openrouter.ai,https://api.openai.com,https://api.anthropic.com,https://generativelanguage.googleapis.com,https://api.groq.com,https://inference.freepi.ai,http://127.0.0.1:8790\" uv run python tools/serve.py --demo --reset --port 8100",
+    "target": "http://127.0.0.1:8100/agent/",
+    "exit_code": 0,
+    "result": "PASS",
+    "summary": "Result: PASS. The files and the page meet the Stage 1 criteria. The check skipped the real model request (no key was set), so it didn't confirm that a real model accepts the page's requests.",
+    "counts": {
+      "pass": 25,
+      "warn": 1,
+      "info": 2
+    },
+    "total_checks": 28,
+    "non_pass": [
+      {
+        "id": "site.https",
+        "status": "warn",
+        "title": "The site uses HTTPS",
+        "message": "Uses http on this computer, which is fine for testing. The published site must use https."
+      },
+      {
+        "id": "page.model",
+        "status": "info",
+        "title": "A real model accepts the page's request",
+        "message": "The check skipped the real model request, since CONFORMANCE_OTARI_API_KEY is not set, so it didn't confirm that Otari accepts the page's requests."
+      },
+      {
+        "id": "page.asks",
+        "status": "info",
+        "title": "The page asks before an action marked irreversible",
+        "message": "No action an agent can call is marked irreversible, so none needed a question."
+      }
+    ],
+    "page": {
+      "ran": true,
+      "url": "http://127.0.0.1:8100/agent/",
+      "chrome": "Chrome/161.0.8219.4",
+      "driver": "reference",
+      "path": "key",
+      "provider": "otari",
+      "model": "alibaba/qwen3.8-flash",
+      "format": "openai-chat",
+      "tries": [
+        {
+          "try": 1,
+          "outcome": "finished",
+          "ms": 5164
+        }
+      ],
+      "real_request": {
+        "made": false,
+        "status": null,
+        "fault": "no-key-set"
+      },
+      "error": null
+    },
+    "raw": "evidence/cognizant-phase1/checker-final.json",
+    "notes": [
+      "First PASS run used the default MODEL_ROUTER_ORIGINS without http://127.0.0.1:8790 and produced the same 25 PASS / 1 WARN / 2 INFO / 0 FAIL result.",
+      "page.runs PASS: 'The check drove the page with the reference runtime's layout.'",
+      "page.key PASS: the visitor's key goes only to the model router.",
+      "page.partner PASS: no partner site is contacted (allowed_peers is empty).",
+      "page.grounded PASS: the agents call a grounded read capability; the checker's scripted turn exercised website_get_case_status on the front agent and did not reach the subagents."
+    ]
+  },
+  "missing_to_exercise_real_model": {
+    "env_keys_set": {
+      "CONFORMANCE_OTARI_API_KEY": false,
+      "OTARI_API_KEY": false,
+      "OPENAI_API_KEY": false,
+      "ANTHROPIC_API_KEY": false,
+      "OPENROUTER_API_KEY": false,
+      "GROQ_API_KEY": false,
+      "GEMINI_API_KEY": false,
+      "GOOGLE_API_KEY": false,
+      "FREEPI_API_KEY": false
+    },
+    "dotenv_files_present": {
+      "verdict/.env": false,
+      "verdict/keys.env": false
+    },
+    "what_is_missing": "CONFORMANCE_OTARI_API_KEY for the official checker's P2 real model request, or a visitor-supplied provider key in the page's AI model settings. No provider key was present, used or invented."
+  },
+  "post_change_checks": {
+    "python_focused": {
+      "command": "uv run pytest tests/integration/test_public_site.py tests/integration/test_operations.py tests/integration/test_agent_security.py tests/integration/test_synthetic_demo.py -q",
+      "passed": 55,
+      "failed": 0
+    },
+    "python_public_site_plus_operations": {
+      "command": "uv run pytest tests/integration/test_public_site.py tests/integration/test_operations.py -q",
+      "passed": 24,
+      "failed": 0
+    },
+    "javascript_full": {
+      "command": "node --test tests/js/*.test.mjs",
+      "tests": 75,
+      "passed": 75,
+      "failed": 0,
+      "note": "70 baseline + 5 new public_agent tests"
+    },
+    "openapi": {
+      "command": "uv run python tools/export_openapi.py --check",
+      "result": "exports match the application"
+    },
+    "network_build": {
+      "command": "node ../_upstream/agentic-web/skills/agentify-website/scripts/build_network.mjs frontend/agent/verdict_closing_desk.hocon --manifest frontend/agent/agent-manifest.json --runtime frontend/agent/runtime --check",
+      "result": "exit 0"
+    },
+    "public_api_samples": {
+      "file": "evidence/cognizant-phase1/public-api-samples.json",
+      "reads": 24,
+      "all_http_200": true,
+      "all_cors_star": true,
+      "cases": [
+        "SYN-DEMO-0001",
+        "SYN-DEMO-0002",
+        "SYN-DEMO-0003",
+        "SYN-DEMO-0004"
+      ],
+      "capabilities": [
+        "get_case_status",
+        "list_evidence_findings",
+        "list_outstanding_evidence_requirements",
+        "explain_tolerance_findings",
+        "get_audit_summary",
+        "get_review_authorization_status"
+      ],
+      "refusals": [
+        {
+          "method": "POST",
+          "path": "/v1/public/cases/SYN-DEMO-0001/get_case_status",
+          "status": 405
+        },
+        {
+          "method": "PUT",
+          "path": "/v1/public/cases/SYN-DEMO-0001/get_case_status",
+          "status": 405
+        },
+        {
+          "method": "DELETE",
+          "path": "/v1/public/cases/SYN-DEMO-0001/get_case_status",
+          "status": 405
+        },
+        {
+          "method": "GET",
+          "path": "/v1/public/cases/SYN-DEMO-0001/approve_proposal",
+          "status": 404
+        },
+        {
+          "method": "GET",
+          "path": "/v1/public/cases/SYN-DEMO-0001/create_task",
+          "status": 404
+        },
+        {
+          "method": "GET",
+          "path": "/v1/public/cases/SYN-ZZZZ-9999/get_case_status",
+          "status": 404
+        },
+        {
+          "method": "GET",
+          "path": "/v1/public/cases/loan-123/get_case_status",
+          "status": 404
+        }
+      ]
+    },
+    "browser_walkthrough": {
+      "dir": "evidence/cognizant-phase1/walkthrough/",
+      "url": "http://127.0.0.1:8100/agent/",
+      "browser": "161.0.8219.4",
+      "ok": true,
+      "model": {
+        "name": "neuro-san-mock-scripted",
+        "real": false,
+        "router": "http://127.0.0.1:8790/v1",
+        "note": "Deterministic scripted test router (tools/scripted_router.py). It is not a model and does no inference. No provider API key was available, so the real-model request was not exercised."
+      },
+      "video": {
+        "file": "walkthrough.webm",
+        "bytes": 3328499
+      },
+      "screenshots": [
+        "01-landing.png",
+        "02-settings-scripted-router.png",
+        "03-status-tolerance-evidence.png",
+        "04-outstanding-evidence.png",
+        "05-review-authorization-audit.png"
+      ],
+      "answers": [
+        {
+          "id": "q1",
+          "question": "What is the status of SYN-DEMO-0001 and why is it held? What is the cure amount?",
+          "reply_prefix": "[scripted test router, not a model] Case SYN-DEM"
+        },
+        {
+          "id": "q2",
+          "question": "What evidence is still outstanding on SYN-DEMO-0002?",
+          "reply_prefix": "[scripted test router, not a model] Case SYN-DEM"
+        },
+        {
+          "id": "q3",
+          "question": "Is any proposal on SYN-DEMO-0003 waiting for human approval, and is its audit chain valid?",
+          "reply_prefix": "[scripted test router, not a model] Case SYN-DEM"
+        }
+      ],
+      "public_reads": 17,
+      "public_read_methods": [
+        "GET"
+      ],
+      "public_read_statuses": [
+        200
+      ],
+      "public_read_urls": [
+        "/v1/public/capabilities",
+        "/v1/public/cases",
+        "/v1/public/cases/SYN-DEMO-0001/explain_tolerance_findings",
+        "/v1/public/cases/SYN-DEMO-0001/get_case_status",
+        "/v1/public/cases/SYN-DEMO-0001/list_evidence_findings",
+        "/v1/public/cases/SYN-DEMO-0001/list_outstanding_evidence_requirements",
+        "/v1/public/cases/SYN-DEMO-0002/explain_tolerance_findings",
+        "/v1/public/cases/SYN-DEMO-0002/get_case_status",
+        "/v1/public/cases/SYN-DEMO-0002/list_evidence_findings",
+        "/v1/public/cases/SYN-DEMO-0002/list_outstanding_evidence_requirements",
+        "/v1/public/cases/SYN-DEMO-0003/get_audit_summary",
+        "/v1/public/cases/SYN-DEMO-0003/get_case_status",
+        "/v1/public/cases/SYN-DEMO-0003/get_review_authorization_status"
+      ],
+      "model_requests_count": 24,
+      "http_errors": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:8790/agent-manifest.json",
+          "status": 404
+        }
+      ],
+      "console_errors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "page_errors": [],
+      "console_errors_note": "Single 404: runtime isPublishedMockRouter probe GET http://127.0.0.1:8790/agent-manifest.json; the scripted test router is not an agent site and correctly returns 404. No page errors.",
+      "recorder": "tools/public_agent_walkthrough.mjs (Playwright 1.66.1 + Chromium 161 via wrapper; not project dependencies)"
+    }
+  },
+  "artifacts_sha256": {
+    "checker-final.json": "04265f071786842ad8f48ce9cb71950a1ecc17b057a72cd758a0f7bbe1304106",
+    "public-api-samples.json": "2abf325165d2bf70f7c87cad2ee97fa5ebc59f99ba350607b44764adedb4410a",
+    "walkthrough/walkthrough.json": "85cacc3612837521ac373c8d08996f321ba5e23c3346861166461ccacaf83137",
+    "walkthrough/walkthrough.webm": "70e1e7d94f3a61d1b1a4da3b55314d7ded44b8158e7081401786864bfd1a4340",
+    "walkthrough/01-landing.png": "a43ca5d342c33edb1280d4a521624f0c6eab64b111fd71f45b58cb5b078032e2",
+    "walkthrough/02-settings-scripted-router.png": "26c2c332a161185f444776cd1110c7d8fea8a9dd8210d0de543e5282c497540d",
+    "walkthrough/03-status-tolerance-evidence.png": "6bedfc8bbb62351091d1a5946aebf4f41da49b80fa847f99efb3a493eec9f2bb",
+    "walkthrough/04-outstanding-evidence.png": "b794e160036c0cda9fb33c2ac485f9ebe5087776ccd6f515f12cdb9ff54bd4e5",
+    "walkthrough/05-review-authorization-audit.png": "7cd821f11202ba002fdb1fb6acd9957448faa2b8aff57814012d771ea1be8c40"
+  },
+  "remaining_warnings_or_failures": [
+    "page.model INFO \u2014 real model request skipped (no provider key); not a failure, but unverified against a real provider.",
+    "site.https WARN \u2014 loopback http is for testing only; the published site must use https.",
+    "page.asks INFO \u2014 no irreversible action exists (read-only design).",
+    "No CI run yet for the new commit; local commit on main, not pushed.",
+    "Python full suite was not re-run after changes (takes >5 min in this sandbox); focused 55-test set covering public routes, OpenAPI, agent security and synthetic demo passed, and the JS suite was run in full (75 passed)."
+  ]
+}
