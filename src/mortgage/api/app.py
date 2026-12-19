@@ -80,6 +80,7 @@ from .accounts import ShowcaseEntry, cookie_identity
 from . import agents as agent_routes
 from . import loans as loan_routes
 from . import model_relay as model_relay_routes
+from . import public_site
 
 CORR_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 MAX_EVENT_CURSOR = 2_147_483_647
@@ -931,6 +932,8 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
             return queries.directory(conn, c.principal)
 
     app.include_router(agent_routes.router(ctx))
+    # Public read-only synthetic capabilities for the /agent/ closing desk site (GET only).
+    app.include_router(public_site.build_router(db, settings))
 
     class _MCPEndpoint:
         def _preflight(self, headers: dict[str, str]) -> DomainError | None:
