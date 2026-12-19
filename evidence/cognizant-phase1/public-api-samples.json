@@ -1,0 +1,1717 @@
+{
+  "captured_at": "2026-12-19T13:48:47.927607+00:00",
+  "server": "http://127.0.0.1:8100",
+  "page": "http://127.0.0.1:8100/agent/",
+  "synthetic_only": true,
+  "read_only": true,
+  "cases": {
+    "synthetic": true,
+    "read_only": true,
+    "items": [
+      {
+        "case_ref": "SYN-DEMO-0001",
+        "version": 2,
+        "readiness": "HELD",
+        "release_allowed": false
+      },
+      {
+        "case_ref": "SYN-DEMO-0002",
+        "version": 2,
+        "readiness": "HELD",
+        "release_allowed": false
+      },
+      {
+        "case_ref": "SYN-DEMO-0003",
+        "version": 3,
+        "readiness": "HELD",
+        "release_allowed": false
+      },
+      {
+        "case_ref": "SYN-DEMO-0004",
+        "version": 1,
+        "readiness": "COLLECTING",
+        "release_allowed": false
+      }
+    ]
+  },
+  "cases_status": 200,
+  "cases_cors": "*",
+  "catalog": {
+    "synthetic": true,
+    "read_only": true,
+    "items": [
+      {
+        "name": "get_case_status",
+        "description": "Read a synthetic closing case's current readiness, version, closing date, loan terms, cure credit, blocking reasons and pending proposal count. Call this first.",
+        "method": "GET",
+        "effect": "read",
+        "path": "/v1/public/cases/{case_ref}/get_case_status",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "case_ref": {
+              "type": "string",
+              "description": "Synthetic public case reference, for example SYN-DEMO-0001.",
+              "enum": [
+                "SYN-DEMO-0001",
+                "SYN-DEMO-0002",
+                "SYN-DEMO-0003",
+                "SYN-DEMO-0004"
+              ]
+            }
+          },
+          "required": [
+            "case_ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_evidence_findings",
+        "description": "List the deterministic rule findings and stored amounts for the case's latest evaluation, scoped to this one synthetic case. Evidence references are ids only.",
+        "method": "GET",
+        "effect": "read",
+        "path": "/v1/public/cases/{case_ref}/list_evidence_findings",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "case_ref": {
+              "type": "string",
+              "description": "Synthetic public case reference, for example SYN-DEMO-0001.",
+              "enum": [
+                "SYN-DEMO-0001",
+                "SYN-DEMO-0002",
+                "SYN-DEMO-0003",
+                "SYN-DEMO-0004"
+              ]
+            }
+          },
+          "required": [
+            "case_ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_outstanding_evidence_requirements",
+        "description": "List stored counterparty tasks and open evidence findings so the caller can see what evidence is still outstanding for the synthetic case. Sends nothing.",
+        "method": "GET",
+        "effect": "read",
+        "path": "/v1/public/cases/{case_ref}/list_outstanding_evidence_requirements",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "case_ref": {
+              "type": "string",
+              "description": "Synthetic public case reference, for example SYN-DEMO-0001.",
+              "enum": [
+                "SYN-DEMO-0001",
+                "SYN-DEMO-0002",
+                "SYN-DEMO-0003",
+                "SYN-DEMO-0004"
+              ]
+            }
+          },
+          "required": [
+            "case_ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "explain_tolerance_findings",
+        "description": "Explain the deterministic TRID tolerance, APR and finance-charge findings for the case with stored amounts, rates and computed values. Does not change the disclosure.",
+        "method": "GET",
+        "effect": "read",
+        "path": "/v1/public/cases/{case_ref}/explain_tolerance_findings",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "case_ref": {
+              "type": "string",
+              "description": "Synthetic public case reference, for example SYN-DEMO-0001.",
+              "enum": [
+                "SYN-DEMO-0001",
+                "SYN-DEMO-0002",
+                "SYN-DEMO-0003",
+                "SYN-DEMO-0004"
+              ]
+            }
+          },
+          "required": [
+            "case_ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "get_audit_summary",
+        "description": "Verify the case's audit hash chain and return the verification result, event types, counts and chain hashes. No actor identities or payload details.",
+        "method": "GET",
+        "effect": "read",
+        "path": "/v1/public/cases/{case_ref}/get_audit_summary",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "case_ref": {
+              "type": "string",
+              "description": "Synthetic public case reference, for example SYN-DEMO-0001.",
+              "enum": [
+                "SYN-DEMO-0001",
+                "SYN-DEMO-0002",
+                "SYN-DEMO-0003",
+                "SYN-DEMO-0004"
+              ]
+            }
+          },
+          "required": [
+            "case_ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "get_review_authorization_status",
+        "description": "Show proposals awaiting independent human approval or already decided, with freshness, readiness and decision disposition. No agent can approve or release.",
+        "method": "GET",
+        "effect": "read",
+        "path": "/v1/public/cases/{case_ref}/get_review_authorization_status",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "case_ref": {
+              "type": "string",
+              "description": "Synthetic public case reference, for example SYN-DEMO-0001.",
+              "enum": [
+                "SYN-DEMO-0001",
+                "SYN-DEMO-0002",
+                "SYN-DEMO-0003",
+                "SYN-DEMO-0004"
+              ]
+            }
+          },
+          "required": [
+            "case_ref"
+          ],
+          "additionalProperties": false
+        }
+      }
+    ]
+  },
+  "catalog_status": 200,
+  "catalog_cors": "*",
+  "reads": [
+    {
+      "case_ref": "SYN-DEMO-0001",
+      "capability": "get_case_status",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0001",
+        "capability": "get_case_status",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0001",
+          "version": 2,
+          "readiness": "HELD",
+          "readiness_reason": "BLOCKING_FINDINGS",
+          "latest_evaluation_id": "eval-283b9a2c09cc96c9",
+          "closing_date": "2026-12-15",
+          "terms": {
+            "principal_minor": 40000000,
+            "note_rate_pct": "7.000",
+            "term_months": 360,
+            "payment_minor": 266121
+          },
+          "cure_credit_minor": 0,
+          "blocking_reasons": [
+            {
+              "code": "TRID_ZERO_FAIL",
+              "rule_id": "TRID_ZERO",
+              "message": "Zero-tolerance increases total 49500 minor units"
+            },
+            {
+              "code": "TRID_TEN_FAIL",
+              "rule_id": "TRID_TEN",
+              "message": "10% aggregate: actual 298000 vs cap 286000 minor units"
+            },
+            {
+              "code": "TRID_CURE_FAIL",
+              "rule_id": "TRID_CURE",
+              "message": "Required tolerance cure 61500; recorded credit 0; shortfall 61500"
+            },
+            {
+              "code": "FINANCE_CHARGE_FAIL",
+              "rule_id": "FINANCE_CHARGE",
+              "message": "Disclosed finance charge 56268628 vs computed 56318128; understatement 49500"
+            },
+            {
+              "code": "HAZARD_INSURANCE_UNKNOWN",
+              "rule_id": "HAZARD_INSURANCE",
+              "message": "required hazard insurance evidence missing"
+            }
+          ],
+          "pending_proposal_count": 0,
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Synthetic case. Status and blockers come from Verdict's deterministic control plane. release_allowed is always false: this surface is read-only and a human must authorize any closing."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0001",
+      "capability": "list_evidence_findings",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0001",
+        "capability": "list_evidence_findings",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0001",
+          "version": 2,
+          "readiness": "HELD",
+          "evaluation_id": "eval-283b9a2c09cc96c9",
+          "evaluation_status": "HELD",
+          "rule_pack_id": "demo-fixed-v1",
+          "amounts": {
+            "finance_charge_understatement_minor": 49500,
+            "trid_cure_minor": 61500,
+            "trid_cure_shortfall_minor": 61500
+          },
+          "apr": {
+            "computed_pct": "7.1288",
+            "delta_pp": "0.0125",
+            "delta_pp_unrounded": "0.0124643",
+            "original_pct": "7.1163",
+            "regular_check": "PASS"
+          },
+          "findings": [
+            {
+              "finding_id": "fnd-2284cf4641f58b2b",
+              "rule_id": "TRID_ZERO",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "summary": "Zero-tolerance increases total 49500 minor units",
+              "amount_minor": 49500,
+              "state": "OPEN",
+              "evidence_refs": [
+                "cd.fees.processing_fee"
+              ]
+            },
+            {
+              "finding_id": "fnd-64272536c7ebe078",
+              "rule_id": "TRID_TEN",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "summary": "10% aggregate: actual 298000 vs cap 286000 minor units",
+              "amount_minor": 12000,
+              "state": "OPEN",
+              "evidence_refs": []
+            },
+            {
+              "finding_id": "fnd-98592b863aa1d25c",
+              "rule_id": "TRID_CURE",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "summary": "Required tolerance cure 61500; recorded credit 0; shortfall 61500",
+              "amount_minor": 61500,
+              "state": "OPEN",
+              "evidence_refs": []
+            },
+            {
+              "finding_id": "fnd-500a1ffd02ba9d1e",
+              "rule_id": "APR_REGULAR",
+              "status": "PASS",
+              "severity": "INFO",
+              "blocking": false,
+              "summary": "Disclosed 7.1163% vs computed 7.1288% (|\u0394| 0.0124643 pp; tolerance 0.125 pp)",
+              "amount_minor": null,
+              "state": "CLOSED",
+              "evidence_refs": [
+                "cd.disclosed.apr_pct",
+                "loan.payment_minor"
+              ]
+            },
+            {
+              "finding_id": "fnd-08f6e993bf4dc1b9",
+              "rule_id": "FINANCE_CHARGE",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "summary": "Disclosed finance charge 56268628 vs computed 56318128; understatement 49500",
+              "amount_minor": 49500,
+              "state": "OPEN",
+              "evidence_refs": [
+                "cd.disclosed.finance_charge_minor",
+                "cd.fees.origination_fee",
+                "cd.fees.underwriting_fee",
+                "cd.fees.processing_fee"
+              ]
+            },
+            {
+              "finding_id": "fnd-a75b4b5e425775b1",
+              "rule_id": "HAZARD_INSURANCE",
+              "status": "UNKNOWN",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "summary": "required hazard insurance evidence missing",
+              "amount_minor": null,
+              "state": "OPEN",
+              "evidence_refs": []
+            },
+            {
+              "finding_id": "fnd-63c40d6ffcef7c93",
+              "rule_id": "DTI_SENSITIVITY",
+              "status": "NOT_APPLICABLE",
+              "severity": "INFO",
+              "blocking": false,
+              "summary": "No DTI sensitivity inputs supplied for this loan",
+              "amount_minor": null,
+              "state": "CLOSED",
+              "evidence_refs": []
+            }
+          ],
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Findings are the deterministic arbiter's stored results for the latest evaluation, scoped to this synthetic case. Evidence references are ids only; no document text is returned."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0001",
+      "capability": "list_outstanding_evidence_requirements",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0001",
+        "capability": "list_outstanding_evidence_requirements",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0001",
+          "version": 2,
+          "readiness": "HELD",
+          "tasks": [],
+          "evidence_requirement_findings": [
+            {
+              "kind": "INSURANCE_BINDER",
+              "rule_id": "HAZARD_INSURANCE",
+              "finding_id": "fnd-a75b4b5e425775b1",
+              "finding_status": "UNKNOWN",
+              "blocking": true,
+              "summary": "required hazard insurance evidence missing"
+            }
+          ],
+          "outstanding": [
+            {
+              "source": "finding",
+              "kind": "INSURANCE_BINDER",
+              "rule_id": "HAZARD_INSURANCE",
+              "finding_id": "fnd-a75b4b5e425775b1",
+              "finding_status": "UNKNOWN",
+              "blocking": true,
+              "summary": "required hazard insurance evidence missing"
+            }
+          ],
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Outstanding requirements come from stored task records and deterministic findings. Nothing was requested, sent or changed by this read."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0001",
+      "capability": "explain_tolerance_findings",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0001",
+        "capability": "explain_tolerance_findings",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0001",
+          "version": 2,
+          "evaluation_id": "eval-283b9a2c09cc96c9",
+          "evaluation_status": "HELD",
+          "evaluation_is_current": true,
+          "rule_pack_id": "demo-fixed-v1",
+          "amounts": {
+            "finance_charge_understatement_minor": 49500,
+            "trid_cure_minor": 61500,
+            "trid_cure_shortfall_minor": 61500
+          },
+          "apr": {
+            "computed_pct": "7.1288",
+            "delta_pp": "0.0125",
+            "delta_pp_unrounded": "0.0124643",
+            "original_pct": "7.1163",
+            "regular_check": "PASS"
+          },
+          "computed": {
+            "amount_financed_minor": 39485432,
+            "apr_pct": "7.1288",
+            "finance_charge_minor": 56318128,
+            "required_cure_minor": 61500
+          },
+          "findings": [
+            {
+              "finding_id": "fnd-2284cf4641f58b2b",
+              "rule_id": "TRID_ZERO",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "amount_minor": 49500,
+              "summary": "Zero-tolerance increases total 49500 minor units"
+            },
+            {
+              "finding_id": "fnd-64272536c7ebe078",
+              "rule_id": "TRID_TEN",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "amount_minor": 12000,
+              "summary": "10% aggregate: actual 298000 vs cap 286000 minor units"
+            },
+            {
+              "finding_id": "fnd-98592b863aa1d25c",
+              "rule_id": "TRID_CURE",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "amount_minor": 61500,
+              "summary": "Required tolerance cure 61500; recorded credit 0; shortfall 61500"
+            },
+            {
+              "finding_id": "fnd-500a1ffd02ba9d1e",
+              "rule_id": "APR_REGULAR",
+              "status": "PASS",
+              "severity": "INFO",
+              "blocking": false,
+              "amount_minor": null,
+              "summary": "Disclosed 7.1163% vs computed 7.1288% (|\u0394| 0.0124643 pp; tolerance 0.125 pp)"
+            },
+            {
+              "finding_id": "fnd-08f6e993bf4dc1b9",
+              "rule_id": "FINANCE_CHARGE",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "amount_minor": 49500,
+              "summary": "Disclosed finance charge 56268628 vs computed 56318128; understatement 49500"
+            }
+          ],
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Every amount and rate is the deterministic engine's stored result. amounts.trid_cure_minor is the zero-tolerance cure credit; amounts.finance_charge_understatement_minor is the finance-charge understatement. They are separate amounts and must not be added or offset. Nothing here changes a disclosure."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0001",
+      "capability": "get_audit_summary",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0001",
+        "capability": "get_audit_summary",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0001",
+          "valid": true,
+          "checked": 6,
+          "head_hash": "b8e2ea9a7307e1343a29ec82ff6639906737021035d2021638bc43f8f659e1b0",
+          "reason": null,
+          "event_count": 6,
+          "event_types": {
+            "artifact.applied": 1,
+            "artifact.evidence_only": 1,
+            "artifact.quarantined": 2,
+            "evaluation.completed": 1,
+            "loan.created": 1
+          },
+          "first_event_hash": "f208ddc7da48c6c3fc998e63f628e3a24f14923780e61a52ed55f9a0a1855869",
+          "last_event_hash": "b8e2ea9a7307e1343a29ec82ff6639906737021035d2021638bc43f8f659e1b0",
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Permitted audit summary only: hash-chain verification result plus event types and counts. No actor identities or payloads are included. A valid hash chain is tamper evidence only; it is not WORM storage and not legal authorization."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0001",
+      "capability": "get_review_authorization_status",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0001",
+        "capability": "get_review_authorization_status",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0001",
+          "version": 2,
+          "readiness": "HELD",
+          "proposals": [],
+          "pending_approval_count": 0,
+          "pending_approval_proposal_ids": [],
+          "decided_count": 0,
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Only a separate human approver can decide a proposal. No agent may approve, reject, commit or release funds. A pending proposal has not changed any committed value."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0002",
+      "capability": "get_case_status",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0002",
+        "capability": "get_case_status",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0002",
+          "version": 2,
+          "readiness": "HELD",
+          "readiness_reason": "BLOCKING_FINDINGS",
+          "latest_evaluation_id": "eval-4e7d98a8f720a91d",
+          "closing_date": "2026-12-15",
+          "terms": {
+            "principal_minor": 40000000,
+            "note_rate_pct": "7.000",
+            "term_months": 360,
+            "payment_minor": 266121
+          },
+          "cure_credit_minor": 0,
+          "blocking_reasons": [
+            {
+              "code": "TRID_ZERO_FAIL",
+              "rule_id": "TRID_ZERO",
+              "message": "Zero-tolerance increases total 49500 minor units"
+            },
+            {
+              "code": "TRID_TEN_FAIL",
+              "rule_id": "TRID_TEN",
+              "message": "10% aggregate: actual 298000 vs cap 286000 minor units"
+            },
+            {
+              "code": "TRID_CURE_FAIL",
+              "rule_id": "TRID_CURE",
+              "message": "Required tolerance cure 61500; recorded credit 0; shortfall 61500"
+            },
+            {
+              "code": "FINANCE_CHARGE_FAIL",
+              "rule_id": "FINANCE_CHARGE",
+              "message": "Disclosed finance charge 56268628 vs computed 56318128; understatement 49500"
+            },
+            {
+              "code": "HAZARD_INSURANCE_UNKNOWN",
+              "rule_id": "HAZARD_INSURANCE",
+              "message": "required hazard insurance evidence missing"
+            }
+          ],
+          "pending_proposal_count": 0,
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Synthetic case. Status and blockers come from Verdict's deterministic control plane. release_allowed is always false: this surface is read-only and a human must authorize any closing."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0002",
+      "capability": "list_evidence_findings",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0002",
+        "capability": "list_evidence_findings",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0002",
+          "version": 2,
+          "readiness": "HELD",
+          "evaluation_id": "eval-4e7d98a8f720a91d",
+          "evaluation_status": "HELD",
+          "rule_pack_id": "demo-fixed-v1",
+          "amounts": {
+            "finance_charge_understatement_minor": 49500,
+            "trid_cure_minor": 61500,
+            "trid_cure_shortfall_minor": 61500
+          },
+          "apr": {
+            "computed_pct": "7.1288",
+            "delta_pp": "0.0125",
+            "delta_pp_unrounded": "0.0124643",
+            "original_pct": "7.1163",
+            "regular_check": "PASS"
+          },
+          "findings": [
+            {
+              "finding_id": "fnd-065fc0fe47c9d8f3",
+              "rule_id": "TRID_ZERO",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "summary": "Zero-tolerance increases total 49500 minor units",
+              "amount_minor": 49500,
+              "state": "OPEN",
+              "evidence_refs": [
+                "cd.fees.processing_fee"
+              ]
+            },
+            {
+              "finding_id": "fnd-cbe84c3b2d31180b",
+              "rule_id": "TRID_TEN",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "summary": "10% aggregate: actual 298000 vs cap 286000 minor units",
+              "amount_minor": 12000,
+              "state": "OPEN",
+              "evidence_refs": []
+            },
+            {
+              "finding_id": "fnd-c680b9e1cc9b618f",
+              "rule_id": "TRID_CURE",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "summary": "Required tolerance cure 61500; recorded credit 0; shortfall 61500",
+              "amount_minor": 61500,
+              "state": "OPEN",
+              "evidence_refs": []
+            },
+            {
+              "finding_id": "fnd-f707a94a90d136de",
+              "rule_id": "APR_REGULAR",
+              "status": "PASS",
+              "severity": "INFO",
+              "blocking": false,
+              "summary": "Disclosed 7.1163% vs computed 7.1288% (|\u0394| 0.0124643 pp; tolerance 0.125 pp)",
+              "amount_minor": null,
+              "state": "CLOSED",
+              "evidence_refs": [
+                "cd.disclosed.apr_pct",
+                "loan.payment_minor"
+              ]
+            },
+            {
+              "finding_id": "fnd-1916cdb7502e0214",
+              "rule_id": "FINANCE_CHARGE",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "summary": "Disclosed finance charge 56268628 vs computed 56318128; understatement 49500",
+              "amount_minor": 49500,
+              "state": "OPEN",
+              "evidence_refs": [
+                "cd.disclosed.finance_charge_minor",
+                "cd.fees.origination_fee",
+                "cd.fees.underwriting_fee",
+                "cd.fees.processing_fee"
+              ]
+            },
+            {
+              "finding_id": "fnd-3982bd3b13eec353",
+              "rule_id": "HAZARD_INSURANCE",
+              "status": "UNKNOWN",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "summary": "required hazard insurance evidence missing",
+              "amount_minor": null,
+              "state": "OPEN",
+              "evidence_refs": []
+            },
+            {
+              "finding_id": "fnd-ab836b638876dbd9",
+              "rule_id": "DTI_SENSITIVITY",
+              "status": "NOT_APPLICABLE",
+              "severity": "INFO",
+              "blocking": false,
+              "summary": "No DTI sensitivity inputs supplied for this loan",
+              "amount_minor": null,
+              "state": "CLOSED",
+              "evidence_refs": []
+            }
+          ],
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Findings are the deterministic arbiter's stored results for the latest evaluation, scoped to this synthetic case. Evidence references are ids only; no document text is returned."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0002",
+      "capability": "list_outstanding_evidence_requirements",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0002",
+        "capability": "list_outstanding_evidence_requirements",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0002",
+          "version": 2,
+          "readiness": "HELD",
+          "tasks": [
+            {
+              "task_id": "task-b87b555595d76d64",
+              "kind": "INSURANCE_BINDER",
+              "state": "INVITED",
+              "assignee_name": "Harborline Mutual",
+              "expires_at": "2026-12-22T13:43:55.437236Z",
+              "requested_fields": [
+                "annual_premium_minor",
+                "binder_status",
+                "coverage_amount_minor",
+                "effective_date",
+                "open_exception"
+              ],
+              "submission_count": 0,
+              "finding_id": null,
+              "simulated_counterparty": true
+            }
+          ],
+          "evidence_requirement_findings": [
+            {
+              "kind": "INSURANCE_BINDER",
+              "rule_id": "HAZARD_INSURANCE",
+              "finding_id": "fnd-3982bd3b13eec353",
+              "finding_status": "UNKNOWN",
+              "blocking": true,
+              "summary": "required hazard insurance evidence missing"
+            }
+          ],
+          "outstanding": [
+            {
+              "source": "task",
+              "kind": "INSURANCE_BINDER",
+              "state": "INVITED",
+              "task_id": "task-b87b555595d76d64",
+              "assignee_name": "Harborline Mutual",
+              "expires_at": "2026-12-22T13:43:55.437236Z",
+              "requested_fields": [
+                "annual_premium_minor",
+                "binder_status",
+                "coverage_amount_minor",
+                "effective_date",
+                "open_exception"
+              ]
+            },
+            {
+              "source": "finding",
+              "kind": "INSURANCE_BINDER",
+              "rule_id": "HAZARD_INSURANCE",
+              "finding_id": "fnd-3982bd3b13eec353",
+              "finding_status": "UNKNOWN",
+              "blocking": true,
+              "summary": "required hazard insurance evidence missing"
+            }
+          ],
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Outstanding requirements come from stored task records and deterministic findings. Nothing was requested, sent or changed by this read."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0002",
+      "capability": "explain_tolerance_findings",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0002",
+        "capability": "explain_tolerance_findings",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0002",
+          "version": 2,
+          "evaluation_id": "eval-4e7d98a8f720a91d",
+          "evaluation_status": "HELD",
+          "evaluation_is_current": true,
+          "rule_pack_id": "demo-fixed-v1",
+          "amounts": {
+            "finance_charge_understatement_minor": 49500,
+            "trid_cure_minor": 61500,
+            "trid_cure_shortfall_minor": 61500
+          },
+          "apr": {
+            "computed_pct": "7.1288",
+            "delta_pp": "0.0125",
+            "delta_pp_unrounded": "0.0124643",
+            "original_pct": "7.1163",
+            "regular_check": "PASS"
+          },
+          "computed": {
+            "amount_financed_minor": 39485432,
+            "apr_pct": "7.1288",
+            "finance_charge_minor": 56318128,
+            "required_cure_minor": 61500
+          },
+          "findings": [
+            {
+              "finding_id": "fnd-065fc0fe47c9d8f3",
+              "rule_id": "TRID_ZERO",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "amount_minor": 49500,
+              "summary": "Zero-tolerance increases total 49500 minor units"
+            },
+            {
+              "finding_id": "fnd-cbe84c3b2d31180b",
+              "rule_id": "TRID_TEN",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "amount_minor": 12000,
+              "summary": "10% aggregate: actual 298000 vs cap 286000 minor units"
+            },
+            {
+              "finding_id": "fnd-c680b9e1cc9b618f",
+              "rule_id": "TRID_CURE",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "amount_minor": 61500,
+              "summary": "Required tolerance cure 61500; recorded credit 0; shortfall 61500"
+            },
+            {
+              "finding_id": "fnd-f707a94a90d136de",
+              "rule_id": "APR_REGULAR",
+              "status": "PASS",
+              "severity": "INFO",
+              "blocking": false,
+              "amount_minor": null,
+              "summary": "Disclosed 7.1163% vs computed 7.1288% (|\u0394| 0.0124643 pp; tolerance 0.125 pp)"
+            },
+            {
+              "finding_id": "fnd-1916cdb7502e0214",
+              "rule_id": "FINANCE_CHARGE",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "amount_minor": 49500,
+              "summary": "Disclosed finance charge 56268628 vs computed 56318128; understatement 49500"
+            }
+          ],
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Every amount and rate is the deterministic engine's stored result. amounts.trid_cure_minor is the zero-tolerance cure credit; amounts.finance_charge_understatement_minor is the finance-charge understatement. They are separate amounts and must not be added or offset. Nothing here changes a disclosure."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0002",
+      "capability": "get_audit_summary",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0002",
+        "capability": "get_audit_summary",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0002",
+          "valid": true,
+          "checked": 7,
+          "head_hash": "bcd6e6fad5f1a8caefa8bf8a7fb8a006cb5c112d0e4b1c94cbc235f1c9ce5f3f",
+          "reason": null,
+          "event_count": 7,
+          "event_types": {
+            "artifact.applied": 1,
+            "artifact.quarantined": 1,
+            "evaluation.completed": 1,
+            "loan.created": 1,
+            "task.access_invited": 1,
+            "task.created": 1,
+            "task.invited": 1
+          },
+          "first_event_hash": "6e7ad0584d090abbfac0c958d8de3df8df66f7934b85b14e55018b34c39329cd",
+          "last_event_hash": "bcd6e6fad5f1a8caefa8bf8a7fb8a006cb5c112d0e4b1c94cbc235f1c9ce5f3f",
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Permitted audit summary only: hash-chain verification result plus event types and counts. No actor identities or payloads are included. A valid hash chain is tamper evidence only; it is not WORM storage and not legal authorization."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0002",
+      "capability": "get_review_authorization_status",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0002",
+        "capability": "get_review_authorization_status",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0002",
+          "version": 2,
+          "readiness": "HELD",
+          "proposals": [],
+          "pending_approval_count": 0,
+          "pending_approval_proposal_ids": [],
+          "decided_count": 0,
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Only a separate human approver can decide a proposal. No agent may approve, reject, commit or release funds. A pending proposal has not changed any committed value."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0003",
+      "capability": "get_case_status",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0003",
+        "capability": "get_case_status",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0003",
+          "version": 3,
+          "readiness": "HELD",
+          "readiness_reason": "BLOCKING_FINDINGS",
+          "latest_evaluation_id": "eval-a5cc7dc6564f6886",
+          "closing_date": "2026-12-15",
+          "terms": {
+            "principal_minor": 40000000,
+            "note_rate_pct": "7.000",
+            "term_months": 360,
+            "payment_minor": 266121
+          },
+          "cure_credit_minor": 0,
+          "blocking_reasons": [
+            {
+              "code": "TRID_ZERO_FAIL",
+              "rule_id": "TRID_ZERO",
+              "message": "Zero-tolerance increases total 49500 minor units"
+            },
+            {
+              "code": "TRID_TEN_FAIL",
+              "rule_id": "TRID_TEN",
+              "message": "10% aggregate: actual 298000 vs cap 286000 minor units"
+            },
+            {
+              "code": "TRID_CURE_FAIL",
+              "rule_id": "TRID_CURE",
+              "message": "Required tolerance cure 61500; recorded credit 0; shortfall 61500"
+            },
+            {
+              "code": "FINANCE_CHARGE_FAIL",
+              "rule_id": "FINANCE_CHARGE",
+              "message": "Disclosed finance charge 56268628 vs computed 56318128; understatement 49500"
+            }
+          ],
+          "pending_proposal_count": 1,
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Synthetic case. Status and blockers come from Verdict's deterministic control plane. release_allowed is always false: this surface is read-only and a human must authorize any closing."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0003",
+      "capability": "list_evidence_findings",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0003",
+        "capability": "list_evidence_findings",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0003",
+          "version": 3,
+          "readiness": "HELD",
+          "evaluation_id": "eval-a5cc7dc6564f6886",
+          "evaluation_status": "HELD",
+          "rule_pack_id": "demo-fixed-v1",
+          "amounts": {
+            "finance_charge_understatement_minor": 49500,
+            "trid_cure_minor": 61500,
+            "trid_cure_shortfall_minor": 61500
+          },
+          "apr": {
+            "computed_pct": "7.1288",
+            "delta_pp": "0.0125",
+            "delta_pp_unrounded": "0.0124643",
+            "original_pct": "7.1163",
+            "regular_check": "PASS"
+          },
+          "findings": [
+            {
+              "finding_id": "fnd-17ccaa471efbf257",
+              "rule_id": "TRID_ZERO",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "summary": "Zero-tolerance increases total 49500 minor units",
+              "amount_minor": 49500,
+              "state": "OPEN",
+              "evidence_refs": [
+                "cd.fees.processing_fee"
+              ]
+            },
+            {
+              "finding_id": "fnd-dbc9659ad5ca2ffa",
+              "rule_id": "TRID_TEN",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "summary": "10% aggregate: actual 298000 vs cap 286000 minor units",
+              "amount_minor": 12000,
+              "state": "OPEN",
+              "evidence_refs": []
+            },
+            {
+              "finding_id": "fnd-20ad86f393238010",
+              "rule_id": "TRID_CURE",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "summary": "Required tolerance cure 61500; recorded credit 0; shortfall 61500",
+              "amount_minor": 61500,
+              "state": "OPEN",
+              "evidence_refs": []
+            },
+            {
+              "finding_id": "fnd-ce040d313c8b3f5b",
+              "rule_id": "APR_REGULAR",
+              "status": "PASS",
+              "severity": "INFO",
+              "blocking": false,
+              "summary": "Disclosed 7.1163% vs computed 7.1288% (|\u0394| 0.0124643 pp; tolerance 0.125 pp)",
+              "amount_minor": null,
+              "state": "CLOSED",
+              "evidence_refs": [
+                "cd.disclosed.apr_pct",
+                "loan.payment_minor"
+              ]
+            },
+            {
+              "finding_id": "fnd-e8637c28dc2946f3",
+              "rule_id": "FINANCE_CHARGE",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "summary": "Disclosed finance charge 56268628 vs computed 56318128; understatement 49500",
+              "amount_minor": 49500,
+              "state": "OPEN",
+              "evidence_refs": [
+                "cd.disclosed.finance_charge_minor",
+                "cd.fees.origination_fee",
+                "cd.fees.underwriting_fee",
+                "cd.fees.processing_fee"
+              ]
+            },
+            {
+              "finding_id": "fnd-5f5eee543e5ab751",
+              "rule_id": "HAZARD_INSURANCE",
+              "status": "PASS",
+              "severity": "INFO",
+              "blocking": false,
+              "summary": "Bound coverage meets fixture requirement",
+              "amount_minor": null,
+              "state": "CLOSED",
+              "evidence_refs": [
+                "evidence.insurance:submission:sub-bd0091ff7cc4e5c2"
+              ]
+            },
+            {
+              "finding_id": "fnd-4c71f50d280a6bcf",
+              "rule_id": "DTI_SENSITIVITY",
+              "status": "NOT_APPLICABLE",
+              "severity": "INFO",
+              "blocking": false,
+              "summary": "No DTI sensitivity inputs supplied for this loan",
+              "amount_minor": null,
+              "state": "CLOSED",
+              "evidence_refs": []
+            }
+          ],
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Findings are the deterministic arbiter's stored results for the latest evaluation, scoped to this synthetic case. Evidence references are ids only; no document text is returned."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0003",
+      "capability": "list_outstanding_evidence_requirements",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0003",
+        "capability": "list_outstanding_evidence_requirements",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0003",
+          "version": 3,
+          "readiness": "HELD",
+          "tasks": [
+            {
+              "task_id": "task-87a582367c093140",
+              "kind": "INSURANCE_BINDER",
+              "state": "VALIDATED",
+              "assignee_name": "Harborline Mutual (binder desk)",
+              "expires_at": "2026-12-22T13:43:55.748871Z",
+              "requested_fields": [
+                "annual_premium_minor",
+                "binder_status",
+                "coverage_amount_minor",
+                "effective_date",
+                "open_exception"
+              ],
+              "submission_count": 1,
+              "finding_id": null,
+              "simulated_counterparty": true
+            }
+          ],
+          "evidence_requirement_findings": [],
+          "outstanding": [],
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Outstanding requirements come from stored task records and deterministic findings. Nothing was requested, sent or changed by this read."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0003",
+      "capability": "explain_tolerance_findings",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0003",
+        "capability": "explain_tolerance_findings",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0003",
+          "version": 3,
+          "evaluation_id": "eval-a5cc7dc6564f6886",
+          "evaluation_status": "HELD",
+          "evaluation_is_current": true,
+          "rule_pack_id": "demo-fixed-v1",
+          "amounts": {
+            "finance_charge_understatement_minor": 49500,
+            "trid_cure_minor": 61500,
+            "trid_cure_shortfall_minor": 61500
+          },
+          "apr": {
+            "computed_pct": "7.1288",
+            "delta_pp": "0.0125",
+            "delta_pp_unrounded": "0.0124643",
+            "original_pct": "7.1163",
+            "regular_check": "PASS"
+          },
+          "computed": {
+            "amount_financed_minor": 39485432,
+            "apr_pct": "7.1288",
+            "finance_charge_minor": 56318128,
+            "required_cure_minor": 61500
+          },
+          "findings": [
+            {
+              "finding_id": "fnd-17ccaa471efbf257",
+              "rule_id": "TRID_ZERO",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "amount_minor": 49500,
+              "summary": "Zero-tolerance increases total 49500 minor units"
+            },
+            {
+              "finding_id": "fnd-dbc9659ad5ca2ffa",
+              "rule_id": "TRID_TEN",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "amount_minor": 12000,
+              "summary": "10% aggregate: actual 298000 vs cap 286000 minor units"
+            },
+            {
+              "finding_id": "fnd-20ad86f393238010",
+              "rule_id": "TRID_CURE",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "amount_minor": 61500,
+              "summary": "Required tolerance cure 61500; recorded credit 0; shortfall 61500"
+            },
+            {
+              "finding_id": "fnd-ce040d313c8b3f5b",
+              "rule_id": "APR_REGULAR",
+              "status": "PASS",
+              "severity": "INFO",
+              "blocking": false,
+              "amount_minor": null,
+              "summary": "Disclosed 7.1163% vs computed 7.1288% (|\u0394| 0.0124643 pp; tolerance 0.125 pp)"
+            },
+            {
+              "finding_id": "fnd-e8637c28dc2946f3",
+              "rule_id": "FINANCE_CHARGE",
+              "status": "FAIL",
+              "severity": "BLOCKING",
+              "blocking": true,
+              "amount_minor": 49500,
+              "summary": "Disclosed finance charge 56268628 vs computed 56318128; understatement 49500"
+            }
+          ],
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Every amount and rate is the deterministic engine's stored result. amounts.trid_cure_minor is the zero-tolerance cure credit; amounts.finance_charge_understatement_minor is the finance-charge understatement. They are separate amounts and must not be added or offset. Nothing here changes a disclosure."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0003",
+      "capability": "get_audit_summary",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0003",
+        "capability": "get_audit_summary",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0003",
+          "valid": true,
+          "checked": 10,
+          "head_hash": "13446933ccfbc46bb42b19651353261bfb8309b00dd347485fff718124968b0e",
+          "reason": null,
+          "event_count": 10,
+          "event_types": {
+            "artifact.applied": 1,
+            "artifact.quarantined": 1,
+            "evaluation.completed": 2,
+            "loan.created": 1,
+            "proposal.created": 1,
+            "task.access_invited": 1,
+            "task.created": 1,
+            "task.invited": 1,
+            "task.validated": 1
+          },
+          "first_event_hash": "1e59dd08cbe443cf9b7dae135e9e4b44e32ca76bb7d915f1860004f44abe59b1",
+          "last_event_hash": "13446933ccfbc46bb42b19651353261bfb8309b00dd347485fff718124968b0e",
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Permitted audit summary only: hash-chain verification result plus event types and counts. No actor identities or payloads are included. A valid hash chain is tamper evidence only; it is not WORM storage and not legal authorization."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0003",
+      "capability": "get_review_authorization_status",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0003",
+        "capability": "get_review_authorization_status",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0003",
+          "version": 3,
+          "readiness": "HELD",
+          "proposals": [
+            {
+              "proposal_id": "prop-a73aa47c26429ad1",
+              "action_type": "CORRECTION",
+              "status": "PENDING_REVIEW",
+              "status_reason": null,
+              "expected_version": 3,
+              "loan_current_version": 3,
+              "is_fresh": true,
+              "required_approver_role": "approver",
+              "expires_at": "2026-12-19T14:43:55.981697Z",
+              "decision": null
+            }
+          ],
+          "pending_approval_count": 1,
+          "pending_approval_proposal_ids": [
+            "prop-a73aa47c26429ad1"
+          ],
+          "decided_count": 0,
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Only a separate human approver can decide a proposal. No agent may approve, reject, commit or release funds. A pending proposal has not changed any committed value."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0004",
+      "capability": "get_case_status",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0004",
+        "capability": "get_case_status",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0004",
+          "version": 1,
+          "readiness": "COLLECTING",
+          "readiness_reason": "NO_EVALUATION_FOR_CURRENT_VERSION",
+          "latest_evaluation_id": null,
+          "closing_date": "2026-12-15",
+          "terms": {
+            "principal_minor": 40000000,
+            "note_rate_pct": "7.000",
+            "term_months": 360,
+            "payment_minor": 266121
+          },
+          "cure_credit_minor": 0,
+          "blocking_reasons": [
+            {
+              "code": "NO_EVALUATION_FOR_CURRENT_VERSION",
+              "rule_id": null,
+              "message": "Current loan version has not been evaluated"
+            }
+          ],
+          "pending_proposal_count": 0,
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Synthetic case. Status and blockers come from Verdict's deterministic control plane. release_allowed is always false: this surface is read-only and a human must authorize any closing."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0004",
+      "capability": "list_evidence_findings",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0004",
+        "capability": "list_evidence_findings",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0004",
+          "version": 1,
+          "readiness": "COLLECTING",
+          "evaluation_id": null,
+          "evaluation_status": null,
+          "rule_pack_id": null,
+          "amounts": null,
+          "apr": null,
+          "findings": [],
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "No evaluation is recorded for this case yet. Findings are empty."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0004",
+      "capability": "list_outstanding_evidence_requirements",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0004",
+        "capability": "list_outstanding_evidence_requirements",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0004",
+          "version": 1,
+          "readiness": "COLLECTING",
+          "tasks": [],
+          "evidence_requirement_findings": [],
+          "outstanding": [],
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Outstanding requirements come from stored task records and deterministic findings. Nothing was requested, sent or changed by this read."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0004",
+      "capability": "explain_tolerance_findings",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0004",
+        "capability": "explain_tolerance_findings",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0004",
+          "version": 1,
+          "evaluation_id": null,
+          "evaluation_status": null,
+          "evaluation_is_current": null,
+          "rule_pack_id": null,
+          "amounts": null,
+          "apr": null,
+          "computed": null,
+          "findings": [],
+          "cure_credit_minor": null,
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "No evaluation is recorded for this case yet."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0004",
+      "capability": "get_audit_summary",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0004",
+        "capability": "get_audit_summary",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0004",
+          "valid": true,
+          "checked": 1,
+          "head_hash": "fd588c12d1f932684646e30dec9e5cd1947181bdac52610ab0b4353d56907ae1",
+          "reason": null,
+          "event_count": 1,
+          "event_types": {
+            "loan.created": 1
+          },
+          "first_event_hash": "fd588c12d1f932684646e30dec9e5cd1947181bdac52610ab0b4353d56907ae1",
+          "last_event_hash": "fd588c12d1f932684646e30dec9e5cd1947181bdac52610ab0b4353d56907ae1",
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Permitted audit summary only: hash-chain verification result plus event types and counts. No actor identities or payloads are included. A valid hash chain is tamper evidence only; it is not WORM storage and not legal authorization."
+        }
+      }
+    },
+    {
+      "case_ref": "SYN-DEMO-0004",
+      "capability": "get_review_authorization_status",
+      "status": 200,
+      "cors": "*",
+      "cache_control": "no-store",
+      "body": {
+        "case_ref": "SYN-DEMO-0004",
+        "capability": "get_review_authorization_status",
+        "source": "verdict-fastapi-public",
+        "synthetic": true,
+        "read_only": true,
+        "human_authorization_required": true,
+        "data": {
+          "case_ref": "SYN-DEMO-0004",
+          "version": 1,
+          "readiness": "COLLECTING",
+          "proposals": [],
+          "pending_approval_count": 0,
+          "pending_approval_proposal_ids": [],
+          "decided_count": 0,
+          "synthetic": true,
+          "read_only": true,
+          "release_allowed": false,
+          "human_authorization_required": true,
+          "note": "Only a separate human approver can decide a proposal. No agent may approve, reject, commit or release funds. A pending proposal has not changed any committed value."
+        }
+      }
+    }
+  ],
+  "refusals": [
+    {
+      "method": "POST",
+      "path": "/v1/public/cases/SYN-DEMO-0001/get_case_status",
+      "status": 405,
+      "cors": null,
+      "body": {
+        "detail": "Method Not Allowed"
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/public/cases/SYN-DEMO-0001/get_case_status",
+      "status": 405,
+      "cors": null,
+      "body": {
+        "detail": "Method Not Allowed"
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/public/cases/SYN-DEMO-0001/get_case_status",
+      "status": 405,
+      "cors": null,
+      "body": {
+        "detail": "Method Not Allowed"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/public/cases/SYN-DEMO-0001/approve_proposal",
+      "status": 404,
+      "cors": "*",
+      "body": {
+        "code": "UNKNOWN_CAPABILITY",
+        "message": "Unknown public read capability 'approve_proposal'."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/public/cases/SYN-DEMO-0001/create_task",
+      "status": 404,
+      "cors": "*",
+      "body": {
+        "code": "UNKNOWN_CAPABILITY",
+        "message": "Unknown public read capability 'create_task'."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/public/cases/SYN-ZZZZ-9999/get_case_status",
+      "status": 404,
+      "cors": "*",
+      "body": {
+        "code": "PUBLIC_CASE_NOT_FOUND",
+        "message": "No synthetic public case named 'SYN-ZZZZ-9999' is available.",
+        "capability": "get_case_status"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/public/cases/loan-123/get_case_status",
+      "status": 404,
+      "cors": "*",
+      "body": {
+        "code": "PUBLIC_CASE_NOT_FOUND",
+        "message": "No synthetic public case named 'loan-123' is available.",
+        "capability": "get_case_status"
+      }
+    }
+  ]
+}
