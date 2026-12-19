@@ -1,40 +1,191 @@
 import { h, mount, money, pill, section, table, titleCase, when, ago, who, field } from "../dom.js";
-import { Freshness, errorState, loading } from "../states.js";
+import { Freshness, isPermissionDenial, errorState, loading } from "../states.js";
+import { dashboardAccessDeniedGuidance } from "./ledger-model.js";
 import { replayIntro } from "../app.js";
 
 const READINESS_ORDER = ["HELD", "COLLECTING", "REVIEW_READY", "READY_FOR_EXTERNAL_REVIEW"];
 const READINESS_LABEL = { HELD: "Held", COLLECTING: "Collecting", REVIEW_READY: "Review ready", READY_FOR_EXTERNAL_REVIEW: "Ready for external review" };
 
-export async function render({ api, me, outlet, onCleanup }) {
+export async function render({ api, me, outlet, onCleanup, onPermissionDenied, onClearBadges, registerDenialHandler }) {
+  const isAbort = (err) => err?.name === "AbortError";
+  const collectLoanIds = (d, q) => new Set([
+    ...(d?.required_cures || []).map((c) => c.loan_id),
+    ...(d?.open_findings || []).map((f) => f.loan_id),
+    ...(d?.outstanding_tasks || []).map((t) => t.loan_id),
+    ...(d?.pending_approvals || []).map((a) => a.loan_id),
+    ...(d?.recent_events || []).map((e) => e.loan_id),
+    ...(d?.agent_runs || []).map((r) => r.loan_id),
+    ...(q?.items || []).map((i) => i.loan_id),
+  ].filter(Boolean));
+
+  let first = true;
+  let denied = false;
+  let disposed = false;
+  let requestSeq = 0;
+  let timer = null;
+  const routeCtrl = new AbortController();
+  let pendingScope = null;
+  let renderedLoanIds = new Set();
+  let renderedCounts = { loan: 0, held: 0, active: false };
+  let scopeInvalidated = false;
+  let resolveDenied = () => {};
+  const deniedSignal = new Promise((res) => { resolveDenied = res; });
+
   const head = h("div", { class: "dash-head" });
   const body = h("div", { class: "stack dash" });
-  const intake = intakeCard();
+  const intakeState = createIntakeCard();
+  const intake = intakeState?.card || null;
   const priority = h("div", { class: "operations-priority" });
   const featured = h("div");
   const columns = h("div", { class: "operations-grid" }, priority,
     h("div", { class: "stack operations-tools" }, featured, intake));
   const secondary = h("div", { class: "stack dash-secondary" });
   const fresh = new Freshness({ maxAgeSec: 60, onRefresh: () => refresh(true) });
-  onCleanup(() => fresh.destroy());
   mount(outlet, h("div", { class: "page operations-page" }, head, body, columns, secondary));
   paintHead(null);
 
-  let first = true;
   async function refresh(manual = false) {
+    if (disposed || denied) return;
+    const seq = ++requestSeq;
+    // Retry supersedes results, but earlier requests can still report revoked access.
     if (first) mount(body, loading("Loading dashboard"));
+
+    // Fail closed immediately on the first permission denial without waiting for a slower peer request.
+    const watch = (promise) => promise.catch((err) => {
+      if (!disposed && isPermissionDenial(err)) showDenied();
+      throw err;
+    });
+
+    const needsIntake = Boolean(intakeState);
+    const canReadLoans = !Array.isArray(me?.actions) || me.actions.includes("loan.read");
+    const checkScope = needsIntake || (canReadLoans && typeof api.portfolio === "function");
+    const pendingRequests = [
+      watch(api.dashboard({ signal: routeCtrl.signal })),
+      watch(api.queue(false, { signal: routeCtrl.signal })),
+    ];
+    let portfolio = null;
+    let scopeTimer;
+    let painted = false;
+    let coreError;
+    if (checkScope) {
+      // Share unfinished scope checks across polls so slow denials still reach this route.
+      pendingScope ??= watch(api.portfolio({ signal: routeCtrl.signal }));
+      const portfolioPromise = processPortfolio();
+      async function processPortfolio() {
+        try {
+          const res = await pendingScope;
+          pendingScope = null;
+          if (!disposed && !denied && seq === requestSeq) {
+            const items = res.items;
+            if (!Array.isArray(items) || items.some(item => !item?.loan_id)) throw new Error("Invalid portfolio");
+            const allowedIds = new Set(items.map(i => i.loan_id));
+            portfolio = res;
+            // A partial page cannot establish revoked access: IDs may simply be off-page.
+            const fullListKnown = !res?.has_more_loans;
+            const droppedRendered = fullListKnown && [...renderedLoanIds].some((id) => !allowedIds.has(id));
+            const staleCounts = fullListKnown && (
+              renderedCounts.loan > allowedIds.size
+              || renderedCounts.held > allowedIds.size
+              || (renderedCounts.active && allowedIds.size === 0)
+            );
+            if (droppedRendered || staleCounts) clearRenderedScope(coreError || (painted && scopeConflict));
+            if (painted) intakeState?.populate(items);
+            else intakeState?.prune(items);
+          }
+        } catch (err) {
+          pendingScope = null;
+          if (!disposed && isPermissionDenial(err)) showDenied();
+          // A failed scope read is not evidence of revoked access; isolate it to the picker.
+          if (!disposed && !denied && !isAbort(err) && seq === requestSeq) intakeState?.fail();
+        }
+      }
+      const deadline = new Promise(resolve => {
+        scopeTimer = setTimeout(resolve, 3000);
+      });
+      pendingRequests.push(Promise.race([portfolioPromise, deadline]));
+    }
+
     try {
-      const [d, q] = await Promise.all([api.dashboard(), api.queue()]);
-      first = false;
-      fresh.touch();
+      const results = await Promise.race([Promise.all(pendingRequests), deniedSignal]);
+      if (disposed || denied || seq !== requestSeq) return;
+      const [d, q] = results;
+      const incomingIds = collectLoanIds(d, q);
+      const readinessActive = Object.values(d?.by_readiness || {}).some((n) => Number(n) > 0);
+      const nextCounts = { loan: Number(d?.loan_count || 0), held: Number(d?.held_count || 0), active: readinessActive };
+      if (portfolio) {
+        intakeState?.populate(portfolio.items);
+        const allowedIds = new Set((portfolio.items || []).map((i) => i.loan_id));
+        const fullListKnown = !portfolio.has_more_loans;
+        const staleScope = fullListKnown && (
+          nextCounts.loan > allowedIds.size
+          || nextCounts.held > allowedIds.size
+          || (allowedIds.size === 0 && readinessActive)
+          || [...incomingIds].some((id) => !allowedIds.has(id))
+        );
+        if (staleScope) {
+          clearRenderedScope(scopeConflict);
+          return;
+        }
+      }
       paintHead(d, q.items);
       paint(d, q);
+      first = false;
+      scopeInvalidated = false;
+      renderedLoanIds = incomingIds;
+      renderedCounts = nextCounts;
+      fresh.touch();
+      painted = true;
     } catch (err) {
-      if (first || manual) mount(body, errorState(err, () => refresh(true)));
+      if (disposed || denied || seq !== requestSeq || isAbort(err)) return;
+      coreError = err;
+      if (first || manual || scopeInvalidated) mount(body, errorState(err, () => refresh(true)));
       else fresh.markStale("Could not refresh. Showing the last data received.");
+      return;
+    } finally {
+      clearTimeout(scopeTimer);
     }
   }
-  const timer = setInterval(() => refresh(), 20000);
-  onCleanup(() => clearInterval(timer));
+  const scopeConflict = { kind: "conflict", code: "STALE_VERSION", message: "Loan scope changed during refresh. Reload to view authorized loans." };
+  function clearRenderedScope(error) {
+    scopeInvalidated = true;
+    renderedLoanIds.clear();
+    renderedCounts = { loan: 0, held: 0, active: false };
+    onClearBadges?.();
+    if (outlet.isConnected) document.title = "Closing Control";
+    paintHead(null);
+    mount(body, error ? errorState(error, () => refresh(true)) : loading("Refreshing dashboard"));
+    mount(priority);
+    mount(featured);
+    mount(secondary);
+  }
+  function showDenied() {
+    if (disposed || denied) return;
+    denied = true; // access cannot be regained by retrying: stop polling, abort active requests, clear all loan data
+    renderedLoanIds.clear();
+    renderedCounts = { loan: 0, held: 0, active: false };
+    resolveDenied();
+    clearInterval(timer);
+    fresh.destroy();
+    routeCtrl.abort();
+    onPermissionDenied?.();
+    if (outlet.isConnected) document.title = "Closing Control";
+    mount(head);
+    mount(body, dashboardDeniedState());
+    mount(priority);
+    mount(featured);
+    mount(columns);
+    mount(secondary);
+  }
+  timer = setInterval(() => refresh(), 20000);
+  onCleanup(() => {
+    disposed = true;
+    clearInterval(timer);
+    fresh.destroy();
+    routeCtrl.abort();
+    if (outlet.isConnected) document.title = "Closing Control";
+  });
+  registerDenialHandler?.(() => showDenied());
+  if (disposed || denied) return;
   await refresh();
 
   function paintHead(d, items = []) {
@@ -191,19 +342,13 @@ export async function render({ api, me, outlet, onCleanup }) {
       details);
   }
 
-  function intakeCard() {
+  function createIntakeCard() {
     if (!me.actions.includes("artifact.upload")) return null;
     const select = h("select", { class: "select", required: true, disabled: true }, h("option", { value: "" }, "Loading loans…"));
     const action = h("button", { class: "btn btn-primary", type: "submit", disabled: true }, "Open upload");
     const feedback = h("p", { class: "hint", role: "status" });
-    api.portfolio().then(({ items }) => {
-      const eligible = items.filter((loan) => loan.allowed_actions.includes("UPLOAD_ARTIFACT"));
-      mount(select, h("option", { value: "" }, eligible.length ? "Select a loan" : "No eligible loans"),
-        eligible.map((loan) => h("option", { value: loan.loan_id }, loan.external_ref || loan.loan_id)));
-      select.disabled = !eligible.length;
-    }).catch(() => { feedback.textContent = "Loan picker unavailable. Open the portfolio to try again."; });
     select.addEventListener("change", () => { action.disabled = !select.value; });
-    return h("section", { id: "disclosure-intake", class: "intake-card panel", "aria-labelledby": "intake-title" },
+    const card = h("section", { id: "disclosure-intake", class: "intake-card panel", "aria-labelledby": "intake-title" },
       h("div", {}, h("h2", { id: "intake-title" }, "Import a closing disclosure"),
         h("p", {}, "Choose a loan with a Loan Estimate, then upload a synthetic JSON file or a supported text PDF."),
         feedback),
@@ -217,7 +362,50 @@ export async function render({ api, me, outlet, onCleanup }) {
           h("li", {}, "Choose either Scenario A sample and upload it. Each format represents the same disclosure."),
           h("li", {}, "Review extracted fields, the $615 tolerance cure, and the separate $495 finance-charge understatement."),
           h("li", {}, "Open Compliance for all findings and the independent approval workflow."))));
+    let currentItems = [];
+    function renderOptions(items) {
+      if (items.some(loan => !Array.isArray(loan.allowed_actions))) return intakeState.fail();
+      const selected = select.value;
+      const eligible = items.filter((loan) => loan.allowed_actions.includes("UPLOAD_ARTIFACT"));
+      mount(select, h("option", { value: "" }, eligible.length ? "Select a loan" : "No eligible loans"),
+        eligible.map((loan) => h("option", { value: loan.loan_id }, loan.external_ref || loan.loan_id)));
+      select.value = eligible.some(loan => loan.loan_id === selected) ? selected : "";
+      select.disabled = !eligible.length;
+      action.disabled = !select.value;
+    }
+    return {
+      card,
+      prune(items) {
+        if (disposed || denied || !currentItems.length) return;
+        const previous = new Set(currentItems.map(loan => loan.loan_id));
+        const retained = items.filter(loan => previous.has(loan.loan_id));
+        currentItems = retained;
+        renderOptions(currentItems);
+      },
+      populate(items) {
+        if (disposed || denied) return;
+        currentItems = items;
+        feedback.textContent = "";
+        renderOptions(currentItems);
+      },
+      fail() {
+        currentItems = [];
+        mount(select, h("option", { value: "" }, "No eligible loans"));
+        select.disabled = true;
+        action.disabled = true;
+        feedback.textContent = "Loan picker unavailable. Open the portfolio to try again.";
+      },
+    };
   }
+}
+
+/** Curated denial state built only from static guidance; the raw server error is never mounted. */
+function dashboardDeniedState() {
+  const g = dashboardAccessDeniedGuidance();
+  return h("div", { class: `state state-${g.variant}`, role: "alert" },
+    h("h2", {}, g.title),
+    h("p", {}, g.message),
+    g.hint ? h("p", { class: "hint" }, g.hint) : null);
 }
 
 function emptyState(d, me) {

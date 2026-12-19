@@ -3,6 +3,7 @@
 import { h, mount, pill, section, table, titleCase, when, who, mono, toast, dialog, field, kv } from "../dom.js";
 import { errorState, loading } from "../states.js";
 import { binding } from "../agent/binding.js";
+import { copyText } from "../clipboard.js";
 
 export const KIND_LABEL = {
   closing_coordinator: "Closing Coordinator", title_escrow: "Title & Escrow", hazard_insurance: "Hazard Insurance",
@@ -126,10 +127,19 @@ export async function authorizeRun(api, { agentKind, loanId, networkName, networ
 export function tokenNotice(run) {
   const base = location.origin;
   const cfg = JSON.stringify({ mcpServers: { "mortgage-closing": { type: "http", url: `${base}/mcp`, headers: { Authorization: `Bearer ${run.run_token}` } } } }, null, 2);
+  const pre = h("pre", { class: "json selectable" }, cfg);
   return h("div", { class: "notice notice-warn" },
     h("p", {}, h("strong", {}, "Run credential, shown once. "), "Use it from an MCP client (streamable HTTP). It is scoped to this run, expires with it, and cannot decide proposals."),
-    h("pre", { class: "json selectable" }, cfg),
-    h("button", { class: "btn btn-sm", onclick: async () => { await navigator.clipboard.writeText(cfg); toast("MCP client configuration copied.", "ok"); } }, "Copy configuration"));
+    pre,
+    h("button", { class: "btn btn-sm", onclick: async () => {
+      if (await copyText(cfg, pre)) { toast("MCP client configuration copied.", "ok"); return; }
+      const range = document.createRange();
+      range.selectNodeContents(pre);
+      const selection = getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      toast("Copy failed. The configuration is selected — press Ctrl+C to copy it.", "block");
+    } }, "Copy configuration"));
 }
 
 export async function loadRuns(api, container, loanId) {

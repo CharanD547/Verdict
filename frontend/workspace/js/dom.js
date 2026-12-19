@@ -141,7 +141,8 @@ export function toast(message, tone = "info") {
 }
 
 /** Native modal dialog (focus trapping and Escape handled by the browser). Resolves with the closing value. */
-export function dialog({ title, body, actions, wide = false }) {
+export function dialog({ title, body, actions, wide = false, signal = null }) {
+  if (signal?.aborted) return Promise.resolve("cancel");
   return new Promise((resolve) => {
     const prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const id = `d-${Math.random().toString(36).slice(2, 8)}`;
@@ -154,12 +155,19 @@ export function dialog({ title, body, actions, wide = false }) {
     }
     form.append(h("h2", { id, class: "dialog-title" }, title), h("div", { class: "dialog-body" }, body), footer);
     dlg.append(form);
+    const onAbort = () => {
+      if (dlg.isConnected && typeof dlg.close === "function") dlg.close("cancel");
+      else { dlg.remove(); resolve("cancel"); }
+    };
+    signal?.addEventListener?.("abort", onAbort, { once: true });
     dlg.addEventListener("close", () => {
+      signal?.removeEventListener?.("abort", onAbort);
       const result = dlg.returnValue || "cancel";
       dlg.remove();
       if (prevFocus && prevFocus.isConnected) prevFocus.focus({ preventScroll: true });
       resolve(result);
     });
+    if (signal?.aborted) { signal?.removeEventListener?.("abort", onAbort); resolve("cancel"); return; }
     document.body.append(dlg);
     dlg.showModal();
   });

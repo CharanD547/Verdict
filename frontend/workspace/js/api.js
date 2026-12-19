@@ -5,15 +5,16 @@ const KIND_BY_STATUS = { 401: "unauthenticated", 403: "forbidden", 404: "not_fou
   422: "invalid", 429: "rate_limited" };
 
 export class ApiError extends Error {
-  constructor({ kind, status = 0, code = "", message = "", correlationId = null, details = {} }) {
+  constructor({ kind, status = 0, code = "", message = "", correlationId = null, details = {}, maskedLoan = false }) {
     super(message || code || kind);
     this.kind = kind;            // network | unauthenticated | forbidden | not_found | conflict | invalid | rate_limited | server
     this.status = status;
     this.code = code;
     this.correlationId = correlationId;
     this.details = details;
+    // A missing loan is masked as 404 by the server, so a plain 404 is not a permission denial.
+    this.permissionDenied = kind === "forbidden" || (kind === "not_found" && maskedLoan);
   }
-  get permissionDenied() { return this.kind === "forbidden" || this.kind === "not_found"; }
 }
 
 export function apiBase() {
@@ -49,12 +50,20 @@ export class Api {
     }
     const cid = res.headers.get("X-Correlation-ID");
     let data = null;
-    const text = await res.text();
-    if (text) {
-      try { data = JSON.parse(text); } catch { data = { message: text.slice(0, 200) }; }
+    try {
+      const text = await res.text();
+      if (text) {
+        try { data = JSON.parse(text); } catch { data = { message: text.slice(0, 200) }; }
+      }
+    } catch (readErr) {
+      // Preserve HTTP error classification (e.g. 403/404) even if the body read fails or aborts.
+      if (res.ok) throw readErr;
     }
     if (!res.ok) {
       const err = new ApiError({ kind: KIND_BY_STATUS[res.status] || "server", status: res.status, code: data?.code || "",
+        // authorize_loan hides out-of-scope loans behind a 404, even on nested reads.
+        maskedLoan: method === "GET" && (data?.message === "loan not found" ||
+          /^\/v1\/loans\/[^/?]+(?:\?|$)/.test(path)),
         message: data?.message || res.statusText, correlationId: data?.correlation_id || cid, details: data?.details || {} });
       if (err.kind === "unauthenticated" && auth) this.onAuthLost(err);
       throw err;
@@ -86,11 +95,11 @@ export class Api {
   updateLoanDraft(id, body, key) { return this.request("PATCH", `/v1/loans/${enc(id)}`, { body, headers: idem(key) }); }
   receipt(taskId, submissionId) { return this.get(`/v1/tasks/${enc(taskId)}/submissions/${enc(submissionId)}`); }
   me() { return this.get("/v1/me"); }
-  dashboard() { return this.get("/v1/dashboard"); }
-  portfolio() { return this.get("/v1/portfolio"); }
-  queue(mine = false) { return this.get(`/v1/queue${mine ? "?mine=true" : ""}`); }
-  loan(id) { return this.get(`/v1/loans/${enc(id)}`); }
-  loanVersion(id, v) { return this.get(`/v1/loans/${enc(id)}/versions/${v}`); }
+  dashboard(opts) { return this.get("/v1/dashboard", opts); }
+  portfolio(opts) { return this.get("/v1/portfolio", opts); }
+  queue(mine = false, opts) { return this.get(`/v1/queue${mine ? "?mine=true" : ""}`, opts); }
+  loan(id, opts) { return this.get(`/v1/loans/${enc(id)}`, opts); }
+  loanVersion(id, v, opts) { return this.get(`/v1/loans/${enc(id)}/versions/${v}`, opts); }
   artifacts(id) { return this.get(`/v1/loans/${enc(id)}/artifacts`); }
   evidence(artifactId) { return this.get(`/v1/artifacts/${enc(artifactId)}/evidence`); }
   upload(id, body) { return this.post(`/v1/loans/${enc(id)}/artifacts`, body); }
@@ -147,7 +156,14 @@ export class Api {
     const res = await fetch(`${this.base}/v1/loans/${enc(loanId)}/events?${qs}`, {
       headers, signal, cache: "no-store",
       credentials: this.cookies ? "same-origin" : "omit" });
-    if (!res.ok || !res.body) throw new ApiError({ kind: KIND_BY_STATUS[res.status] || "server", status: res.status });
+    if (!res.ok || !res.body) {
+      let maskedLoan = false;
+      if (res.status === 404 && res.body) {
+        try { maskedLoan = (await res.json())?.message === "loan not found"; }
+        catch { /* An unavailable stream alone does not establish revoked access. */ }
+      }
+      throw new ApiError({ kind: KIND_BY_STATUS[res.status] || "server", status: res.status, maskedLoan });
+    }
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let buf = "";
     let last = cursor;

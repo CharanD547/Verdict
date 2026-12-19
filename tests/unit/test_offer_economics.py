@@ -128,10 +128,22 @@ def test_compare_offers():
         lender_credits_minor=0, down_payment_minor=8000000,
     )
     comparison = compare_offers(summary_a, summary_b)
-    assert "differences" in comparison
-    assert "break_even_months" in comparison
-    assert comparison["break_even_months"] is not None
-    assert comparison["break_even_months"] > 0
+    reverse = compare_offers(summary_b, summary_a)
+    assert comparison["break_even_months"] == reverse["break_even_months"] == 47
+    assert comparison["differences"]["cash_required_at_closing_minor"]["difference_minor"] == 600000
+    assert reverse["differences"]["cash_required_at_closing_minor"]["difference_minor"] == -600000
+
+
+@pytest.mark.parametrize("rate, credits, expected", [
+    ("6.0", 600000, 0),
+    ("6.0", 700000, 0),
+    ("10.00", 0, None),
+])
+def test_compare_offers_break_even_edges(rate, credits, expected):
+    a = offer_summary(40000000, "10.0", 360, 500000, "0", 0, 8000000)
+    b = offer_summary(40000000, rate, 360, 700000, "1", credits, 8000000)
+    assert compare_offers(a, b)["break_even_months"] == expected
+    assert compare_offers(b, a)["break_even_months"] == expected
 
 
 def test_break_even_same_rate():
@@ -144,3 +156,11 @@ def test_break_even_lower_rate_costs_nothing():
     """Lower rate with no extra upfront cost -> breaks even immediately."""
     result = break_even_months(40000000, "5.000", "6.000", 360, 0)
     assert result == 0
+
+
+@pytest.mark.parametrize("extra_cost, expected", [(1200, 1), (2400, None)])
+def test_compare_offers_break_even_respects_loan_term(extra_cost, expected):
+    low = offer_summary(120000, "0", 1, extra_cost, "0", 0, 0)
+    high = offer_summary(120000, "12", 1, 0, "0", 0, 0)
+    assert compare_offers(low, high)["break_even_months"] == expected
+    assert compare_offers(high, low)["break_even_months"] == expected

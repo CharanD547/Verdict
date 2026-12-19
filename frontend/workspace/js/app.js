@@ -3,7 +3,7 @@
 import { Api } from "./api.js";
 import { h, mount, announce, who } from "./dom.js";
 import { session, ROLE_LABEL } from "./session.js";
-import { errorState, loading } from "./states.js";
+import { isPermissionDenial, errorState, loading } from "./states.js";
 
 const VIEWS = {
   start: () => import("./views/start.js"),
@@ -72,9 +72,14 @@ export function replayIntro(event) {
   location.assign(`/dossier/?next=${encodeURIComponent(next)}`);
 }
 
-const app = {
+export const app = {
   me: null,
   seq: 0,
+  badgeSeq: 0,
+  badgeCtrl: null,
+  activeDeny: null,
+  routeDeniedErr: null,
+  routeDeniedLatched: false,
   cleanups: [],
   online: true,
 
@@ -217,15 +222,31 @@ const app = {
       h("p", { class: "hint" }, session.data.expires_at
         ? `Session expires ${new Date(session.data.expires_at).toLocaleString()}` : "Session ends when you sign out")) : null);
     document.body.classList.toggle("no-nav", !items.length);
-    if (items.length && !this.me?.peer) this.paintBadges();
+    const canReadLoans = !Array.isArray(this.me?.actions) || this.me.actions.includes("loan.read");
+    if (items.length && !this.me?.peer && canReadLoans && !this.routeDeniedErr && !this.routeDeniedLatched) this.paintBadges();
+  },
+
+  clearBadges() {
+    this.badgeSeq += 1;
+    this.badgeCtrl?.abort();
+    this.badgeCtrl = null;
+    for (const el of Object.values(this.badges || {})) {
+      el.hidden = true;
+      el.textContent = "";
+      el.removeAttribute("aria-label");
+    }
   },
 
   /** Counts beside nav items, from the same scoped dashboard read model. Failures just leave them hidden. */
   async paintBadges() {
     const badges = this.badges;
+    const routeSeq = this.seq;
+    const seq = ++this.badgeSeq;
+    // Supersession invalidates counts, but every denial still applies to this route.
+    const ctrl = this.badgeCtrl ??= new AbortController();
     try {
-      const d = await api.dashboard();
-      if (badges !== this.badges) return;
+      const d = await api.dashboard({ signal: ctrl.signal });
+      if (seq !== this.badgeSeq || routeSeq !== this.seq || badges !== this.badges || this.routeDeniedErr) return;
       const set = (name, n, tone, label) => {
         const el = badges[name];
         if (!el || !n) return;
@@ -236,14 +257,29 @@ const app = {
       };
       set("portfolio", d.held_count, "block", `${d.held_count} held`);
       set("approvals", d.pending_approvals.length, "warn", `${d.pending_approvals.length} pending`);
-    } catch { /* badges are optional */ }
+    } catch (err) {
+      if (err?.name === "AbortError") return;
+      if (routeSeq !== this.seq || this.routeDeniedErr || this.routeDeniedLatched) return;
+      if (isPermissionDenial(err)) {
+        this.clearBadges();
+        this.routeDeniedErr = err;
+        this.activeDeny?.(err);
+      }
+    }
   },
 
   async route(force = false) {
     const seq = ++this.seq;
+    this.activeDeny = null;
+    this.routeDeniedErr = null;
+    this.routeDeniedLatched = false;
+    this.badgeSeq += 1;
+    this.badgeCtrl?.abort();
+    this.badgeCtrl = null;
     const scroller = document.getElementById("app");
     if (scroller) scroller.scrollTop = 0;   // a new route starts at the top, never mid-page under the header
     for (const fn of this.cleanups.splice(0)) { try { fn(); } catch { /* ignore */ } }
+    document.title = "Closing Control";
     this.paintHeader();
     let r = parse();
     if (r.name === "loans") r.name = "loan";
@@ -280,11 +316,22 @@ const app = {
       if (!current()) return;
       await mod.render({
         api, me: this.me, params: r.parts, query: r.query, outlet: slot, go, online: () => this.online,
+        onClearBadges: () => { if (current()) this.clearBadges(); },
+        onPermissionDenied: () => { if (current()) { this.routeDeniedLatched = true; this.clearBadges(); } },
+        registerDenialHandler: (fn) => {
+          if (!current()) return;
+          this.activeDeny = fn;
+          if (this.routeDeniedErr) fn(this.routeDeniedErr);
+        },
         onCleanup: (fn) => (current() ? this.cleanups.push(fn) : fn()), refreshMe: async () => { this.me = await api.me(); },
       });
       if (!current()) return;
-      const heading = slot.querySelector("h1");
-      document.title = `${heading ? (heading.firstChild?.textContent || heading.textContent).trim() : "Workspace"} · Closing Control`;
+      if (this.routeDeniedErr || this.routeDeniedLatched || slot.querySelector(".state-denied")) {
+        document.title = "Closing Control";
+      } else {
+        const heading = slot.querySelector("h1");
+        document.title = `${heading ? (heading.firstChild?.textContent || heading.textContent).trim() : "Workspace"} · Closing Control`;
+      }
       this.outlet.focus({ preventScroll: true });
     } catch (err) {
       if (current()) mount(slot, errorState(err, () => this.route()));

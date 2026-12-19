@@ -272,14 +272,14 @@ export function formatErrorGuidance(err) {
       showStartSession: false,
     };
   }
-  if (kind === "forbidden" || kind === "not_found") {
+  if (kind === "forbidden" || kind === "not_found" || err?.permissionDenied) {
     return {
       variant: "denied",
       title: "Not available to this identity",
       message: kind === "not_found"
         ? "This record does not exist or is outside the scope of the identity you are using. Scoped records are hidden rather than revealed."
-        : `The server refused this request for your role${details.action ? ` (${details.action})` : ""}.`,
-      hint: "Switch to an identity with the right role from the identity menu.",
+        : "Your current role does not allow this request.",
+      hint: "Contact an administrator to request access.",
       retryLabel: null,
       showStartSession: false,
     };
@@ -342,6 +342,20 @@ export function formatErrorGuidance(err) {
     hint: null,
     retryLabel: "Retry",
     showStartSession: false,
+  };
+}
+
+/**
+ * Curated copy for the dashboard's loan.read permission denial. Deliberately static: it never
+ * carries the server message, error code, correlation id, or any loan data. Retrying cannot help
+ * because the missing permission is the cause, so the next step is to contact an administrator.
+ */
+export function dashboardAccessDeniedGuidance() {
+  return {
+    variant: "denied",
+    title: "Loan access is restricted",
+    message: "Your current role does not have permission to view loans.",
+    hint: "Contact an administrator to request access to loans.",
   };
 }
 

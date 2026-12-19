@@ -3,6 +3,45 @@
 import { h, mount, mono } from "./dom.js";
 import { formatErrorGuidance } from "./views/ledger-model.js";
 
+export function isPermissionDenial(err) {
+  return Boolean(err?.permissionDenied || err?.kind === "forbidden" || err?.status === 403);
+}
+
+export function isPreviewOnlyDenial(err) {
+  return (err.kind === "forbidden" || err.status === 403) &&
+    err.details?.action === "proposal.create";
+}
+
+/**
+ * Resolve multiple requests fail-closed: any permission denial triggers `denied` immediately even if
+ * a peer request already rejected with a non-denial network/server error or is still pending.
+ */
+export async function settledFailClosed(promises, opts = {}) {
+  let denyErr = null;
+  const abortSignal = new Promise((res) => {
+    if (!opts.signal) return;
+    if (opts.signal.aborted) res();
+    else opts.signal.addEventListener?.("abort", () => res(), { once: true });
+  });
+  const tracked = promises.map((p) =>
+    Promise.resolve(p).catch((err) => {
+      if (isPermissionDenial(err) && !denyErr) {
+        denyErr = err;
+        opts.onDenied?.(err);
+      }
+      throw err;
+    }),
+  );
+  const outcome = await Promise.race([
+    Promise.all(tracked).then(
+      values => ({ status: "fulfilled", values }),
+      error => ({ status: error?.name === "AbortError" ? "aborted" : "rejected", error }),
+    ),
+    abortSignal.then(() => ({ status: "aborted" })),
+  ]);
+  return denyErr ? { status: "denied", error: denyErr } : outcome;
+}
+
 export function loading(label = "Loading") {
   return h("div", { class: "state state-loading", role: "status", "aria-live": "polite" },
     h("div", { class: "skeleton" }, h("span"), h("span"), h("span")), h("p", { class: "sr-only" }, `${label}…`));
@@ -27,7 +66,7 @@ export function errorState(err, retry) {
     h("p", {}, g.message),
     g.hint ? h("p", { class: "hint" }, g.hint) : null,
     showCode ? h("p", { class: "hint" }, "Code ", mono(err.code)) : null,
-    err?.correlationId ? h("p", { class: "hint" }, "Correlation ", mono(err.correlationId)) : null,
+    err?.correlationId && !isPermissionDenial(err) ? h("p", { class: "hint" }, "Correlation ", mono(err.correlationId)) : null,
     startBtn || retryBtn);
 }
 

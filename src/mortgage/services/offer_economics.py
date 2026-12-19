@@ -146,7 +146,8 @@ def break_even_months(
     if upfront_cost_diff_minor <= 0:
         return 0  # lower rate costs nothing extra upfront
     months_decimal = Decimal(upfront_cost_diff_minor) / Decimal(monthly_savings)
-    return int(months_decimal) + (1 if months_decimal % 1 > 0 else 0)
+    months = int(months_decimal) + (1 if months_decimal % 1 > 0 else 0)
+    return months if months <= term_months else None
 
 
 def offer_summary(
@@ -240,9 +241,12 @@ def compare_offers(
     # Break-even if rates differ
     rate_a = offer_a.get("note_rate_pct", "0")
     rate_b = offer_b.get("note_rate_pct", "0")
-    upfront_diff = offer_b.get("cash_required_at_closing_minor", 0) - offer_a.get("cash_required_at_closing_minor", 0)
     be_months = None
     if rate_a != rate_b:
+        # The break-even helper takes the extra upfront cost of the LOWER-rate offer.
+        upfront_diff = diffs["cash_required_at_closing_minor"]["difference_minor"]
+        if Decimal(rate_a) < Decimal(rate_b):
+            upfront_diff = -upfront_diff
         be_months = break_even_months(
             offer_a["principal_minor"], rate_a, rate_b,
             offer_a["term_months"], upfront_diff,
