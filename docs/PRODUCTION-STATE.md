@@ -3,6 +3,34 @@
 One authoritative development branch: `main`. This file records the verified state of the
 unified product so later sessions do not re-litigate consolidation or repeat verification.
 
+## Cognizant Open Agentic Web Phase One · 2026-12-19 (local commit, not pushed)
+
+* **Base commit** `5616ce237aca23d04e5c615ff8f8b0b737c5ce0f`; pinned Cognizant upstream
+  `https://github.com/cognizant-ai-labs/agentic-web` at `b33d11b22326668f030ab7496083980b0b6fc5db`.
+  Fresh baseline: Python **534 passed** (2 warnings, 325.26 s), JavaScript **70 passed**; CI run
+  `50442539198` (for `5616ce2`) passed all 5 jobs.
+* **Added** public read-only closing desk at `/agent/` (`frontend/agent/`): manifest, HOCON → resolved
+  network (`verdict_closing_desk`, three authored agents + six generated `website_*` toolbox agents),
+  discovery/bridge files, unchanged pinned runtime copy, `site-actions.js`, BYOK settings, favicon.
+  FastAPI `src/mortgage/api/public_site.py` exposes GET-only `/v1/public/cases`,
+  `/v1/public/capabilities`, `/v1/public/cases/{case_ref}/{capability}` for the six read capabilities
+  (case status, evidence findings, outstanding evidence requirements, tolerance findings explanation,
+  audit summary, review/authorization status). Only the synthetic demo tenant (`synthetic_demo_manifest`
+  tenant or `tenant-demo`) is exposed; showcase/workspace tenants and non-`SYN-` refs are refused; every
+  payload carries `release_allowed: false`; no writes, approvals, partner calls or server-side model.
+* **Verified after changes**: official checker (`check_site.mjs http://127.0.0.1:8100/agent/ --local-site
+  --json --chrome "$HOME/chrome-libs/chrome" --timeout 8000`) **PASS** — 28 checks, 25 PASS, 1 WARN
+  (`site.https` loopback), 2 INFO (`page.model` skipped: `CONFORMANCE_OTARI_API_KEY` not set;
+  `page.asks`: no irreversible action), 0 FAIL. Focused Python 55 passed (public site + operations +
+  agent security + synthetic demo); JavaScript 75 passed (70 + 5 new); OpenAPI exports match; network
+  build `--check` clean. Real-browser walkthrough (Playwright, Chromium 161): 5 screenshots,
+  `walkthrough.webm`, `walkthrough.json` with 17 browser GET reads across all six capabilities; the
+  walkthrough used the deterministic scripted test router (not a model) because no provider key exists.
+* **Evidence**: `evidence/cognizant-phase1/` (baseline, final checker JSON, public API samples,
+  walkthrough, `verification.json`). **Detail + handoff**: [`docs/COGNIZANT-PHASE-ONE.md`](COGNIZANT-PHASE-ONE.md).
+  **Next step:** push the local `main` commit, then set `CONFORMANCE_OTARI_API_KEY` and rerun the
+  checker to turn `page.model` into PASS. No 3D/landing changes.
+
 ## Canonical checkout consolidation · 2026-12-12
 
 * **Permanent canonical checkout**: `C:\Users\Aarav\DevOS\projects\Verdict` on `main` (released from `gentle-engine` without deleting any worktree).
