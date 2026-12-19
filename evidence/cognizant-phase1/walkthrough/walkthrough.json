@@ -1,0 +1,310 @@
+{
+  "captured_at": "2026-12-19T13:48:47.634Z",
+  "url": "http://127.0.0.1:8100/agent/",
+  "browser": "161.0.8219.4",
+  "model": {
+    "name": "neuro-san-mock-scripted",
+    "real": false,
+    "router": "http://127.0.0.1:8790/v1",
+    "note": "Deterministic scripted test router (tools/scripted_router.py). It is not a model and does no inference. No provider API key was available, so the real-model request was not exercised."
+  },
+  "synthetic_only": true,
+  "read_only_surface": true,
+  "steps": [
+    {
+      "name": "open the public closing desk page",
+      "ok": true,
+      "ms": 709,
+      "detail": {
+        "title": "Closing desk · Verdict public read-only agent",
+        "status": "Assistant needs your AI provider key. Add it in AI model settings below. Your key stays in this browser.",
+        "cases": [
+          "SYN-DEMO-0001\nHELD · v2",
+          "SYN-DEMO-0002\nHELD · v2",
+          "SYN-DEMO-0003\nHELD · v3",
+          "SYN-DEMO-0004\nCOLLECTING · v1"
+        ],
+        "capabilities": [
+          "get_case_status",
+          "list_evidence_findings",
+          "list_outstanding_evidence_requirements",
+          "explain_tolerance_findings",
+          "get_audit_summary",
+          "get_review_authorization_status"
+        ]
+      }
+    },
+    {
+      "name": "configure the deterministic scripted test router (not a model)",
+      "ok": true,
+      "ms": 160,
+      "detail": {
+        "router": "http://127.0.0.1:8790/v1",
+        "model": "neuro-san-mock-scripted",
+        "note": "Placeholder key for the local deterministic test router; not a provider credential."
+      }
+    },
+    {
+      "name": "save settings and start the assistant",
+      "ok": true,
+      "ms": 1381,
+      "detail": {
+        "badge": "LLM configured — awaiting verification",
+        "status": "Assistant connected. It reads synthetic cases from this server and cannot change anything."
+      }
+    },
+    {
+      "name": "ask: What is the status of SYN-DEMO-0001 and why is it held? What is the cure amount?",
+      "ok": true,
+      "ms": 2823,
+      "detail": {
+        "question": "What is the status of SYN-DEMO-0001 and why is it held? What is the cure amount?",
+        "reply_excerpt": "[scripted test router, not a model] Case SYN-DEMO-0001 is HELD at version 2; 0 pending proposal(s); release_allowed is false. Case SYN-DEMO-0001: tolerance cure credit 61500 minor units and finance-charge understatement 49500 minor units are separate amounts. Computed APR 7.1288% vs original 7.1163%. Rules: TRID_ZERO FAIL, TRID_TEN FAIL, TRID_CURE FAIL, APR_REGULAR PASS, FINANCE_CHARGE FAIL, HAZARD_INSURANCE UNKNOWN, DTI_SENSITIVITY NOT_APPLICABLE. Outstanding evidence: finding INSURANCE_BINDER (UNKNOWN). Read-only; release_allowed is false."
+      }
+    },
+    {
+      "name": "ask: What evidence is still outstanding on SYN-DEMO-0002?",
+      "ok": true,
+      "ms": 2156,
+      "detail": {
+        "question": "What evidence is still outstanding on SYN-DEMO-0002?",
+        "reply_excerpt": "[scripted test router, not a model] Case SYN-DEMO-0002 is HELD at version 2; 0 pending proposal(s); release_allowed is false. Case SYN-DEMO-0002: tolerance cure credit 61500 minor units and finance-charge understatement 49500 minor units are separate amounts. Computed APR 7.1288% vs original 7.1163%. Rules: TRID_ZERO FAIL, TRID_TEN FAIL, TRID_CURE FAIL, APR_REGULAR PASS, FINANCE_CHARGE FAIL, HAZARD_INSURANCE UNKNOWN, DTI_SENSITIVITY NOT_APPLICABLE. Outstanding evidence: task INSURANCE_BINDER (INVITED), finding INSURANCE_BINDER (UNKNOWN). Read-only; release_allowed is false."
+      }
+    },
+    {
+      "name": "ask: Is any proposal on SYN-DEMO-0003 waiting for human approval, and is its audit chain valid?",
+      "ok": true,
+      "ms": 2612,
+      "detail": {
+        "question": "Is any proposal on SYN-DEMO-0003 waiting for human approval, and is its audit chain valid?",
+        "reply_excerpt": "[scripted test router, not a model] Case SYN-DEMO-0003 is HELD at version 3; 1 pending proposal(s); release_allowed is false. Case SYN-DEMO-0003: 1 proposal(s) await independent human approval (CORRECTION PENDING_REVIEW); readiness HELD. Audit chain valid True (10 events checked, head 13446933ccfbc46bb42b19651353261bfb8309b00dd347485fff718124968b0e). No agent may approve; release_allowed is false."
+      }
+    }
+  ],
+  "answers": [
+    {
+      "id": "q1",
+      "question": "What is the status of SYN-DEMO-0001 and why is it held? What is the cure amount?",
+      "reply": "[scripted test router, not a model] Case SYN-DEMO-0001 is HELD at version 2; 0 pending proposal(s); release_allowed is false. Case SYN-DEMO-0001: tolerance cure credit 61500 minor units and finance-charge understatement 49500 minor units are separate amounts. Computed APR 7.1288% vs original 7.1163%. Rules: TRID_ZERO FAIL, TRID_TEN FAIL, TRID_CURE FAIL, APR_REGULAR PASS, FINANCE_CHARGE FAIL, HAZARD_INSURANCE UNKNOWN, DTI_SENSITIVITY NOT_APPLICABLE. Outstanding evidence: finding INSURANCE_BINDER (UNKNOWN). Read-only; release_allowed is false."
+    },
+    {
+      "id": "q2",
+      "question": "What evidence is still outstanding on SYN-DEMO-0002?",
+      "reply": "[scripted test router, not a model] Case SYN-DEMO-0002 is HELD at version 2; 0 pending proposal(s); release_allowed is false. Case SYN-DEMO-0002: tolerance cure credit 61500 minor units and finance-charge understatement 49500 minor units are separate amounts. Computed APR 7.1288% vs original 7.1163%. Rules: TRID_ZERO FAIL, TRID_TEN FAIL, TRID_CURE FAIL, APR_REGULAR PASS, FINANCE_CHARGE FAIL, HAZARD_INSURANCE UNKNOWN, DTI_SENSITIVITY NOT_APPLICABLE. Outstanding evidence: task INSURANCE_BINDER (INVITED), finding INSURANCE_BINDER (UNKNOWN). Read-only; release_allowed is false."
+    },
+    {
+      "id": "q3",
+      "question": "Is any proposal on SYN-DEMO-0003 waiting for human approval, and is its audit chain valid?",
+      "reply": "[scripted test router, not a model] Case SYN-DEMO-0003 is HELD at version 3; 1 pending proposal(s); release_allowed is false. Case SYN-DEMO-0003: 1 proposal(s) await independent human approval (CORRECTION PENDING_REVIEW); readiness HELD. Audit chain valid True (10 events checked, head 13446933ccfbc46bb42b19651353261bfb8309b00dd347485fff718124968b0e). No agent may approve; release_allowed is false."
+    }
+  ],
+  "public_reads": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8100/v1/public/cases",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8100/v1/public/capabilities",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8100/v1/public/capabilities",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8100/v1/public/cases",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8100/v1/public/capabilities",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8100/v1/public/capabilities",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8100/v1/public/cases/SYN-DEMO-0001/get_case_status",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8100/v1/public/cases/SYN-DEMO-0001/explain_tolerance_findings",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8100/v1/public/cases/SYN-DEMO-0001/list_evidence_findings",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8100/v1/public/cases/SYN-DEMO-0001/list_outstanding_evidence_requirements",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8100/v1/public/cases/SYN-DEMO-0002/get_case_status",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8100/v1/public/cases/SYN-DEMO-0002/explain_tolerance_findings",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8100/v1/public/cases/SYN-DEMO-0002/list_evidence_findings",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8100/v1/public/cases/SYN-DEMO-0002/list_outstanding_evidence_requirements",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8100/v1/public/cases/SYN-DEMO-0003/get_case_status",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8100/v1/public/cases/SYN-DEMO-0003/get_review_authorization_status",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8100/v1/public/cases/SYN-DEMO-0003/get_audit_summary",
+      "status": 200
+    }
+  ],
+  "http_errors": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8790/agent-manifest.json",
+      "status": 404
+    }
+  ],
+  "model_requests_count": 24,
+  "model_requests": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8790/v1/models"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8790/v1/models"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8790/v1/chat/completions"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8790/v1/chat/completions"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8790/v1/chat/completions"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8790/v1/chat/completions"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8790/v1/chat/completions"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8790/v1/chat/completions"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8790/v1/chat/completions"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8790/v1/models"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8790/v1/chat/completions"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8790/v1/chat/completions"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8790/v1/chat/completions"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8790/v1/chat/completions"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8790/v1/chat/completions"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8790/v1/chat/completions"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8790/v1/chat/completions"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8790/v1/models"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8790/v1/chat/completions"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8790/v1/chat/completions"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8790/v1/chat/completions"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8790/v1/chat/completions"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8790/v1/chat/completions"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8790/v1/chat/completions"
+    }
+  ],
+  "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "page_errors": [],
+  "screenshots": [
+    "01-landing.png",
+    "02-settings-scripted-router.png",
+    "03-status-tolerance-evidence.png",
+    "04-outstanding-evidence.png",
+    "05-review-authorization-audit.png"
+  ],
+  "video": {
+    "file": "walkthrough.webm",
+    "bytes": 3328499
+  },
+  "ok": true
+}
