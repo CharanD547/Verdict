@@ -33,16 +33,26 @@ jobs:
           test "$(git hash-object frontend/agent/runtime/ui.js)" = "34c3c1dbf4a06743b59dcf435ce710e0a0740d0e"
           test "$(git hash-object frontend/agent/runtime/generated/agent-runner.bundle.js)" = "20376b51780d5b184f4c96467a0a78f27c81ce3b"
 
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Regenerate OpenAPI docs
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv run python tools/export_openapi.py --check || uv run python tools/export_openapi.py
+          uv run python tools/export_openapi.py --check
+
       - name: Commit and push
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add frontend/agent/runtime/ui.js frontend/agent/runtime/generated/agent-runner.bundle.js
+          git add frontend/agent/runtime/ui.js frontend/agent/runtime/generated/agent-runner.bundle.js docs/openapi.json docs/openapi-workspace.json
           if git diff --cached --quiet; then
             echo "Nothing to commit."
             exit 0
           fi
-          git commit -m "Add pinned Phase One runtime UI and runner bundle"
+          git commit -m "Add pinned Phase One runtime UI, runner bundle and OpenAPI docs"
           git push origin HEAD:main
